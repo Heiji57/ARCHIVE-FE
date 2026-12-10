@@ -4,6 +4,7 @@ import type { TranslationKey } from "@/shared/lib/i18n";
 import { useTranslation } from "@/shared/lib/i18n";
 import { AutoSummaryCard } from "./AutoSummaryCard";
 import { CalendarCard } from "./CalendarCard";
+import { TagsCard, UserCalendarsCard } from "./CalendarsAndTagsCards";
 import { GithubCard } from "./GithubCard";
 import { LanguageCard } from "./LanguageCard";
 import { NotificationsCard } from "./NotificationsCard";
@@ -100,6 +101,14 @@ export function SettingsStudio() {
         hint="settings.group.calendar.hint"
       >
         <CalendarCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.calendars" hint="settings.group.calendars.hint">
+        <UserCalendarsCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.tags" hint="settings.group.tags.hint">
+        <TagsCard />
       </SettingsSection>
 
       <SettingsSection

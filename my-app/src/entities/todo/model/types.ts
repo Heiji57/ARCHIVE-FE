@@ -66,6 +66,14 @@ export interface Todo {
   calendarId?: string | null;
 }
 
+/** 태그 관리 목록 항목 (GET /todos/tags). color 는 c1~c8 또는 null(이름 해시 색). */
+export interface TagInfo {
+  name: string;
+  count: number;
+  color: string | null;
+  sortOrder: number | null;
+}
+
 /** 할 일당 최대 태그 개수 (api.yaml TodoCreateRequest/TodoUpdateRequest.tags.maxItems 와 동일). */
 export const MAX_TAGS_PER_TODO = 10;
 /** 태그 하나의 최대 길이 (api.yaml tags.items.maxLength 와 동일). */

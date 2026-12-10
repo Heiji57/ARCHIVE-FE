@@ -112,7 +112,9 @@ export interface ArchiveAppContextValue {
   toggleTodoCalendarLink: (id: string) => void;
   updateTodo: (
     id: string,
-    patch: Partial<Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate">>,
+    patch: Partial<
+      Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate" | "calendarId">
+    >,
   ) => void;
   moveTodo: (id: string, dateKey: string) => void;
   /**

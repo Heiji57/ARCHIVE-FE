@@ -3,6 +3,7 @@ import type {
   RecurrenceRule,
   RecurrenceScope,
   StatsRange,
+  TagInfo,
   TaskStatus,
   Todo,
   TodoStats,
@@ -167,4 +168,46 @@ export async function apiSearchTags(query: string, limit = 8): Promise<string[]>
     query: { q: query, limit },
   });
   return res.tags;
+}
+
+// ─── 태그 관리 (GET/PATCH/DELETE /todos/tags, PUT /todos/tags/order) ──────────
+type TagResponse = components["schemas"]["TagResponse"];
+
+function toTagInfo(api: TagResponse): TagInfo {
+  return { name: api.name, count: api.count, color: api.color, sortOrder: api.sortOrder };
+}
+
+export async function apiListTags(): Promise<TagInfo[]> {
+  const data = await request<TagResponse[] | null>("/todos/tags");
+  return (data ?? []).map(toTagInfo);
+}
+
+/** 태그 이름·색·순서 바꾸기. 이름을 바꾸면 그 태그를 단 할 일이 모두 바뀐다. TAG_NOT_FOUND. */
+export async function apiUpdateTag(
+  name: string,
+  patch: {
+    name?: string;
+    color?: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8" | null;
+    sortOrder?: number | null;
+  },
+): Promise<TagInfo> {
+  const res = await request<TagResponse>(`/todos/tags/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    body: patch,
+  });
+  return toTagInfo(res);
+}
+
+/** 태그 지우기(할 일에서 떼어 낸다). TAG_NOT_FOUND. */
+export async function apiDeleteTag(name: string): Promise<void> {
+  await request<null>(`/todos/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
+/** 태그 순서 저장 — 보낸 순서대로. */
+export async function apiReorderTags(names: string[]): Promise<TagInfo[]> {
+  const data = await request<TagResponse[] | null>("/todos/tags/order", {
+    method: "PUT",
+    body: { names },
+  });
+  return (data ?? []).map(toTagInfo);
 }

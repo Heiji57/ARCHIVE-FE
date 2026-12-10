@@ -30,3 +30,21 @@ export const INITIAL_CALENDAR_STATE: CalendarState = {
   googleUserId: null,
   lastSyncedAt: null,
 };
+
+// ─── 사용자 캘린더 (GET /calendars) ─────────────────────────────────────────
+
+/** 팔레트 색 코드 c1~c8 (api.yaml CalendarResponse.color / TagResponse.color). */
+export type PaletteColor = "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8";
+export const PALETTE_COLORS: PaletteColor[] = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"];
+
+/** 사용자 캘린더. 할 일의 calendarId 가 가리킨다(null = 기본 캘린더). */
+export interface UserCalendar {
+  id: string;
+  name: string;
+  color: PaletteColor;
+  sortOrder: number;
+  isDefault: boolean;
+  /** 이 캘린더의 할 일을 Google 캘린더로 보낼지. */
+  pushToGoogle: boolean;
+  createdAt: string;
+}

@@ -1,3 +1,4 @@
+import { useUserCalendars } from "@/app/providers/useUserCalendars";
 import { useEffect, useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
@@ -27,6 +28,7 @@ export function TodoBoard() {
     pushNotification,
     clearTodoIdReplacement,
   } = useArchiveApp();
+  const userCalendars = useUserCalendars();
   const { t } = useTranslation();
   const range = state.settings.todoBoardRange;
   const { filter, setFilter, statusFilter, setStatusFilter, todayK, counts, entries } =
@@ -124,6 +126,7 @@ export function TodoBoard() {
         panelProps: {
           tagSuggestions: allTags,
           recentTags,
+          calendars: userCalendars,
           onClose: () => setSelectedId(null),
           onUpdate: (patch: Parameters<typeof updateTodo>[1]) =>
             updateTodo(selectedTodo.id, patch),

@@ -1,3 +1,4 @@
+import { useUserCalendars } from "@/app/providers/useUserCalendars";
 import { Minimize2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
@@ -39,6 +40,7 @@ export function CalendarDashboard() {
     clearFocus,
     clearTodoIdReplacement,
   } = useArchiveApp();
+  const userCalendars = useUserCalendars();
   const { t } = useTranslation();
   const weekStart = state.settings.weekStart;
   // "오늘" = user.timezone 기준 (데모는 앵커 날짜). useTodayKey 가 분기 처리.
@@ -262,6 +264,7 @@ export function CalendarDashboard() {
             recentTags={recentTags}
             onClose={() => setSelectedId(null)}
             onUpdate={(patch) => updateTodo(selectedTodo.id, patch)}
+            calendars={userCalendars}
             onUpdateFollowing={(patch) =>
               void followRecurrenceMutation(
                 () => updateTodoFollowing(selectedTodo.id, patch),

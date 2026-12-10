@@ -44,7 +44,17 @@ export {
   apiLinkCalendarTodo,
   apiUnlinkCalendarTodo,
   apiSearchTags,
+  apiListTags,
+  apiUpdateTag,
+  apiDeleteTag,
+  apiReorderTags,
 } from "./todos";
+export {
+  apiListUserCalendars,
+  apiCreateUserCalendar,
+  apiUpdateUserCalendar,
+  apiDeleteUserCalendar,
+} from "./userCalendars";
 export {
   apiGetCalendarConnection,
   apiConnectCalendar,
