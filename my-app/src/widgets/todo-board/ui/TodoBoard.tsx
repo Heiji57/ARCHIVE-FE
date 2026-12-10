@@ -1,4 +1,5 @@
 import { useUserCalendars } from "@/app/providers/useUserCalendars";
+import { AttentionTray } from "./AttentionTray";
 import { useEffect, useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
@@ -169,6 +170,7 @@ export function TodoBoard() {
     <div className="page todo-page todo-split">
       <section className="todo-list-pane">
         <QuickCapture onSubmit={handleSubmit} tagSuggestions={allTags} recentTags={recentTags} />
+        <AttentionTray />
         <TodoRangeFilterRow filter={filter} onChange={setFilter} todayKey={todayK} />
         <TodoStatusFilterRow value={statusFilter} onChange={setStatusFilter} counts={counts} />
 

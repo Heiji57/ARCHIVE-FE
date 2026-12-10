@@ -211,3 +211,65 @@ export async function apiReorderTags(names: string[]): Promise<TagInfo[]> {
   });
   return (data ?? []).map(toTagInfo);
 }
+
+// ─── 묶음 수정 (POST /todos/batch) ───────────────────────────────────────────
+type TodoUpdateRequest = components["schemas"]["TodoUpdateRequest"];
+
+/** 묶음 수정 한 건. patch 는 PATCH /todos/{id} 본문과 같은 규칙(snake_case). */
+export interface TodoBatchOperation {
+  id: string;
+  patch: TodoUpdateRequest;
+}
+
+export interface TodoBatchResult {
+  todos: Todo[];
+  /** 바뀌기 전 값(operations 순서) — 되돌리기는 이 값으로 다시 묶음 수정을 보낸다. */
+  previous: Todo[];
+}
+
+/**
+ * 1~100건, id 중복 불가. 전부 성공하거나 전부 롤백 —
+ * 하나라도 실패하면 400 TODO_BATCH_FAILED (`batchFailures(e)` 로 실패 id·code).
+ */
+export async function apiBatchUpdateTodos(
+  operations: TodoBatchOperation[],
+): Promise<TodoBatchResult> {
+  const res = await request<components["schemas"]["TodoBatchResponse"]>("/todos/batch", {
+    method: "POST",
+    body: { operations },
+  });
+  return { todos: res.todos.map(toTodo), previous: res.previous.map(toTodo) };
+}
+
+/** 되돌리기용 patch — previous 의 날짜·상태·마감일로 되돌린다. */
+export function revertPatchFrom(prev: Todo): TodoUpdateRequest {
+  // recurrence_scope 는 스키마상 필수(기본 "this") — 반복 회차도 그 회차만 되돌린다.
+  return {
+    recurrence_scope: "this",
+    date_key: prev.dateKey,
+    status: prev.status,
+    due_date_key: prev.dueDate ?? null,
+  };
+}
+
+/**
+ * GET /todos 의 확장 필터. dateKey/from/to 와 함께 쓰면 422 TODO_QUERY_CONFLICT.
+ * 지난 마감·마감 조회는 반복 일정의 가상 회차를 펼치지 않는다(실제 할 일만).
+ */
+export async function apiQueryTodos(params: {
+  overdue?: boolean;
+  due?: string;
+  calendarPushStatus?: "failed";
+  calendarIds?: string[];
+  page?: number;
+  size?: number;
+}): Promise<Todo[]> {
+  const { calendarIds, ...rest } = params;
+  const data = await request<TodoResponse[] | null | undefined>("/todos", {
+    query: {
+      ...rest,
+      ...(calendarIds && calendarIds.length > 0 ? { calendarIds: calendarIds.join(",") } : {}),
+    },
+  });
+  return (Array.isArray(data) ? data : []).map(toTodo);
+}

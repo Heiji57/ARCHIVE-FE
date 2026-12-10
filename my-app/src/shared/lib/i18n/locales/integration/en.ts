@@ -153,4 +153,13 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "export.ready": "Ready. Available until {date}.",
   "export.failed": "Export failed. Please try again.",
   "export.download": "Download",
+  "attention.title": "Needs attention",
+  "attention.tab.overdue": "Overdue {n}",
+  "attention.tab.syncFailed": "Sync failed {n}",
+  "attention.due": "Due {date}",
+  "attention.selectAll": "Select all",
+  "attention.selectNone": "Clear selection",
+  "attention.moveToToday": "Move to today ({n})",
+  "attention.moved": "Moved {n} tasks to today.",
+  "attention.undoHint": "Just moved {n} tasks.",
 };

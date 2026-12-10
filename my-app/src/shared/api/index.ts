@@ -48,6 +48,11 @@ export {
   apiUpdateTag,
   apiDeleteTag,
   apiReorderTags,
+  apiBatchUpdateTodos,
+  apiQueryTodos,
+  revertPatchFrom,
+  type TodoBatchOperation,
+  type TodoBatchResult,
 } from "./todos";
 export {
   apiListUserCalendars,

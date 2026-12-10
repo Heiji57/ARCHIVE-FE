@@ -257,6 +257,15 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       };
     }
 
+    case "todo/upsertMany": {
+      // 서버 응답(묶음 수정·되돌리기)을 그대로 반영 — 있으면 교체, 없으면 추가.
+      const byId = new Map(action.payload.todos.map((t) => [t.id, t]));
+      const kept = state.todos.map((t) => byId.get(t.id) ?? t);
+      const existing = new Set(state.todos.map((t) => t.id));
+      const added = action.payload.todos.filter((t) => !existing.has(t.id));
+      return { ...state, todos: [...kept, ...added] };
+    }
+
     case "todo/clearIdReplacement":
       return { ...state, lastTodoIdReplacement: null };
 

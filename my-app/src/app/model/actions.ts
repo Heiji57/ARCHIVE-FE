@@ -72,6 +72,7 @@ export type AppAction =
   | { type: "hydrate/notifications"; payload: { notifications: NotificationItem[] } }
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
   | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
+  | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
   | { type: "hydrate/templates"; payload: { templates: RetroTemplate[]; activeTemplateIds: Record<string, string> } }
   | {
       type: "entry/update";

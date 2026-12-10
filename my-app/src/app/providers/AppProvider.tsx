@@ -1907,6 +1907,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 디바운스 코얼레싱 — displayName 타이핑을 idle 후 1회 PATCH 로 합침.
       if (apiActive) profileQueue.enqueue("profile", patch);
     },
+    applyServerTodos: (todos) => {
+      if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });
+    },
     uploadAvatar: async (file) => {
       if (!(AVATAR_TYPES as readonly string[]).includes(file.type))
         return { ok: false, code: "AVATAR_UNSUPPORTED_TYPE" };

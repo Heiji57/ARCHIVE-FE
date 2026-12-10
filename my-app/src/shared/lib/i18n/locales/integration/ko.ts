@@ -153,4 +153,13 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "export.ready": "준비됐어요. {date}까지 받을 수 있어요.",
   "export.failed": "내보내기에 실패했어요. 다시 시도해 주세요.",
   "export.download": "내려받기",
+  "attention.title": "챙길 일",
+  "attention.tab.overdue": "지난 마감 {n}",
+  "attention.tab.syncFailed": "동기화 실패 {n}",
+  "attention.due": "마감 {date}",
+  "attention.selectAll": "모두 고르기",
+  "attention.selectNone": "고르기 해제",
+  "attention.moveToToday": "오늘로 옮기기 ({n})",
+  "attention.moved": "할 일 {n}개를 오늘로 옮겼어요.",
+  "attention.undoHint": "방금 {n}개를 옮겼어요.",
 };

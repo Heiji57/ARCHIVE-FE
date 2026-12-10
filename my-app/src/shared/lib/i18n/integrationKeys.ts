@@ -158,4 +158,13 @@ export type IntegrationKey =
   | "export.pending"
   | "export.ready"
   | "export.failed"
-  | "export.download";
+  | "export.download"
+  | "attention.title"
+  | "attention.tab.overdue"
+  | "attention.tab.syncFailed"
+  | "attention.due"
+  | "attention.selectAll"
+  | "attention.selectNone"
+  | "attention.moveToToday"
+  | "attention.moved"
+  | "attention.undoHint";
