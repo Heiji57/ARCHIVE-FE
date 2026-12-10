@@ -3,7 +3,7 @@ import { Search, X } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { AppRoute } from "@/app/model/types";
-import type { GlobalSearchResult } from "@/shared/api";
+import type { GlobalSearchResult, TopicSearchHit } from "@/shared/api";
 import type { Todo } from "@/entities/todo/model/types";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
@@ -134,10 +134,13 @@ export function GlobalSearch({ onNavigate }: Props) {
     ? {
         todos: mergeById(serverResult.todos, localResults.todos, 6),
         entries: mergeById(serverResult.entries, localResults.entries, 6),
+        topics: serverResult.topics ?? [],
       }
     : localResults;
+  const topics = results.topics ?? [];
 
-  const hasResults = results.todos.length > 0 || results.entries.length > 0;
+  const hasResults =
+    results.todos.length > 0 || results.entries.length > 0 || topics.length > 0;
 
   // 할 일 선택 → 캘린더로 이동해 해당 날짜/상세를 연다.
   const goToTodo = (todo: Todo) => {
@@ -153,14 +156,23 @@ export function GlobalSearch({ onNavigate }: Props) {
     onNavigate?.("retrospectives");
   };
 
-  // 화살표 이동을 위해 할일+회고를 화면 표시 순서(할일 먼저) 그대로 한 줄로 펼친다.
+  // 주제 선택 → 회고록의 주제 보기로 이동해 그 주제를 연다.
+  const goToTopic = (topic: TopicSearchHit) => {
+    setOpen(false);
+    requestFocus({ kind: "topic", topicId: topic.id });
+    onNavigate?.("retrospectives");
+  };
+
+  // 화살표 이동을 위해 할일+회고+주제를 화면 표시 순서 그대로 한 줄로 펼친다.
   type FlatResult =
     | { kind: "todo"; item: Todo }
-    | { kind: "entry"; item: JournalEntry };
+    | { kind: "entry"; item: JournalEntry }
+    | { kind: "topic"; item: TopicSearchHit };
   const flatResults: FlatResult[] = useMemo(
     () => [
       ...results.todos.map((item): FlatResult => ({ kind: "todo", item })),
       ...results.entries.map((item): FlatResult => ({ kind: "entry", item })),
+      ...(results.topics ?? []).map((item): FlatResult => ({ kind: "topic", item })),
     ],
     [results],
   );
@@ -181,7 +193,8 @@ export function GlobalSearch({ onNavigate }: Props) {
     const target = flatResults[index];
     if (!target) return;
     if (target.kind === "todo") goToTodo(target.item);
-    else goToEntry(target.item);
+    else if (target.kind === "entry") goToEntry(target.item);
+    else goToTopic(target.item);
   };
 
   return (
@@ -247,6 +260,31 @@ export function GlobalSearch({ onNavigate }: Props) {
                         highlighted={results.todos.length + i === activeIndex}
                         onClick={() => goToEntry(entry)}
                       />
+                    ))}
+                  </>
+                ) : null}
+                {topics.length > 0 ? (
+                  <>
+                    <p className="global-search-section-title">
+                      {t("search.section.topics")}
+                    </p>
+                    {topics.map((topic, i) => (
+                      <button
+                        key={topic.id}
+                        type="button"
+                        className="global-search-result"
+                        data-highlighted={
+                          results.todos.length + results.entries.length + i === activeIndex
+                            ? "true"
+                            : undefined
+                        }
+                        onClick={() => goToTopic(topic)}
+                      >
+                        <div>{topic.name}</div>
+                        {topic.description ? (
+                          <div className="global-search-result-meta">{topic.description}</div>
+                        ) : null}
+                      </button>
                     ))}
                   </>
                 ) : null}

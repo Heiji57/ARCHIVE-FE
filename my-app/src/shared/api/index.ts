@@ -132,7 +132,12 @@ export {
   apiResetTemplate,
   apiSetActiveTemplate,
 } from "./templates";
-export { apiGlobalSearch, type GlobalSearchResult } from "./search";
+export {
+  apiGlobalSearch,
+  type GlobalSearchResult,
+  type TopicSearchHit,
+  type SearchScope,
+} from "./search";
 export {
   apiGetConnection,
   apiListAvailableRepos,

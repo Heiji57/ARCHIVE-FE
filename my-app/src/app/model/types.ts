@@ -32,7 +32,9 @@ export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "
  */
 export type AppFocusTarget =
   | { kind: "todo"; todoId: string; dateKey: string }
-  | { kind: "entry"; entryId: string };
+  | { kind: "entry"; entryId: string }
+  /** 주제 보기로 이동해 그 주제를 연다(검색 결과·알림 링크). */
+  | { kind: "topic"; topicId: string };
 
 export interface PersistedAppState {
   todos: Todo[];

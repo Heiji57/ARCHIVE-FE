@@ -159,3 +159,40 @@
   border-radius: var(--r-sm);
   padding: 2px 4px;
 }
+
+/* 주제 구조화 정리 */
+.structured-digest {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.structured-digest-summary {
+  font-size: 18px;
+  color: var(--color-ink);
+  margin: 0;
+}
+.structured-digest-theme-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.structured-digest-items {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.structured-digest-source {
+  font-size: 12px;
+  color: var(--color-body-muted);
+  background: var(--color-tile-3);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 1px 8px;
+}
+button.structured-digest-source {
+  cursor: pointer;
+}

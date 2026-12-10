@@ -166,9 +166,14 @@ export async function apiSyncAllRepos(): Promise<LinkedRepository[]> {
  * 서버 응답: { commits: CommitResponse[], failedRepositories: [...] }
  * (구버전 FE 가 CommitResponse[] 직접 배열을 기대했으나, api.yaml 갱신으로 래퍼 객체 형태)
  */
-export async function apiGetCommits(date?: string): Promise<GitHubCommit[]> {
+export async function apiGetCommits(
+  date?: string,
+  range?: { from: string; to: string },
+): Promise<GitHubCommit[]> {
+  // date 와 from/to 는 함께 쓰지 않는다(GITHUB_COMMIT_QUERY_INVALID). 기간은 최대 31일(GITHUB_RANGE_TOO_LONG).
+  const query = range ? { from: range.from, to: range.to } : date ? { date } : undefined;
   const res = await request<CommitListResponse>("/github/commits", {
-    query: date ? { date } : undefined,
+    query,
     baseUrl: API_V2_BASE_URL,
   });
   // failedRepositories 는 현재 무시 (부분 실패 — 나머지 커밋은 표시)

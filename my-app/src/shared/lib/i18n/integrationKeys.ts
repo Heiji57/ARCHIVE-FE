@@ -167,4 +167,6 @@ export type IntegrationKey =
   | "attention.selectNone"
   | "attention.moveToToday"
   | "attention.moved"
-  | "attention.undoHint";
+  | "attention.undoHint"
+  | "search.section.topics"
+  | "topic.digest.sourceGone";

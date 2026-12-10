@@ -162,4 +162,6 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "attention.moveToToday": "오늘로 옮기기 ({n})",
   "attention.moved": "할 일 {n}개를 오늘로 옮겼어요.",
   "attention.undoHint": "방금 {n}개를 옮겼어요.",
+  "search.section.topics": "주제",
+  "topic.digest.sourceGone": "(지운 근거)",
 };

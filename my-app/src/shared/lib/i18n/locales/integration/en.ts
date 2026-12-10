@@ -162,4 +162,6 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "attention.moveToToday": "Move to today ({n})",
   "attention.moved": "Moved {n} tasks to today.",
   "attention.undoHint": "Just moved {n} tasks.",
+  "search.section.topics": "Topics",
+  "topic.digest.sourceGone": "(deleted source)",
 };
