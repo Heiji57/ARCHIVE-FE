@@ -85,6 +85,7 @@ export function toTodo(api: TodoResponse): Todo {
     seriesRule: api.series_rule ? toRecurrenceRule(api.series_rule) : null,
     tags: api.tags ?? [],
     dueDate: api.due_date_key ?? null,
+    calendarId: api.calendar_id ?? null,
   };
 }
 

@@ -4,6 +4,11 @@ export {
   isApiError,
   oauthErrorMessageKey,
   integrationErrorMessageKey,
+  apiErrorMessageKey,
+  apiErrorMessageVars,
+  batchFailures,
+  usageLimitDetail,
+  confirmRequiredDetail,
 } from "./errors";
 export {
   request,

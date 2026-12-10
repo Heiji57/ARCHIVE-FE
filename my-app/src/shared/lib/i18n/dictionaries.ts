@@ -3,7 +3,9 @@
  * (기존 import 경로를 유지하기 위해 재내보낸다.)
  */
 import type { Locale } from "@/app/model/settings";
-import type { Dict } from "./keys";
+import type { FullDict } from "./keys";
+import { koIntegration } from "./locales/integration/ko";
+import { enIntegration } from "./locales/integration/en";
 import { ko } from "./locales/ko";
 import { en } from "./locales/en";
 import { zh } from "./locales/zh";
@@ -21,6 +23,26 @@ import { th } from "./locales/th";
 import { id } from "./locales/id";
 import { hi } from "./locales/hi";
 
-export type { TranslationKey, Dict } from "./keys";
+export type { TranslationKey, Dict, FullDict } from "./keys";
 
-export const DICTIONARIES: Record<Locale, Dict> = { ko, en, zh, ja, es, fr, de, pt, it, ru, tr, vi, "zh-TW": zhTW, th, id, hi };
+// 연동 추가 키는 ko·en 만 번역돼 있다 — 나머지 로케일은 영어 값으로 채운다.
+const withEn = <T extends object>(base: T): T & typeof enIntegration => ({ ...enIntegration, ...base });
+
+export const DICTIONARIES: Record<Locale, FullDict> = {
+  ko: { ...ko, ...koIntegration },
+  en: { ...en, ...enIntegration },
+  zh: withEn(zh),
+  ja: withEn(ja),
+  es: withEn(es),
+  fr: withEn(fr),
+  de: withEn(de),
+  pt: withEn(pt),
+  it: withEn(it),
+  ru: withEn(ru),
+  tr: withEn(tr),
+  vi: withEn(vi),
+  "zh-TW": withEn(zhTW),
+  th: withEn(th),
+  id: withEn(id),
+  hi: withEn(hi),
+};

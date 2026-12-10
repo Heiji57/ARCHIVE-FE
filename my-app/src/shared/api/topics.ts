@@ -79,7 +79,7 @@ function toTopicSource(api: TopicSourceResponse): TopicSource {
  */
 export function getTopicLimitFromError(error: ApiError): number | undefined {
   if (error.code !== "TOPIC_LIMIT_REACHED") return undefined;
-  const detail = error.details[0] as unknown as { limit?: number } | undefined;
+  const detail = error.details[0] as { limit?: number } | undefined;
   return detail?.limit;
 }
 

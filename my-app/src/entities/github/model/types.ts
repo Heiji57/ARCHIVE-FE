@@ -39,6 +39,8 @@ export interface GitHubCommit {
   htmlUrl: string;
   author: string;
   committedAt: string;
+  /** 커밋 시각을 사용자 시간대로 본 날짜(YYYY-MM-DD). mock 은 생략 가능. */
+  dateKey?: string;
 }
 
 /**

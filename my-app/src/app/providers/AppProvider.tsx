@@ -80,6 +80,8 @@ import {
   USE_API,
   ApiError,
   integrationErrorMessageKey,
+  apiErrorMessageKey,
+  apiErrorMessageVars,
   apiClearNotifications,
   apiCompleteOnboarding,
   apiCompleteSignup,
@@ -601,6 +603,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const reportApiError = (e?: unknown) => {
     const locale = state.settings.locale;
     const key = e instanceof ApiError ? integrationErrorMessageKey(e.code) : null;
+    const codeKey = e instanceof ApiError ? apiErrorMessageKey(e.code) : null;
+    if (!key && codeKey && e instanceof ApiError) {
+      pushNotification("warning", translate(locale, codeKey, apiErrorMessageVars(e)), "", {
+        transient: true,
+      });
+      return;
+    }
     if (key) {
       pushNotification("warning", translate(locale, key), "", {
         transient: true,

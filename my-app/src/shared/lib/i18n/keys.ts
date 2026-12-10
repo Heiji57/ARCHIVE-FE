@@ -1,5 +1,7 @@
-/** 모든 번역 키. 키 추가 시 locales/ 4개 파일에 값도 함께 추가한다(누락 시 컴파일 에러). */
-export type TranslationKey =
+import type { IntegrationKey } from "./integrationKeys";
+
+/** 기존 번역 키. 키 추가 시 locales/ 16개 파일에 값도 함께 추가한다(누락 시 컴파일 에러). */
+export type BaseTranslationKey =
   // Nav
   | "nav.dashboard"
   | "nav.calendar"
@@ -969,4 +971,11 @@ export type TranslationKey =
   | "landing.footer.link.startFree"
   | "landing.footer.copyright";
 
-export type Dict = Record<TranslationKey, string>;
+/** 모든 번역 키 = 기존 키 + 연동 추가 키(integrationKeys.ts). */
+export type TranslationKey = BaseTranslationKey | IntegrationKey;
+
+/** 로케일 파일(locales/*.ts) 한 개가 채우는 기존 키 사전. */
+export type Dict = Record<BaseTranslationKey, string>;
+
+/** 런타임 사전(기존 키 + 연동 키). */
+export type FullDict = Record<TranslationKey, string>;

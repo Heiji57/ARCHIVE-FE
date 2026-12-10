@@ -58,6 +58,8 @@ export async function apiCreateTodo(input: {
   tags?: string[];
   /** 마감일(포함, YYYY-MM-DD). dateKey 이상이어야 한다. null = 마감일 없음. */
   dueDate?: string | null;
+  /** 사용자 캘린더 id. null/생략 = 기본 캘린더. */
+  calendarId?: string | null;
 }): Promise<Todo> {
   const hasTime = input.startTimeUtc != null || input.endTimeUtc != null;
   const res = await request<TodoResponse>("/todos", {
@@ -77,6 +79,7 @@ export async function apiCreateTodo(input: {
       }),
       tags: input.tags ?? [],
       ...(input.dueDate !== undefined && { due_date_key: input.dueDate }),
+      ...(input.calendarId !== undefined && { calendar_id: input.calendarId }),
     },
   });
   return toTodo(res);
@@ -105,6 +108,8 @@ export async function apiUpdateTodo(
     tags?: string[];
     /** 마감일(YYYY-MM-DD). omit=미변경, null=삭제, string=설정. dateKey 이상이어야 한다. */
     dueDate?: string | null;
+    /** 사용자 캘린더 id. omit=미변경, null=기본 캘린더. */
+    calendarId?: string | null;
   },
 ): Promise<Todo> {
   const body: components["schemas"]["TodoUpdateRequest"] = {
@@ -122,6 +127,7 @@ export async function apiUpdateTodo(
   }
   if (patch.tags !== undefined) body.tags = patch.tags;
   if (patch.dueDate !== undefined) body.due_date_key = patch.dueDate;
+  if (patch.calendarId !== undefined) body.calendar_id = patch.calendarId;
   const res = await request<TodoResponse>(`/todos/${id}`, {
     method: "PATCH",
     body,

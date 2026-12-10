@@ -60,6 +60,7 @@ function toCommit(api: CommitResponse): GitHubCommit {
     htmlUrl: api.htmlUrl,
     author: api.author,
     committedAt: api.committedAt,
+    dateKey: api.dateKey,
   };
 }
 
