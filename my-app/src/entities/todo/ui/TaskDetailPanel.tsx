@@ -286,8 +286,8 @@ export function TaskDetailPanel({
             <button
               type="button"
               className="btn-icon detail-delete-btn"
-              aria-label={t("calendar.taskDetail.delete")}
-              title={t("calendar.taskDetail.delete")}
+              aria-label={t("todo.moveToTrash")}
+              title={t("todo.moveToTrash")}
               onClick={requestDelete}
             >
               <Trash2 size={16} />
@@ -807,6 +807,7 @@ export function TaskDetailPanel({
       <RecurrenceScopeDialog
         open={deleteScopeOpen}
         title={t("todo.recurrence.deleteTitle")}
+        message={t("todo.recurrence.deleteTrashNote")}
         scopes={["this", "following", "all"]}
         onChoose={(scope) => {
           setDeleteScopeOpen(false);

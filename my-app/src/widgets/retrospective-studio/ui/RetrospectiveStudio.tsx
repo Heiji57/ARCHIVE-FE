@@ -595,7 +595,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           title={t("folder.deleteTitle")}
           message={
             <span style={{ whiteSpace: "pre-line" }}>
-              {t("folder.deleteMessage")}
+              {t("folder.deleteMessageTrash")}
             </span>
           }
           confirmLabel={t("common.delete")}

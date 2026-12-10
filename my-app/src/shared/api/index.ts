@@ -155,3 +155,21 @@ export {
   getTopicLimitFromError,
   type TopicDigestStreamHandlers,
 } from "./topics";
+export {
+  apiListTrash,
+  apiRestoreTrashItem,
+  apiPurgeTrashItem,
+  apiEmptyTrash,
+  type TrashItem,
+  type TrashKind,
+  type TrashPage,
+} from "./trash";
+export {
+  apiStartExport,
+  apiGetExport,
+  resolveDownloadUrl,
+  type ExportJob,
+  type ExportScope,
+  type ExportFormat,
+  type ExportStatus,
+} from "./exports";

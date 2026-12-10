@@ -1077,7 +1077,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // 대기 중 수정 큐를 취소하고 삭제 요청.
         // 연동된 Google Calendar 이벤트는 백엔드가 비동기(best-effort)로 자동 삭제한다.
         todoQueue.cancel(id);
-        void apiDeleteTodo(id, scope).catch(() => reportApiError());
+        // 휴지통으로 가는 건 일반 할 일과 반복 시리즈 "전체" 삭제뿐이다.
+        // 반복의 "이번 회차만/이후" 삭제는 휴지통을 거치지 않는다(되살릴 수 없음).
+        const standalone = !!todo && !todo.seriesId && !todo.isVirtual && !todo.recurrenceRule;
+        const toTrash = scope === "all" || (standalone && (!scope || scope === "this"));
+        void apiDeleteTodo(id, scope)
+          .then(() => {
+            if (toTrash)
+              pushNotification("info", translate(state.settings.locale, "todo.movedToTrash"), "", {
+                transient: true,
+              });
+          })
+          .catch(() => reportApiError());
       }
     },
     updateTodoRecurrence: async (id, rule) => {

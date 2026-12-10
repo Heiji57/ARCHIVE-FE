@@ -151,9 +151,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         folders: state.folders
           .filter((f) => f.id !== id)
           .map((f) => (f.parentFolderId === id ? { ...f, parentFolderId: null } : f)),
-        entries: state.entries.map((e) =>
-          e.folderId === id ? { ...e, folderId: null } : e,
-        ),
+        // 폴더 바로 안의 회고는 서버에서 휴지통으로 간다(하위 폴더만 최상위로 해제).
+        entries: state.entries.filter((e) => e.folderId !== id),
       };
     }
 
