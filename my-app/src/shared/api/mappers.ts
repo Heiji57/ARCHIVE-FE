@@ -251,6 +251,7 @@ export function toNotification(api: NotificationResponse): NotificationItem {
     id: api.id,
     type: NOTICE_TYPE_MAP[api.type],
     category: api.category as NoticeCategory,
+    link: api.link?.kind ? { kind: api.link.kind, ...(api.link.id ? { id: api.link.id } : {}) } : null,
     title: api.title,
     message: api.message,
     timestamp: api.created_at,

@@ -24,6 +24,7 @@ import {
 } from "@/shared/api";
 import { LOCALE_TAG } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
+import { OPEN_EXPORT_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { ConfirmModal, ServerOnlyNotice } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
@@ -230,6 +231,17 @@ function ExportInner() {
   const [job, setJob] = useState<ExportJob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+
+  // 이미 설정 화면에 있을 때 알림 링크로 내보내기 작업을 여는 경우.
+  useEffect(
+    () =>
+      onAppEvent(OPEN_EXPORT_EVENT, (id) => {
+        setError(null);
+        setJob(null);
+        setJobId(id);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!jobId) return;

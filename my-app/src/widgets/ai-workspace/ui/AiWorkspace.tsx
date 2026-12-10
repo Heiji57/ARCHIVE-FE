@@ -13,6 +13,7 @@ import type { AiUsage } from "@/entities/ai/model/types";
 import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
 import { ServerOnlyNotice } from "@/shared/ui";
+import { OPEN_CONVERSATION_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { useAiChat, type SendFailure } from "../model/useAiChat";
 import { PlainText, ToolCallsText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
@@ -49,7 +50,10 @@ function AiWorkspaceInner() {
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const { turns, messages, proposals } = chat;
+  const { turns, messages, proposals, select } = chat;
+
+  // 이미 AI 화면에 있을 때 알림 링크로 다른 대화를 여는 경우.
+  useEffect(() => onAppEvent(OPEN_CONVERSATION_EVENT, select), [select]);
 
   useEffect(() => {
     apiGetAiUsage()

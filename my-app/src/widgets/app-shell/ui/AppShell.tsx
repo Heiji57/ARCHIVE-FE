@@ -138,7 +138,12 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
       <main className="app-shell-main">{children}</main>
 
       {/* Notification panel */}
-      <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+      <NotificationPanel
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        route={route}
+        onNavigate={onNavigate}
+      />
     </div>
   )
 }

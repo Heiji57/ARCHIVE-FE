@@ -426,3 +426,4 @@ button.structured-digest-source {
 .ai-suggestion-title {
   font-weight: 600;
 }
+.notif-item[data-linked="true"] { cursor: pointer; }

@@ -7,10 +7,15 @@ import type {
 } from "@/entities/notification/model/types";
 import { formatRelativeTime } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
+import type { AppRoute } from "@/app/model/types";
+import { openNoticeLink } from "../model/openNoticeLink";
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** 알림 link 로 화면을 옮길 때 쓴다. 없으면 링크 이동 없이 읽음 처리만. */
+  route?: AppRoute;
+  onNavigate?: (route: AppRoute) => void;
 }
 
 const ICON_BY_TYPE: Record<NoticeType, typeof CheckCircle> = {
@@ -19,7 +24,7 @@ const ICON_BY_TYPE: Record<NoticeType, typeof CheckCircle> = {
   warning: TriangleAlert,
 };
 
-export function NotificationPanel({ open, onClose }: Props) {
+export function NotificationPanel({ open, onClose, route, onNavigate }: Props) {
   const {
     state,
     markNotificationRead,
@@ -27,7 +32,18 @@ export function NotificationPanel({ open, onClose }: Props) {
     clearNotification,
     clearReadNotifications,
     clearAllNotifications,
+    requestFocus,
   } = useArchiveApp();
+
+  const openLink = (notif: NotificationItem) => {
+    if (!notif.link || !route || !onNavigate) return;
+    const moved = openNoticeLink(notif.link, {
+      currentRoute: route,
+      navigate: onNavigate,
+      requestFocus,
+    });
+    if (moved) onClose();
+  };
   const { t } = useTranslation();
 
   const sorted = useMemo(
@@ -84,6 +100,7 @@ export function NotificationPanel({ open, onClose }: Props) {
                 notif={n}
                 onMarkRead={markNotificationRead}
                 onClear={clearNotification}
+                onOpen={openLink}
               />
             ))
           )}
@@ -127,10 +144,12 @@ function NotifRow({
   notif,
   onMarkRead,
   onClear,
+  onOpen,
 }: {
   notif: NotificationItem;
   onMarkRead: (id: string) => void;
   onClear: (id: string) => void;
+  onOpen: (notif: NotificationItem) => void;
 }) {
   const { t, locale } = useTranslation();
   const Icon = ICON_BY_TYPE[notif.type];
@@ -138,7 +157,11 @@ function NotifRow({
     <div
       className="notif-item"
       data-read={notif.read}
-      onClick={() => !notif.read && onMarkRead(notif.id)}
+      data-linked={notif.link ? "true" : undefined}
+      onClick={() => {
+        if (!notif.read) onMarkRead(notif.id);
+        onOpen(notif);
+      }}
       role="button"
     >
       <div className={`notif-item-icon ${notif.type}`}>
