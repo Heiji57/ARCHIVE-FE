@@ -24,9 +24,9 @@ export function useDashboardStats(range: StatsRange) {
   // 클라이언트 계산(데모/mock) — todos 변경에 즉시 반응.
   useEffect(() => {
     if (useServer) return;
-    setStats(computeTodoStats(state.todos, range, todayKey, state.entries.length));
+    setStats(computeTodoStats(state.todos, range, todayKey, state.entries.length, state.settings.weekStart));
     setLoading(false);
-  }, [useServer, state.todos, state.entries.length, range, todayKey]);
+  }, [useServer, state.todos, state.entries.length, range, todayKey, state.settings.weekStart]);
 
   // 서버 집계(API 모드) — range/오늘/reload 시 재조회.
   useEffect(() => {
@@ -43,7 +43,7 @@ export function useDashboardStats(range: StatsRange) {
       .catch(() => {
         // 네트워크 오류 시 로컬 계산으로 폴백(현재 보유 todos 기준 근사).
         if (alive) {
-          setStats(computeTodoStats(state.todos, range, todayKey, state.entries.length));
+          setStats(computeTodoStats(state.todos, range, todayKey, state.entries.length, state.settings.weekStart));
           setLoading(false);
         }
       });

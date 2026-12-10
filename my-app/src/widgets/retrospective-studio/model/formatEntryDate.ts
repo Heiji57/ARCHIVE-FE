@@ -1,11 +1,12 @@
 import type { RetrospectiveType } from "@/entities/entry/model/types";
 import type { Locale } from "@/app/model/settings";
 import {
-  endOfISOWeek,
+  endOfWeekFor,
   formatMonthLabel,
   LOCALE_TAG,
   fromDateKey,
-  startOfISOWeek,
+  startOfWeekFor,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 
 /**
@@ -22,14 +23,16 @@ export function formatEntryDateRange(
   retroType: RetrospectiveType,
   dateKey: string,
   locale: Locale,
+  /** 사용자 주 시작 요일 — 주간 요약 기간 경계. */
+  weekStart: WeekStartDay = "mon",
 ): string {
   const tag = LOCALE_TAG[locale];
   const date = fromDateKey(dateKey);
 
   switch (retroType) {
     case "weekly": {
-      const start = startOfISOWeek(date);
-      const end = endOfISOWeek(date);
+      const start = startOfWeekFor(date, weekStart);
+      const end = endOfWeekFor(date, weekStart);
       const startLabel = new Intl.DateTimeFormat(tag, {
         month: "short",
         day: "numeric",

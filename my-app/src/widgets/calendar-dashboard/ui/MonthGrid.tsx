@@ -11,6 +11,7 @@ import {
   getMonthGrid,
   isSameMonth,
   toDateKey,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
 import { MONTH_HEADER_KEYS, TODO_DRAG_KIND } from "../model/constants";
@@ -82,6 +83,8 @@ const MonthSpanChip = memo(function MonthSpanChipImpl({
 
 export interface MonthGridProps {
   cursor: Date;
+  /** 사용자 주 시작 요일(설정). */
+  weekStart: WeekStartDay;
   byDate: Record<string, Todo[]>;
   spanningTodos?: Todo[];
   todayKey: string;
@@ -93,6 +96,7 @@ export interface MonthGridProps {
 
 export function MonthGrid({
   cursor,
+  weekStart,
   byDate,
   spanningTodos = [],
   todayKey,
@@ -102,7 +106,13 @@ export function MonthGrid({
   onResizeDueDate,
 }: MonthGridProps) {
   const { t, locale } = useTranslation();
-  const cells = getMonthGrid(cursor);
+  const cells = getMonthGrid(cursor, weekStart);
+  // MONTH_HEADER_KEYS 는 월~일 순서 — 일요일 시작이면 일요일을 맨 앞으로 돌린다.
+  const headerKeys =
+    weekStart === "sun"
+      ? [MONTH_HEADER_KEYS[6], ...MONTH_HEADER_KEYS.slice(0, 6)]
+      : [...MONTH_HEADER_KEYS];
+  const sundayCol = weekStart === "sun" ? 0 : 6;
   const anchorKey = todayKey;
 
   // 6주 행으로 분리
@@ -260,7 +270,7 @@ export function MonthGrid({
           marginBottom: 8,
         }}
       >
-        {MONTH_HEADER_KEYS.map((key, i) => (
+        {headerKeys.map((key, i) => (
           <div
             key={i}
             style={{
@@ -269,7 +279,7 @@ export function MonthGrid({
               letterSpacing: "0.18em",
               fontWeight: 600,
               textTransform: "uppercase",
-              color: i === 6 ? "var(--color-warn)" : "var(--color-body-muted)",
+              color: i === sundayCol ? "var(--color-warn)" : "var(--color-body-muted)",
             }}
           >
             {t(key)}

@@ -8,6 +8,11 @@ import { GithubCard } from "./GithubCard";
 import { LanguageCard } from "./LanguageCard";
 import { NotificationsCard } from "./NotificationsCard";
 import { RegionTimezoneCard } from "./RegionTimezoneCard";
+import {
+  NotificationPrefRows,
+  WeekStartRow,
+  WorkScheduleRows,
+} from "./ScheduleSettingsCards";
 import { SessionsCard } from "./SessionsCard";
 import { TemplatesCard } from "./TemplatesCard";
 import { TodoRangeCard } from "./TodoRangeCard";
@@ -44,8 +49,24 @@ export function SettingsStudio() {
         <div className="settings-card settings-list">
           <LanguageCard />
           <RegionTimezoneCard />
+          <WeekStartRow />
           <TodoRangeCard />
           <NotificationsCard />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.work" hint="settings.group.work.hint">
+        <div className="settings-card settings-list">
+          <WorkScheduleRows />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        label="settings.section.notificationPrefs"
+        hint="settings.group.notificationPrefs.hint"
+      >
+        <div className="settings-card settings-list">
+          <NotificationPrefRows />
         </div>
       </SettingsSection>
 

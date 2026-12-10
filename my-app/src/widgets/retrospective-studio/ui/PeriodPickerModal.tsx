@@ -1,3 +1,4 @@
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SummaryKind } from "@/entities/summary/model/types";
@@ -32,11 +33,13 @@ export function PeriodPickerModal({
   onCancel,
 }: PeriodPickerModalProps) {
   const { t, locale } = useTranslation();
+  const { state } = useArchiveApp();
+  const weekStart = state.settings.weekStart;
   const [selected, setSelected] = useState(0);
 
   const options = useMemo<PeriodOption[]>(
-    () => buildPeriodOptions(kind, today),
-    [kind, today],
+    () => buildPeriodOptions(kind, today, weekStart),
+    [kind, today, weekStart],
   );
 
   useEffect(() => {

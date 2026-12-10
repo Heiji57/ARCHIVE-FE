@@ -65,6 +65,19 @@ export function endOfISOWeek(date: Date) {
   return addDays(startOfISOWeek(date), 6);
 }
 
+/** 사용자 설정 주 시작 요일(SettingsResponse.weekStart). */
+export type WeekStartDay = "mon" | "sun";
+
+/** 사용자 weekStart 기준 주 시작일. 통계(이번 주)·주간 요약 기간·캘린더 주 보기에 쓴다. */
+export function startOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return weekStart === "sun" ? startOfWeek(date) : startOfISOWeek(date);
+}
+
+/** 사용자 weekStart 기준 주 마지막 날 = 시작 + 6일. */
+export function endOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return addDays(startOfWeekFor(date, weekStart), 6);
+}
+
 export function startOfMonth(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), 1, 12);
 }
@@ -231,9 +244,9 @@ export function formatFullDate(date: Date, locale: Locale) {
   }).format(date);
 }
 
-export function getMonthGrid(date: Date) {
-  // Monday-first grid (Linear design). Weeks start on Monday.
-  const calendarStart = startOfISOWeek(startOfMonth(date));
+export function getMonthGrid(date: Date, weekStart: WeekStartDay = "mon") {
+  // 사용자 weekStart 기준 그리드(기본 월요일 시작).
+  const calendarStart = startOfWeekFor(startOfMonth(date), weekStart);
   return Array.from({ length: 42 }, (_, index) => addDays(calendarStart, index));
 }
 
