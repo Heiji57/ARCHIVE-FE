@@ -156,6 +156,11 @@ import {
   apiGetDigest,
   apiGetTopicStats,
   apiGetTopicSources,
+  apiUploadAvatar,
+  apiDeleteAvatar,
+  apiDeleteAccount,
+  AVATAR_TYPES,
+  AVATAR_MAX_BYTES,
 } from "@/shared/api";
 import {
   MOCK_AVAILABLE_REPOS,
@@ -1890,6 +1895,64 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "auth/updateProfile", payload: { patch } }); // 낙관적
       // 디바운스 코얼레싱 — displayName 타이핑을 idle 후 1회 PATCH 로 합침.
       if (apiActive) profileQueue.enqueue("profile", patch);
+    },
+    uploadAvatar: async (file) => {
+      if (!(AVATAR_TYPES as readonly string[]).includes(file.type))
+        return { ok: false, code: "AVATAR_UNSUPPORTED_TYPE" };
+      if (file.size > AVATAR_MAX_BYTES) return { ok: false, code: "AVATAR_TOO_LARGE" };
+      if (!apiActive) {
+        // mock/데모: 서버가 없으므로 data URL 로 로컬에만 반영한다.
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        }).catch(() => null);
+        if (!dataUrl) return { ok: false, code: "INTERNAL_ERROR" };
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: dataUrl } } });
+        return { ok: true };
+      }
+      try {
+        const user = await apiUploadAvatar(file);
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: user.avatarUrl } } });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
+    },
+    removeAvatar: async () => {
+      if (!apiActive) {
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: null } } });
+        return { ok: true };
+      }
+      try {
+        const user = await apiDeleteAvatar();
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: user.avatarUrl } } });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
+    },
+    deleteAccount: async (confirm) => {
+      const me = state.currentUser;
+      if (!me) return { ok: false, code: "USER_NOT_FOUND" };
+      if (!apiActive) {
+        // mock: 서버 규칙(표시 이름 그대로 또는 이메일 대소문자 무시)만 흉내 내고 로그아웃한다.
+        const okConfirm =
+          confirm === me.displayName ||
+          confirm.trim().toLowerCase() === me.email.toLowerCase();
+        if (!okConfirm) return { ok: false, code: "AUTH_DELETE_CONFIRM_MISMATCH" };
+        dispatch({ type: "auth/logout" });
+        return { ok: true };
+      }
+      try {
+        // 대기 중 변경은 지워질 계정에 보낼 필요가 없다 — 큐를 비우지 않고 바로 삭제.
+        await apiDeleteAccount(confirm);
+        dispatch({ type: "auth/logout" });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
     },
     // ─── 지역/시간대 ────────────────────────────────────────────────────────
     /**

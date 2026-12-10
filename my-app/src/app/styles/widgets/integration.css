@@ -1,0 +1,58 @@
+/* ─── 백엔드 리디자인 연동(2026-12-10)으로 추가된 화면 공통 스타일 ─── */
+
+/* 기본 한 줄 입력 */
+.archive-input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 16px;
+  color: var(--color-ink);
+  background: var(--color-tile-3);
+  border: 1px solid var(--color-divider-soft);
+  border-radius: var(--r-md);
+}
+.archive-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* 프로필 */
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.profile-avatar-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.profile-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-name-input {
+  max-width: 280px;
+}
+.profile-error {
+  color: var(--color-warn);
+  font-size: 12px;
+}
+.profile-delete-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.user-avatar-img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}

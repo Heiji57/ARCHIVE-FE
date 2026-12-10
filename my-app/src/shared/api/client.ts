@@ -60,7 +60,9 @@ async function rawRequest<T>(path: string, opts: RequestOptions): Promise<T> {
   const { method = "GET", body, auth = true, query, baseUrl } = opts;
 
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData(multipart, 예: 프로필 사진)는 브라우저가 boundary 를 붙인 Content-Type 을 직접 정한다.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const token = getAccessToken();
   if (auth && token) headers["Authorization"] = `Bearer ${token}`;
 
@@ -68,7 +70,7 @@ async function rawRequest<T>(path: string, opts: RequestOptions): Promise<T> {
     method,
     headers,
     credentials: "include",
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   });
 
   const text = await res.text();

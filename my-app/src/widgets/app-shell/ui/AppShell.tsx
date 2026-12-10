@@ -112,7 +112,11 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
 
             {currentUser ? (
               <span className="user-chip" title={currentUser.email}>
-                <span className="user-avatar">{initial}</span>
+                {currentUser.avatarUrl ? (
+                  <img className="user-avatar-img" src={currentUser.avatarUrl} alt="" />
+                ) : (
+                  <span className="user-avatar">{initial}</span>
+                )}
                 <span>{currentUser.displayName}</span>
                 <button
                   type="button"

@@ -7,6 +7,7 @@ import { CalendarCard } from "./CalendarCard";
 import { GithubCard } from "./GithubCard";
 import { LanguageCard } from "./LanguageCard";
 import { NotificationsCard } from "./NotificationsCard";
+import { ProfileCard } from "./ProfileCard";
 import { RegionTimezoneCard } from "./RegionTimezoneCard";
 import {
   NotificationPrefRows,
@@ -42,6 +43,12 @@ function SettingsSection({
 export function SettingsStudio() {
   return (
     <div className="page settings-page">
+      <SettingsSection label="settings.section.profile" hint="settings.group.profile.hint">
+        <div className="settings-card settings-list">
+          <ProfileCard />
+        </div>
+      </SettingsSection>
+
       <SettingsSection
         label="settings.section.preferences"
         hint="settings.group.preferences.hint"

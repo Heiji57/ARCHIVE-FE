@@ -424,3 +424,48 @@ export async function apiLinkOAuth(
     }, 500);
   });
 }
+
+// ─── 프로필 사진 · 계정 삭제 ───────────────────────────────────────────────────
+
+/** 프로필 사진 허용 형식·크기 (api.yaml POST /auth/me/avatar). */
+export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * POST /auth/me/avatar — multipart 필드 이름 `file`.
+ * 413 은 인증 확인·봉투 응답보다 먼저(프록시 등에서) 나올 수 있어, 봉투 없는 413 도 AVATAR_TOO_LARGE 로 본다.
+ */
+export async function apiUploadAvatar(file: File): Promise<User> {
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await request<UserResponse>("/auth/me/avatar", { method: "POST", body: form });
+    return toUser(res);
+  } catch (e) {
+    if (e instanceof ApiError && e.httpStatus === 413 && e.code !== "AVATAR_TOO_LARGE") {
+      throw new ApiError("AVATAR_TOO_LARGE", 413);
+    }
+    throw e;
+  }
+}
+
+/** DELETE /auth/me/avatar — 사진 지우기. */
+export async function apiDeleteAvatar(): Promise<User> {
+  const res = await request<UserResponse>("/auth/me/avatar", { method: "DELETE" });
+  return toUser(res);
+}
+
+/**
+ * DELETE /auth/me `{ confirm }` — 표시 이름(그대로) 또는 이메일(대소문자 무시).
+ *  - 400 AUTH_DELETE_CONFIRM_MISMATCH / 403 AUTH_REAUTH_REQUIRED(최근 10분 안 실제 로그인 필요)
+ *  - 403 은 자동 refresh 대상이 아니다(client 는 401 AUTH_TOKEN_EXPIRED 만 refresh).
+ *  - 성공 204 + refresh 쿠키 삭제 → 호출측이 로그아웃 처리.
+ */
+export async function apiDeleteAccount(confirm: string): Promise<void> {
+  await request<null>("/auth/me", {
+    method: "DELETE",
+    body: { confirm },
+    retryOn401: false,
+  });
+  setAccessToken(null);
+}

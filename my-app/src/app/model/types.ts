@@ -480,6 +480,15 @@ export interface ArchiveAppContextValue {
   updateProfile: (
     patch: Partial<Pick<User, "displayName" | "avatarUrl">>,
   ) => void;
+  /** 프로필 사진 올리기 (png/jpeg/webp, 2MB 이하). 실패 시 에러 code. */
+  uploadAvatar: (file: File) => Promise<AccountActionResult>;
+  /** 프로필 사진 지우기. */
+  removeAvatar: () => Promise<AccountActionResult>;
+  /**
+   * 계정 삭제. confirm = 표시 이름(그대로) 또는 이메일.
+   * 성공하면 로그아웃된다. AUTH_REAUTH_REQUIRED 면 다시 로그인한 뒤 재시도해야 한다.
+   */
+  deleteAccount: (confirm: string) => Promise<AccountActionResult>;
   // ─── 지역/시간대 (settings) ────────────────────────────────────────────────
   /**
    * 국가 변경.
@@ -573,3 +582,6 @@ export type ResetPasswordResult =
 export type PushRetrospectiveResult =
   | { ok: true; commitSha: string; htmlUrl: string; path: string }
   | { ok: false; error: string };
+
+/** 계정(사진·삭제) 동작 결과. code 는 api.yaml 에러 코드(또는 NETWORK). */
+export type AccountActionResult = { ok: true } | { ok: false; code: string };
