@@ -155,6 +155,8 @@ export function streamSSE(
   path: string,
   onData: (data: unknown) => void,
   onClose?: () => void,
+  /** 연결 실패(HTTP 오류·네트워크) 시. 사용자가 중단(abort)한 경우는 부르지 않는다. */
+  onError?: (error: unknown) => void,
 ): () => void {
   const controller = new AbortController();
 
@@ -176,7 +178,17 @@ export function streamSSE(
       const ok = await refreshAccessToken();
       if (ok) return open(true);
     }
-    if (!res.ok || !res.body) throw new ApiError("SSE_ERROR", res.status);
+    if (!res.ok || !res.body) {
+      // 봉투 응답이면 도메인 code 를 살린다(예: 404 AI_CONVERSATION_NOT_FOUND).
+      let code = "SSE_ERROR";
+      try {
+        const j = (await res.json()) as { code?: unknown };
+        if (typeof j?.code === "string") code = j.code;
+      } catch {
+        /* 본문 없음 */
+      }
+      throw new ApiError(code, res.status);
+    }
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -200,7 +212,9 @@ export function streamSSE(
   };
 
   void open(false)
-    .catch(() => {})
+    .catch((e: unknown) => {
+      if (!controller.signal.aborted) onError?.(e);
+    })
     .finally(() => {
       if (!controller.signal.aborted) onClose?.();
     });

@@ -22,7 +22,13 @@ import type { RecurrenceRule, RecurrenceScope, TaskStatus, Todo } from "@/entiti
 import type { OAuthProvider, User } from "@/entities/user/model/types";
 import type { AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
 
-export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "settings";
+export type AppRoute =
+  | "dashboard"
+  | "calendar"
+  | "todos"
+  | "retrospectives"
+  | "ai"
+  | "settings";
 
 /**
  * 전역 검색 등에서 특정 대상으로 "이동 + 포커스"를 요청하는 일회성 인텐트.

@@ -37,6 +37,9 @@ const TodosPage = lazy(() =>
 const RetrospectivesPage = lazy(() =>
   import("@/pages/retrospectives/ui/RetrospectivesPage").then((m) => ({ default: m.RetrospectivesPage })),
 );
+const AiPage = lazy(() =>
+  import("@/pages/ai/ui/AiPage").then((m) => ({ default: m.AiPage })),
+);
 const SettingsPage = lazy(() =>
   import("@/pages/settings/ui/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
@@ -265,6 +268,7 @@ function AppContent({
       calendar: <CalendarPage />,
       todos: <TodosPage />,
       retrospectives: <RetrospectivesPage retroParams={retroParams} onRetroNavigate={onRetroNavigate} />,
+      ai: <AiPage />,
       settings: <SettingsPage />,
     }),
     [onNavigate, onRetroNavigate, retroParams],

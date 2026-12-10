@@ -7,6 +7,7 @@ import {
   ListTodo,
   LogOut,
   Settings,
+  Sparkles,
 } from "lucide-react"
 import type { AppRoute } from "@/app/model/types"
 import { useArchiveApp } from "@/app/providers/useArchiveApp"
@@ -31,6 +32,7 @@ const NAV_ITEMS: Array<{
   { route: "calendar", labelKey: "nav.calendar", icon: Calendar },
   { route: "todos", labelKey: "nav.todos", icon: ListTodo },
   { route: "retrospectives", labelKey: "nav.retrospectives", icon: BookOpen },
+  { route: "ai", labelKey: "nav.ai", icon: Sparkles },
   { route: "settings", labelKey: "nav.settings", icon: Settings },
 ]
 
