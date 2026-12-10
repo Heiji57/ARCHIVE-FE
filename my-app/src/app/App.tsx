@@ -37,6 +37,9 @@ const TodosPage = lazy(() =>
 const RetrospectivesPage = lazy(() =>
   import("@/pages/retrospectives/ui/RetrospectivesPage").then((m) => ({ default: m.RetrospectivesPage })),
 );
+const UnsubscribePage = lazy(() =>
+  import("@/pages/unsubscribe/ui/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })),
+);
 const AiPage = lazy(() =>
   import("@/pages/ai/ui/AiPage").then((m) => ({ default: m.AiPage })),
 );
@@ -205,11 +208,21 @@ function AuthGate({
       !isAuthenticated &&
       !isDemoMode &&
       resolved.kind === "app" &&
-      window.location.pathname !== "/"
+      window.location.pathname !== "/" &&
+      !isUnsubscribePath()
     ) {
       navigateAuth("login");
     }
   }, [isAuthenticated, isDemoMode, resolved, navigateAuth]);
+
+  // 주간 이메일 수신 거부 확인 화면 — 로그인 여부와 무관하게 연다.
+  if (isUnsubscribePath()) {
+    return (
+      <Suspense fallback={null}>
+        <UnsubscribePage />
+      </Suspense>
+    );
+  }
 
   // 데모 모드: 인증 없이 앱 실행
   if (isDemoMode) {
@@ -329,4 +342,9 @@ function DemoBanner() {
       </button>
     </div>
   );
+}
+
+/** `/unsubscribe` — 메일의 주간 이메일 수신 거부 확인 화면(로그인 불필요). */
+function isUnsubscribePath(): boolean {
+  return window.location.pathname.startsWith("/unsubscribe");
 }

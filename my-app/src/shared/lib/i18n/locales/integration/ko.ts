@@ -250,4 +250,10 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "aiSettings.schedule.enabled": "켜기",
   "aiSettings.schedule.daily": "매일 {at}",
   "aiSettings.schedule.weekly": "매주 {days} {at}",
+  "unsubscribe.title": "주간 이메일 그만 받기",
+  "unsubscribe.subtitle": "버튼을 누르면 주간 요약 메일을 더 보내지 않아요. 설정에서 언제든 다시 켤 수 있어요.",
+  "unsubscribe.confirm": "수신 거부",
+  "unsubscribe.done": "주간 이메일을 더 보내지 않아요.",
+  "unsubscribe.invalid": "링크가 올바르지 않거나 만료됐어요. 설정에서 직접 끌 수 있어요.",
+  "unsubscribe.home": "ARCHIVE 로 가기",
 };

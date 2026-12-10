@@ -250,4 +250,10 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "aiSettings.schedule.enabled": "Enabled",
   "aiSettings.schedule.daily": "Daily at {at}",
   "aiSettings.schedule.weekly": "Weekly on {days} at {at}",
+  "unsubscribe.title": "Stop weekly emails",
+  "unsubscribe.subtitle": "Press the button to stop the weekly summary email. You can turn it back on in Settings.",
+  "unsubscribe.confirm": "Unsubscribe",
+  "unsubscribe.done": "You won't receive weekly emails anymore.",
+  "unsubscribe.invalid": "This link is invalid or expired. You can turn it off in Settings.",
+  "unsubscribe.home": "Go to ARCHIVE",
 };

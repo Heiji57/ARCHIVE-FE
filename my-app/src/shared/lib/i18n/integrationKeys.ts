@@ -255,4 +255,10 @@ export type IntegrationKey =
   | "aiSettings.schedule.at"
   | "aiSettings.schedule.enabled"
   | "aiSettings.schedule.daily"
-  | "aiSettings.schedule.weekly";
+  | "aiSettings.schedule.weekly"
+  | "unsubscribe.title"
+  | "unsubscribe.subtitle"
+  | "unsubscribe.confirm"
+  | "unsubscribe.done"
+  | "unsubscribe.invalid"
+  | "unsubscribe.home";
