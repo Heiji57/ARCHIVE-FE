@@ -3,6 +3,7 @@ import type { AppSettings } from "@/app/model/settings";
 import type { TranslationKey } from "@/shared/lib/i18n";
 import { useTranslation } from "@/shared/lib/i18n";
 import { AutoSummaryCard } from "./AutoSummaryCard";
+import { AiSettingsCard } from "./AiSettingsCards";
 import { CalendarCard } from "./CalendarCard";
 import { ExportCard, TrashCard } from "./DataCards";
 import { TagsCard, UserCalendarsCard } from "./CalendarsAndTagsCards";
@@ -110,6 +111,10 @@ export function SettingsStudio() {
 
       <SettingsSection label="settings.section.tags" hint="settings.group.tags.hint">
         <TagsCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.ai" hint="settings.group.ai.hint">
+        <AiSettingsCard />
       </SettingsSection>
 
       <SettingsSection label="settings.section.data" hint="settings.group.data.hint">
