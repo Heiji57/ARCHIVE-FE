@@ -828,19 +828,7 @@ export const es: Dict = {
   "integration.error.calendarResponseInvalid": "No se pudo procesar la respuesta de Google Calendar. Inténtalo más tarde.",
   "auth.header.logout": "Cerrar sesión",
 
-  "onboarding.accountType.title": "¿Cómo usarás ARCHIVE?",
-  "onboarding.accountType.subtitle": "Adaptaremos la experiencia a tu forma de trabajar. Puedes cambiarlo cuando quieras en Ajustes.",
-  "onboarding.accountType.developer": "Desarrollador",
-  "onboarding.accountType.developerDesc": "Incluye historial de commits de GitHub, sincronización de retrospectivas y funciones para desarrolladores.",
-  "onboarding.accountType.user": "Usuario general",
-  "onboarding.accountType.userDesc": "Una experiencia centrada en el calendario, las tareas y las retrospectivas.",
-  "onboarding.accountType.continue": "Empezar",
-  "onboarding.accountType.skip": "Omitir (empezar como usuario general)",
 
-  "settings.accountType.title": "Tipo de cuenta",
-  "settings.accountType.hint": "Las cuentas de desarrollador incluyen la integración con GitHub y el historial de commits.",
-  "settings.accountType.developer": "Desarrollador",
-  "settings.accountType.user": "Usuario general",
 
   "landing.nav.login": "Iniciar sesión",
   "landing.nav.start": "Empezar",

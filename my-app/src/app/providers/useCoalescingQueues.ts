@@ -9,7 +9,7 @@ import { isDemoMode } from "@/app/config/demo";
 import {
   USE_API,
   apiUpdateProfile,
-  apiUpdateSettings,
+  apiPatchSettings,
   apiUpdateSummaryContent,
   apiUpdateTemplate,
   apiUpdateTodo,
@@ -95,15 +95,14 @@ export function useCoalescingQueues(
     }),
     settingsQueue: createCoalescingQueue<Partial<AppSettings>>({
       delayMs: COALESCE_MS,
-      // settings 는 전체 교체(PUT) — 누적 patch 를 send 시점의 최신 settings 에 합쳐 보낸다.
+      // settings 는 섹션별 PATCH — 누적된 필드만 해당 섹션에 보낸다(다른 섹션은 그대로).
+      // autoSummary 처럼 묶음 필드는 send 시점의 최신 값으로 채워 보낸다.
       send: (_key, merged) => {
         const cur = latestRef.current.settings;
-        const full: AppSettings = {
-          ...cur,
-          ...merged,
-          autoSummary: { ...cur.autoSummary, ...(merged.autoSummary ?? {}) },
-        };
-        return apiUpdateSettings(full);
+        const patch: Partial<AppSettings> = { ...merged };
+        if (merged.autoSummary)
+          patch.autoSummary = { ...cur.autoSummary, ...merged.autoSummary };
+        return apiPatchSettings(patch);
       },
       onError: () => reportApiErrorRef.current(),
     }),

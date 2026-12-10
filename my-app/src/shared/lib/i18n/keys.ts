@@ -844,19 +844,7 @@ export type TranslationKey =
   // Auth — header
   | "auth.header.logout"
   // Onboarding — account type selection
-  | "onboarding.accountType.title"
-  | "onboarding.accountType.subtitle"
-  | "onboarding.accountType.developer"
-  | "onboarding.accountType.developerDesc"
-  | "onboarding.accountType.user"
-  | "onboarding.accountType.userDesc"
-  | "onboarding.accountType.continue"
-  | "onboarding.accountType.skip"
   // Settings — account type
-  | "settings.accountType.title"
-  | "settings.accountType.hint"
-  | "settings.accountType.developer"
-  | "settings.accountType.user"
   // Landing — nav
   | "landing.nav.login"
   | "landing.nav.start"

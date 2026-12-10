@@ -375,7 +375,8 @@ export interface ArchiveAppContextValue {
   setTodoBoardRange: (range: TodoBoardRange) => void;
   /** 리치 에디터 맞춤법 검사 표시 여부. FE 전용 — localStorage 에만 저장. */
   setSpellCheck: (value: boolean) => void;
-  setAccountType: (accountType: import("@/app/model/settings").AccountType) => void;
+  /** 서버 설정 필드 일부를 바꾼다 — 바뀐 필드가 속한 섹션만 PATCH 된다(다른 섹션은 그대로). */
+  patchSettings: (patch: Partial<AppSettings>) => void;
   /**
    * monthly/annual 요약 생성 전 데이터 밀도 점검.
    * - weekly·mock·오류 시 null (다이얼로그 없이 바로 생성하면 됨).

@@ -12,7 +12,6 @@ import type { AppRoute } from "@/app/model/types"
 import { useArchiveApp } from "@/app/providers/useArchiveApp"
 import { useTranslation } from "@/shared/lib/i18n"
 import type { TranslationKey } from "@/shared/lib/i18n"
-import { can } from "@/shared/lib/permissions"
 import { ArchiveLogo } from "@/shared/ui"
 import { GlobalSearch } from "@/widgets/global-search"
 import { NotificationPanel } from "@/widgets/notifications"
@@ -44,7 +43,8 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
 
   const isGithubConnected = state.github.status === "connected"
   const commitCount = state.github.linkedRepositories.length
-  const showGithubChip = can(state.settings.accountType, "github")
+  // GitHub 기능 노출은 "GitHub 연결 여부"로 판단한다(accountType 삭제).
+  const showGithubChip = isGithubConnected
 
   const unreadCount = state.notifications.filter((n) => !n.read).length
 

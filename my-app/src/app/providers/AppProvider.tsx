@@ -132,7 +132,6 @@ import {
   apiSyncAllRepos,
   apiUnlinkAllRepos,
   apiUnlinkRepo,
-  apiUpdateProfile,
   apiUpdateRepo,
   apiVerifyEmailCode,
   apiListTemplates,
@@ -510,8 +509,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void apiRestoreSession().then((user) => {
       if (user) {
         dispatch({ type: "auth/login", payload: { user, rememberMe: true } });
-        // API 모드: 서버에 저장된 accountType을 settings에 반영하고 온보딩 화면을 건너뜀.
-        dispatch({ type: "settings/accountType", payload: { accountType: user.accountType } });
       } else {
         dispatch({ type: "auth/logout" });
       }
@@ -632,7 +629,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     templateQueue,
   } = useCoalescingQueues(state, reportApiError, dispatch);
 
-  // 설정은 전체 교체(PUT)이므로 현재 settings 에 patch 를 합쳐 전송.
+  // 설정은 섹션별 PATCH — 큐가 바뀐 필드만 모아 해당 섹션에만 보낸다.
   const syncSettings = (patch: Partial<AppSettings>) => {
     settingsQueue.enqueue("settings", patch);
   };
@@ -1396,7 +1393,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (requireLoginInDemo()) return;
       dispatch({ type: "github/setPushTarget", payload: { repositoryId } });
       if (USE_API) {
-        void apiSetPushTarget(state.settings, repositoryId).catch(() => {
+        void apiSetPushTarget(repositoryId).catch(() => {
           // 롤백
           dispatch({
             type: "github/setPushTarget",
@@ -1673,24 +1670,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "settings/spellCheck", payload: { value } });
       writeSpellCheckPref(value);
     },
-    setAccountType: (accountType) => {
-      dispatch({ type: "settings/accountType", payload: { accountType } });
-      // accountType 은 서버 User 속성 → currentUser 도 낙관적으로 동기화해
-      // 다음 하이드레이션/복원 전까지 로컬 일관성을 유지한다.
-      dispatch({ type: "auth/updateUser", payload: { patch: { accountType } } });
-      // 서버 영속화. 실패 시 조용히 넘기지 않고 토스트로 알린다 (DB 미반영 진단).
-      if (apiActive) {
-        void apiUpdateProfile({ accountType })
-          .then(() => {
-            // 프로필 PATCH 가 새 access token(developer 클레임)을 교체한 뒤에야
-            // GitHub 연결을 재프로브한다. GET /github/connection 은 developer 토큰이
-            // 아니면 403 → 모드 전환 직후엔 연결이 not-connected 로 고정되어 회고
-            // 커밋 섹션이 안 뜨므로, 변경 완료 시점에 한 번 다시 조회한다.
-            githubProbedRef.current = null;
-            runGitHubRefresh();
-          })
-          .catch(() => reportApiError());
-      }
+    patchSettings: (patch) => {
+      dispatch({ type: "settings/patch", payload: { patch } });
+      if (apiActive) void syncSettings(patch);
     },
     checkSummaryReadiness: async (kind, periodStart) => {
       // weekly 는 readiness 미지원 → null (바로 생성)
@@ -1838,9 +1820,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockLogin(email, password);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },
@@ -1869,9 +1848,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockCompleteSignup(input);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: input.rememberMe } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },
@@ -1881,9 +1857,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockOAuthLogin(provider);
       if (result.kind === "success") {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: true } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       // onboarding-required / error 는 호출 측(OAuthButtons)이 라우팅 처리
       return result;
@@ -1894,9 +1867,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockCompleteOnboarding(input);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: true } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },

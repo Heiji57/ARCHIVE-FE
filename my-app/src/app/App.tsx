@@ -22,7 +22,6 @@ import { I18nProvider, useTranslation } from "@/shared/lib/i18n";
 import { AppShell } from "@/widgets/app-shell";
 import { ToastViewport } from "@/widgets/notifications";
 import { SummaryFloatingChip, SummaryOverlay } from "@/widgets/summary";
-import { AccountTypeForm, AuthShell } from "@/widgets/auth";
 
 // 페이지 단위 코드 스플리팅 — 로그인 사용자의 초기 번들에서 랜딩/auth 페이지를,
 // 미로그인 방문자의 초기 번들에서 앱 페이지를 제외한다 (named export → lazy 어댑터).
@@ -241,26 +240,10 @@ function AuthGate({
     }
   }
 
-  // Authenticated but hasn't set account type yet → show selection screen
-  if (!state.settings.accountTypeDetermined) {
-    return <AccountTypeScreen />;
-  }
-
   const appRoute = resolved.kind === "app" ? resolved.route : "calendar";
   return <AppContent route={appRoute} onNavigate={navigateApp} onRetroNavigate={navigateRetro} />;
 }
 
-function AccountTypeScreen() {
-  const { t } = useTranslation();
-  return (
-    <AuthShell
-      title={t("onboarding.accountType.title")}
-      subtitle={t("onboarding.accountType.subtitle")}
-    >
-      <AccountTypeForm />
-    </AuthShell>
-  );
-}
 
 function AppContent({
   route,

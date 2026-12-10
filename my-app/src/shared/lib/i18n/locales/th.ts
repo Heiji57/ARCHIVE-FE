@@ -828,19 +828,7 @@ export const th: Dict = {
   "integration.error.calendarResponseInvalid": "ไม่สามารถประมวลผลการตอบกลับจาก Google ปฏิทิน โปรดลองใหม่ภายหลัง",
   "auth.header.logout": "ออกจากระบบ",
 
-  "onboarding.accountType.title": "คุณจะใช้ ARCHIVE อย่างไร",
-  "onboarding.accountType.subtitle": "เราจะปรับประสบการณ์ให้เข้ากับวิธีทำงานของคุณ เปลี่ยนได้ทุกเมื่อในการตั้งค่า",
-  "onboarding.accountType.developer": "นักพัฒนา",
-  "onboarding.accountType.developerDesc": "รวมประวัติคอมมิต GitHub การซิงก์บันทึกทบทวน และฟีเจอร์สำหรับนักพัฒนา",
-  "onboarding.accountType.user": "ผู้ใช้ทั่วไป",
-  "onboarding.accountType.userDesc": "ประสบการณ์ที่เรียบง่าย เน้นปฏิทิน สิ่งที่ต้องทำ และบันทึกทบทวน",
-  "onboarding.accountType.continue": "เริ่มต้นใช้งาน",
-  "onboarding.accountType.skip": "ข้าม (เริ่มในฐานะผู้ใช้ทั่วไป)",
 
-  "settings.accountType.title": "ประเภทบัญชี",
-  "settings.accountType.hint": "บัญชีนักพัฒนามีการเชื่อมต่อ GitHub และประวัติคอมมิต",
-  "settings.accountType.developer": "นักพัฒนา",
-  "settings.accountType.user": "ผู้ใช้ทั่วไป",
 
   "landing.nav.login": "เข้าสู่ระบบ",
   "landing.nav.start": "เริ่มต้นใช้งาน",

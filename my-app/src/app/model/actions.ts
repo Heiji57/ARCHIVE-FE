@@ -14,7 +14,7 @@ import type {
 import type { RetroTemplate } from "@/entities/template";
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
 import type { User } from "@/entities/user/model/types";
-import type { AccountType, AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
+import type { AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
 
 export type AppAction =
   | {
@@ -71,6 +71,7 @@ export type AppAction =
   | { type: "entries/merge"; payload: { entries: JournalEntry[] } }
   | { type: "hydrate/notifications"; payload: { notifications: NotificationItem[] } }
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
+  | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
   | { type: "hydrate/templates"; payload: { templates: RetroTemplate[]; activeTemplateIds: Record<string, string> } }
   | {
       type: "entry/update";
@@ -139,7 +140,6 @@ export type AppAction =
   | { type: "settings/calendarAutoPushTodo"; payload: { value: boolean } }
   | { type: "settings/calendarAutoDeleteTodo"; payload: { value: boolean } }
   | { type: "settings/scheduleCheck"; payload: { timestamp: string } }
-  | { type: "settings/accountType"; payload: { accountType: AccountType } }
   | {
       type: "summary/start";
       payload: { kind: SummaryKind; targetDateKey: string };
@@ -179,7 +179,7 @@ export type AppAction =
       type: "auth/updateUser";
       payload: {
         patch: Partial<
-          Pick<User, "country" | "region" | "timezone" | "accountType">
+          Pick<User, "country" | "region" | "timezone">
         >;
       };
     };

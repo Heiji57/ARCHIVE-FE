@@ -13,7 +13,7 @@ import type {
 import type { RetroTemplate } from "@/entities/template/model/types";
 import type { RecurrenceRule, Todo, TodoStats, Weekday } from "@/entities/todo/model/types";
 import type { OAuthProvider, User } from "@/entities/user/model/types";
-import { DEFAULT_SETTINGS, type AccountType, type AppSettings } from "@/app/model/settings";
+import { DEFAULT_SETTINGS, type AppSettings, type WorkSchedule } from "@/app/model/settings";
 import { readSpellCheckPref } from "@/shared/lib/spellCheckPrefs";
 import { readTodoBoardRange } from "@/shared/lib/todoRangePrefs";
 import { utcISOToLocalTime } from "@/shared/lib/date";
@@ -31,9 +31,10 @@ type RetroTemplateResponse = components["schemas"]["RetroTemplateResponse"];
 type RecurrenceRuleApi = components["schemas"]["RecurrenceRule"];
 
 /**
- * API UserResponse({id,email})를 FE User 로 변환.
- * displayName/avatarUrl/oauthProvider/createdAt 는 API 계약에 없으므로
- * 클라 전용 값으로 보존하거나 fallback 한다 (displayName 없으면 email local-part).
+ * API UserResponse 를 FE User 로 변환.
+ * displayName·avatarUrl 은 서버 값을 쓴다(없으면 displayName 은 opts → email local-part 순으로 폴백).
+ * oauthProvider·createdAt 은 API 미제공 — 클라 전용 보존/폴백.
+ * avatarUrl 은 운영에선 CDN 절대 주소, 개발에선 `/static/avatars/…` 상대 경로 — 그대로 <img src> 에 쓴다.
  */
 export function toUser(
   api: UserResponse,
@@ -47,11 +48,10 @@ export function toUser(
     country: api.country,
     region: api.region ?? null,
     timezone: api.timezone,
-    accountType: api.accountType as AccountType,
+    displayName: api.displayName?.trim() || opts.displayName?.trim() || fallbackName,
+    avatarUrl: api.avatarUrl ?? null,
     // 아래는 API 미제공 — 클라 전용 보존/폴백
-    displayName: opts.displayName?.trim() || fallbackName,
     oauthProvider: opts.oauthProvider ?? null,
-    avatarUrl: null,
     createdAt: new Date().toISOString(),
   };
 }
@@ -178,7 +178,14 @@ export function toFolder(api: FolderResponse): Folder {
 }
 
 // ─── Settings ────────────────────────────────────────────────────────────────
+const NOTIFICATION_PREF_KEYS = ["due", "summary", "schedule", "sync", "ai"] as const;
+
 export function toSettings(api: SettingsResponse, current?: AppSettings): AppSettings {
+  const prefs = { ...DEFAULT_SETTINGS.notificationPrefs };
+  for (const k of NOTIFICATION_PREF_KEYS) {
+    const v = api.notificationPrefs?.[k];
+    if (typeof v === "boolean") prefs[k] = v;
+  }
   return {
     // 서버는 BCP-47 문자열을 그대로 저장하므로 지원하지 않는 값은 영어로 맞춘다.
     locale: toSupportedLocale(api.locale) ?? "en",
@@ -188,12 +195,25 @@ export function toSettings(api: SettingsResponse, current?: AppSettings): AppSet
       yearly: api.autoSummaryYearly,
     },
     notificationRetentionDays: api.notificationRetentionDays,
-    lastScheduleCheckAt: api.lastScheduleCheckAt ?? null,
     calendarAutoPushTodo: api.calendarAutoPushTodo ?? false,
     calendarAutoDeleteTodo: api.calendarAutoDeleteTodo ?? false,
+    weekStart: api.weekStart ?? DEFAULT_SETTINGS.weekStart,
+    workSchedule: toWorkSchedule(api.workSchedule),
+    defaultTodoMinutes: api.defaultTodoMinutes ?? DEFAULT_SETTINGS.defaultTodoMinutes,
+    dayEndReminder: {
+      enabled: api.dayEndReminder?.enabled ?? DEFAULT_SETTINGS.dayEndReminder.enabled,
+      at: api.dayEndReminder?.at ?? DEFAULT_SETTINGS.dayEndReminder.at,
+    },
+    notificationPrefs: prefs,
+    quietHours: {
+      enabled: api.quietHours?.enabled ?? DEFAULT_SETTINGS.quietHours.enabled,
+      from: api.quietHours?.from ?? DEFAULT_SETTINGS.quietHours.from,
+      to: api.quietHours?.to ?? DEFAULT_SETTINGS.quietHours.to,
+    },
+    emailDigest: api.emailDigest ?? DEFAULT_SETTINGS.emailDigest,
+    uiPreferences: api.uiPreferences ?? {},
     // FE-only fields — preserve existing local values (not stored server-side)
-    accountType: current?.accountType ?? DEFAULT_SETTINGS.accountType,
-    accountTypeDetermined: current?.accountTypeDetermined ?? DEFAULT_SETTINGS.accountTypeDetermined,
+    lastScheduleCheckAt: current?.lastScheduleCheckAt ?? null,
     todoBoardRange:
       current?.todoBoardRange ??
       readTodoBoardRange(DEFAULT_SETTINGS.todoBoardRange),
@@ -202,19 +222,18 @@ export function toSettings(api: SettingsResponse, current?: AppSettings): AppSet
   };
 }
 
-export function fromSettings(
-  s: AppSettings,
-): components["schemas"]["UpdateSettingsRequest"] {
-  return {
-    locale: s.locale,
-    autoSummaryWeekly: s.autoSummary.weekly,
-    autoSummaryMonthly: s.autoSummary.monthly,
-    autoSummaryYearly: s.autoSummary.yearly,
-    notificationRetentionDays: s.notificationRetentionDays,
-    lastScheduleCheckAt: s.lastScheduleCheckAt,
-    calendarAutoPushTodo: s.calendarAutoPushTodo,
-    calendarAutoDeleteTodo: s.calendarAutoDeleteTodo,
-  };
+/** SettingsResponse.workSchedule(자유 object) → WorkSchedule. 형식이 어긋나면 기본값. */
+function toWorkSchedule(raw: unknown): WorkSchedule {
+  if (!raw || typeof raw !== "object") return DEFAULT_SETTINGS.workSchedule;
+  const obj = raw as { days?: unknown; perDay?: unknown };
+  const days = Array.isArray(obj.days)
+    ? obj.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6)
+    : DEFAULT_SETTINGS.workSchedule.days;
+  const perDay =
+    obj.perDay && typeof obj.perDay === "object"
+      ? (obj.perDay as WorkSchedule["perDay"])
+      : undefined;
+  return perDay ? { days, perDay } : { days };
 }
 
 // ─── Notification ────────────────────────────────────────────────────────────

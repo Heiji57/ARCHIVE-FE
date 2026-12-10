@@ -61,8 +61,9 @@ export {
 export type { FolderContents } from "./folders";
 export {
   apiGetSettings,
-  apiUpdateSettings,
+  apiPatchSettings,
   apiSetPushTarget,
+  apiUnsubscribeEmailDigest,
   apiGetCountryTimezones,
   apiUpdateCountry,
   apiUpdateTimezone,

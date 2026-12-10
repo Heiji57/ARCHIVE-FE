@@ -828,19 +828,7 @@ export const zhTW: Dict = {
   "integration.error.calendarResponseInvalid": "無法處理 Google 日曆的回應，請稍後再試。",
   "auth.header.logout": "登出",
 
-  "onboarding.accountType.title": "你打算怎麼使用 ARCHIVE？",
-  "onboarding.accountType.subtitle": "我們會依你的工作方式調整體驗，隨時可在設定中變更。",
-  "onboarding.accountType.developer": "開發者",
-  "onboarding.accountType.developerDesc": "包含 GitHub 提交紀錄、回顧同步與開發者專屬功能。",
-  "onboarding.accountType.user": "一般使用者",
-  "onboarding.accountType.userDesc": "以行事曆、待辦事項與回顧為核心的簡潔體驗。",
-  "onboarding.accountType.continue": "開始使用",
-  "onboarding.accountType.skip": "略過（以一般使用者開始）",
 
-  "settings.accountType.title": "帳號類型",
-  "settings.accountType.hint": "開發者帳號包含 GitHub 整合與提交紀錄。",
-  "settings.accountType.developer": "開發者",
-  "settings.accountType.user": "一般使用者",
 
   "landing.nav.login": "登入",
   "landing.nav.start": "開始使用",

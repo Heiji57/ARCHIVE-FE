@@ -161,17 +161,20 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, notifications: action.payload.notifications };
 
     case "hydrate/settings":
-      // SettingsResponse 에 없는 FE/서버-User 전용 필드(accountType,
-      // accountTypeDetermined)는 서버 settings 로 덮어쓰지 않고 기존 값을 보존한다.
-      // (accountType 은 세션 복원/로그인 시 user 로부터 별도 동기화된다)
+      // SettingsResponse 에 없는 FE 전용 필드(lastScheduleCheckAt)는 기존 값을 보존한다.
       return {
         ...state,
         settings: {
           ...action.payload.settings,
-          accountType: state.settings.accountType,
-          accountTypeDetermined: state.settings.accountTypeDetermined,
+          lastScheduleCheckAt: state.settings.lastScheduleCheckAt,
         },
         templates: localizeDefaultTemplates(state.templates, action.payload.settings.locale),
+      };
+
+    case "settings/patch":
+      return {
+        ...state,
+        settings: { ...state.settings, ...action.payload.patch },
       };
 
     case "hydrate/templates":
@@ -460,16 +463,6 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         },
       };
 
-    case "settings/accountType":
-      return {
-        ...state,
-        settings: {
-          ...state.settings,
-          accountType: action.payload.accountType,
-          accountTypeDetermined: true,
-        },
-      };
-
     case "summary/start": {
       const now = new Date();
       return {
@@ -691,9 +684,18 @@ export function ensureSettings(
       partial.todoBoardRange ?? readTodoBoardRange(DEFAULT_SETTINGS.todoBoardRange),
     lastScheduleCheckAt:
       partial.lastScheduleCheckAt ?? DEFAULT_SETTINGS.lastScheduleCheckAt,
-    accountType: partial.accountType ?? DEFAULT_SETTINGS.accountType,
-    accountTypeDetermined:
-      partial.accountTypeDetermined ?? DEFAULT_SETTINGS.accountTypeDetermined,
+    weekStart: partial.weekStart ?? DEFAULT_SETTINGS.weekStart,
+    workSchedule: partial.workSchedule ?? DEFAULT_SETTINGS.workSchedule,
+    defaultTodoMinutes:
+      partial.defaultTodoMinutes ?? DEFAULT_SETTINGS.defaultTodoMinutes,
+    dayEndReminder: partial.dayEndReminder ?? DEFAULT_SETTINGS.dayEndReminder,
+    notificationPrefs: {
+      ...DEFAULT_SETTINGS.notificationPrefs,
+      ...(partial.notificationPrefs ?? {}),
+    },
+    quietHours: partial.quietHours ?? DEFAULT_SETTINGS.quietHours,
+    emailDigest: partial.emailDigest ?? DEFAULT_SETTINGS.emailDigest,
+    uiPreferences: partial.uiPreferences ?? DEFAULT_SETTINGS.uiPreferences,
     calendarAutoPushTodo:
       partial.calendarAutoPushTodo ?? DEFAULT_SETTINGS.calendarAutoPushTodo,
     calendarAutoDeleteTodo:

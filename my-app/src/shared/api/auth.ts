@@ -223,21 +223,14 @@ export async function apiLogout(): Promise<void> {
 }
 
 export async function apiUpdateProfile(
-  patch: Partial<Pick<User, "displayName" | "avatarUrl" | "accountType">>,
+  patch: Partial<Pick<User, "displayName">>,
 ): Promise<void> {
-  const body: Record<string, unknown> = {};
-  if (patch.displayName !== undefined) body.display_name = patch.displayName;
-  if (patch.accountType !== undefined) body.accountType = patch.accountType;
+  const body: components["schemas"]["UpdateProfileRequest"] = {};
+  if (patch.displayName !== undefined) body.displayName = patch.displayName;
   if (Object.keys(body).length === 0) return;
-  // 에러는 호출 측(profileQueue.onError / setAccountType)에서 토스트로 표면화한다.
-  // 여기서 삼키면 DB 미반영을 진단할 수 없다.
-  const res = await request<UpdateProfileResponse>("/auth/me", {
-    method: "PATCH",
-    body,
-  });
-  // accountType 변경 시 서버가 새 access token 을 발급한다(JWT 의 accountType
-  // 클레임 갱신). non-null 이면 즉시 교체해야 이후 요청이 새 권한으로 인가된다.
-  if (res?.accessToken) setAccessToken(res.accessToken);
+  // 에러는 호출 측(profileQueue.onError)에서 토스트로 표면화한다.
+  // 응답은 { user } 만 — 예전처럼 accessToken 을 갈아끼우지 않는다.
+  await request<UpdateProfileResponse>("/auth/me", { method: "PATCH", body });
 }
 
 /** 앱 시작 시 refresh 쿠키로 세션 복원. 성공하면 User, 실패하면 null. */

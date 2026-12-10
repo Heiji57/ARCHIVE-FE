@@ -860,19 +860,7 @@ export const ja: Dict = {
 
   "auth.header.logout": "サインアウト",
 
-  "onboarding.accountType.title": "ARCHIVEをどのように使いますか？",
-  "onboarding.accountType.subtitle": "あなたの作業スタイルに合った体験を提供します。設定からいつでも変更できます。",
-  "onboarding.accountType.developer": "開発者",
-  "onboarding.accountType.developerDesc": "GitHubのコミット履歴、振り返り連携など開発者向け機能を含みます。",
-  "onboarding.accountType.user": "一般ユーザー",
-  "onboarding.accountType.userDesc": "カレンダー、タスク、振り返りを中心としたシンプルな体験です。",
-  "onboarding.accountType.continue": "始める",
-  "onboarding.accountType.skip": "スキップ（一般ユーザーとして開始）",
 
-  "settings.accountType.title": "アカウントタイプ",
-  "settings.accountType.hint": "開発者アカウントはGitHub連携とコミット履歴機能を含みます。",
-  "settings.accountType.developer": "開発者",
-  "settings.accountType.user": "一般ユーザー",
 
   "landing.nav.login": "ログイン",
   "landing.nav.start": "はじめる",

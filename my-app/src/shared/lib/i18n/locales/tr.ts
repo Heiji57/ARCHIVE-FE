@@ -828,19 +828,7 @@ export const tr: Dict = {
   "integration.error.calendarResponseInvalid": "Google Takvim yanıtı işlenemedi. Lütfen daha sonra tekrar deneyin.",
   "auth.header.logout": "Çıkış yap",
 
-  "onboarding.accountType.title": "ARCHIVE'ı nasıl kullanacaksınız?",
-  "onboarding.accountType.subtitle": "Deneyimi çalışma şeklinize göre uyarlayacağız. Bunu istediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
-  "onboarding.accountType.developer": "Geliştirici",
-  "onboarding.accountType.developerDesc": "GitHub commit geçmişi, retrospektif senkronizasyonu ve geliştiricilere yönelik özellikler içerir.",
-  "onboarding.accountType.user": "Standart kullanıcı",
-  "onboarding.accountType.userDesc": "Takvim, görevler ve retrospektiflere odaklanan sade bir deneyim.",
-  "onboarding.accountType.continue": "Başla",
-  "onboarding.accountType.skip": "Atla (standart kullanıcı olarak başla)",
 
-  "settings.accountType.title": "Hesap türü",
-  "settings.accountType.hint": "Geliştirici hesapları GitHub entegrasyonu ve commit geçmişi içerir.",
-  "settings.accountType.developer": "Geliştirici",
-  "settings.accountType.user": "Standart kullanıcı",
 
   "landing.nav.login": "Giriş yap",
   "landing.nav.start": "Başla",
