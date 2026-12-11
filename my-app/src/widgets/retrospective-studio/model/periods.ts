@@ -14,7 +14,6 @@ import {
   endOfMonth,
   endOfWeekFor,
   endOfYear,
-  getISOWeek,
   startOfMonth,
   startOfWeekFor,
   startOfYear,
@@ -98,7 +97,3 @@ export function buildPeriodOptions(
   }
 }
 
-/** weekly 옵션의 ISO 주차 (라벨 "n주차" 표기에 사용). */
-export function isoWeekOf(date: Date): number {
-  return getISOWeek(date);
-}

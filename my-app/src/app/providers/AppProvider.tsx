@@ -291,6 +291,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const events = detectOverdueSchedules(
       state.settings.lastScheduleCheckAt,
       state.settings.autoSummary,
+      new Date(),
+      state.settings.weekStart,
     );
     const now = new Date().toISOString();
     dispatch({ type: "settings/scheduleCheck", payload: { timestamp: now } });
