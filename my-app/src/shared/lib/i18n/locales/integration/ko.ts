@@ -270,4 +270,5 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "palette.c8": "자홍",
   "ai.provenance.sourcesUnknown": "읽은 데이터: 다른 사람이 쓴 내용이나 지시문처럼 보이는 내용이 포함된 외부 데이터",
   "export.pollFailed": "진행 상황을 확인하지 못했어요. 작업은 서버에서 계속돼요.",
+  "ai.sentElsewhere": "메시지는 원래 대화에 보냈어요. 그 대화로 돌아가면 답을 볼 수 있어요.",
 };

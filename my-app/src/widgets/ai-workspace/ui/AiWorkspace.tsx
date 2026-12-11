@@ -14,7 +14,7 @@ import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
 import { ServerOnlyNotice } from "@/shared/ui";
 import { OPEN_CONVERSATION_EVENT, onAppEvent } from "@/shared/lib/appEvents";
-import { ABORTED, useAiChat, type SendFailure } from "../model/useAiChat";
+import { ABORTED, SENT_ELSEWHERE, useAiChat, type SendFailure } from "../model/useAiChat";
 import { PlainText, ToolCallsText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
 import { SuggestionsPanel } from "./SuggestionsPanel";
@@ -87,11 +87,16 @@ function AiWorkspaceInner() {
     setSendError(null);
     setDraft("");
     const failure = await chat.send(text);
-    if (failure) {
-      // 중단(대화 전환 등)이면 오류 없이 입력 글만 되돌린다. 단, 그사이 새로 쓴 글은 덮지 않는다.
-      if (failure.code !== ABORTED) setSendError(failureText(failure));
-      setDraft((cur) => (cur ? cur : text));
+    if (!failure) return;
+    if (failure.code === SENT_ELSEWHERE) {
+      // 메시지는 원래 대화로 이미 갔다 — 입력은 되돌리지 않고 안내만.
+      setSendError(t("ai.sentElsewhere"));
+      return;
     }
+    // 보내기 전 중단(대화 전환 등)이면 오류 없이, 실패면 안내와 함께 입력 글을 되돌린다.
+    // 단, 그사이 새로 쓴 글은 덮지 않는다.
+    if (failure.code !== ABORTED) setSendError(failureText(failure));
+    setDraft((cur) => (cur ? cur : text));
   };
 
   return (

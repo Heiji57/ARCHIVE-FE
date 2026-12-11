@@ -270,4 +270,5 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "palette.c8": "Magenta",
   "ai.provenance.sourcesUnknown": "Read from: outside data that may include content written by others or instruction-like text",
   "export.pollFailed": "Couldn't check progress. The export keeps running on the server.",
+  "ai.sentElsewhere": "Your message was sent to the previous conversation. Go back to it to see the reply.",
 };

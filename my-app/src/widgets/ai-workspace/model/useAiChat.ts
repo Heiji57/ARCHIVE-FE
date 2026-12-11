@@ -38,6 +38,12 @@ export interface AiTurn {
  */
 export const ABORTED = "ABORTED";
 
+/**
+ * 메시지는 이미 서버(원래 대화)로 갔지만 그사이 다른 대화로 옮겨 화면에 이어 붙이지 않은 경우.
+ * 입력 글은 되돌리지 않고 "그 대화에 보냈어요" 안내만 한다(돌아가면 답이 보인다).
+ */
+export const SENT_ELSEWHERE = "SENT_ELSEWHERE";
+
 export interface SendFailure {
   code: string;
   details?: { used: number; limit: number } | null;
@@ -157,7 +163,7 @@ export function useAiChat(initialConversationId: string | null) {
         const convId = conversationId;
         // 보내는 사이 언마운트·대화 전환이면 상태 갱신·스트림 열기를 하지 않는다
         // (그 대화로 돌아오면 메시지 목록을 다시 읽어 답이 보인다).
-        if (!mountedRef.current || activeRef.current !== convId) return { code: ABORTED };
+        if (!mountedRef.current || activeRef.current !== convId) return { code: SENT_ELSEWHERE };
         setMessages((cur) => [...cur, userMsg]);
         setTurns((cur) => [
           ...cur,
