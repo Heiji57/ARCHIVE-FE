@@ -347,8 +347,10 @@ function ExportInner() {
         .catch((e) => {
           if (!alive) return;
           if (isApiError(e) && (e.code === "EXPORT_EXPIRED" || e.code === "EXPORT_NOT_FOUND")) {
-            // 작업이 끝났거나 사라졌다 — 추적을 멈춘다.
-            setError(errorText(e));
+            // 작업이 끝났거나 사라졌다 — 추적을 멈춘다. 저장해 둔 작업을 이어 보던 중이면
+            // 사용자가 지금 요청한 게 아니므로 안내 없이 저장 id 만 지운다.
+            if (!resumedRef.current) setError(errorText(e));
+            resumedRef.current = false;
             setJob(null);
             setJobId(null);
             return;
