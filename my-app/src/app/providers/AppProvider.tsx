@@ -1952,13 +1952,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshDailyEntries: async (dateKeys) => {
       if (!apiActive) return;
       const keys = [...new Set(dateKeys.filter(Boolean))];
-      const lists = await Promise.all(
+      const results = await Promise.all(
         keys.map((k) =>
-          apiListEntries({ retroType: "daily", from: k, to: k }).catch(() => [] as JournalEntry[]),
+          apiListEntries({ retroType: "daily", from: k, to: k })
+            .then((entries) => ({ k, entries }))
+            .catch(() => null),
         ),
       );
-      const entries = lists.flat();
-      if (entries.length > 0) dispatch({ type: "entries/merge", payload: { entries } });
+      // 읽기에 성공한 날짜만 맞춘다 — 응답에 없는 로컬 일간 회고(초안 되돌리기로 휴지통에 간 것)는 지운다.
+      const ok = results.filter((r): r is { k: string; entries: JournalEntry[] } => r !== null);
+      if (ok.length === 0) return;
+      dispatch({
+        type: "entries/replaceDailyDates",
+        payload: { dateKeys: ok.map((r) => r.k), entries: ok.flatMap((r) => r.entries) },
+      });
     },
     applyTagChange: (from, to) => {
       dispatch({ type: "todo/renameTag", payload: { from, to } });

@@ -117,6 +117,21 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "hydrate/entries":
       return { ...state, entries: action.payload.entries };
 
+    case "entries/replaceDailyDates": {
+      const keys = new Set(action.payload.dateKeys);
+      const freshIds = new Set(action.payload.entries.map((e) => e.id));
+      const kept = state.entries.filter(
+        (e) =>
+          !(e.retroType === "daily" && !e.isSummary && keys.has(e.dateKey) && !freshIds.has(e.id)),
+      );
+      const byId = new Map(kept.map((e) => [e.id, e]));
+      for (const entry of action.payload.entries) {
+        const prev = byId.get(entry.id);
+        byId.set(entry.id, prev ? { ...prev, ...entry } : entry);
+      }
+      return { ...state, entries: [...byId.values()] };
+    }
+
     case "entries/merge": {
       // id 기준 upsert-many. 기존 항목은 서버 값으로 교체하고, 없던 항목은 추가한다.
       const byId = new Map(state.entries.map((e) => [e.id, e]));

@@ -73,6 +73,8 @@ export type AppAction =
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
   | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
   | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
+  /** 이 날짜들의 일간 회고를 서버 응답으로 맞춘다 — 응답에 없는 로컬 일간 회고는 지운다(휴지통으로 간 것). */
+  | { type: "entries/replaceDailyDates"; payload: { dateKeys: string[]; entries: JournalEntry[] } }
   /** 태그 이름 변경(to) 또는 삭제(to=null)를 로컬 할 일 태그에도 반영. */
   | { type: "todo/renameTag"; payload: { from: string; to: string | null } }
   | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[]; keepIds?: string[] } }
