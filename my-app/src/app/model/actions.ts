@@ -73,6 +73,8 @@ export type AppAction =
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
   | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
   | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
+  /** 태그 이름 변경(to) 또는 삭제(to=null)를 로컬 할 일 태그에도 반영. */
+  | { type: "todo/renameTag"; payload: { from: string; to: string | null } }
   | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[]; keepIds?: string[] } }
   | { type: "hydrate/templates"; payload: { templates: RetroTemplate[]; activeTemplateIds: Record<string, string> } }
   | {

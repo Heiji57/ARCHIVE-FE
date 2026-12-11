@@ -3,6 +3,7 @@
  * 태그 관리(GET /todos/tags, PATCH/DELETE /todos/tags/{name}, PUT /todos/tags/order).
  * 서버 전용 기능 — mock/데모 모드에서는 안내만 보여 준다.
  */
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useServerFeature } from "@/app/providers/useServerFeature";
@@ -222,6 +223,7 @@ export function TagsCard() {
 }
 
 function TagsInner() {
+  const { applyTagChange } = useArchiveApp();
   const { t } = useTranslation();
   const errorText = useErrorText();
   const [items, setItems] = useState<TagInfo[] | null>(null);
@@ -284,7 +286,11 @@ function TagsInner() {
             maxLength={20}
             onBlur={(e) => {
               const name = e.target.value.trim();
-              if (name && name !== tag.name) void run(() => apiUpdateTag(tag.name, { name }));
+              if (name && name !== tag.name)
+                void run(async () => {
+                  await apiUpdateTag(tag.name, { name });
+                  applyTagChange(tag.name, name); // 이 태그를 단 로컬 할 일도 새 이름으로
+                });
               else e.target.value = tag.name;
             }}
           />
@@ -337,7 +343,11 @@ function TagsInner() {
         onConfirm={() => {
           const target = pendingDelete;
           setPendingDelete(null);
-          if (target) void run(() => apiDeleteTag(target.name));
+          if (target)
+            void run(async () => {
+              await apiDeleteTag(target.name);
+              applyTagChange(target.name, null); // 로컬 할 일에서도 떼어 낸다
+            });
         }}
         onCancel={() => setPendingDelete(null)}
       />

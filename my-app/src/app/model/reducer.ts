@@ -264,6 +264,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, todos: [...kept, ...added] };
     }
 
+    case "todo/renameTag": {
+      const { from, to } = action.payload;
+      return {
+        ...state,
+        todos: state.todos.map((t) => {
+          if (!t.tags.includes(from)) return t;
+          const next = t.tags.flatMap((x) => (x === from ? (to ? [to] : []) : [x]));
+          return { ...t, tags: [...new Set(next)] }; // 이미 있던 태그로 바꾸면 중복 제거
+        }),
+      };
+    }
+
     case "todo/replaceDates": {
       // 몇 날짜만 서버 값으로 다시 맞춘다 — 그 날짜의 로컬 항목은 지우고(옮겨지거나 지워진 것 포함) 응답으로 채운다.
       const keys = new Set(action.payload.dateKeys);

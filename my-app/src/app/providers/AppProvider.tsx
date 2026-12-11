@@ -1956,6 +1956,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const entries = lists.flat();
       if (entries.length > 0) dispatch({ type: "entries/merge", payload: { entries } });
     },
+    applyTagChange: (from, to) => {
+      dispatch({ type: "todo/renameTag", payload: { from, to } });
+    },
     applyServerTodos: (todos) => {
       if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });
     },
