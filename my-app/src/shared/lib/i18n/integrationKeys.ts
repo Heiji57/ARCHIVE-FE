@@ -274,4 +274,5 @@ export type IntegrationKey =
   | "palette.c6"
   | "palette.c7"
   | "palette.c8"
-  | "ai.provenance.sourcesUnknown";
+  | "ai.provenance.sourcesUnknown"
+  | "export.pollFailed";

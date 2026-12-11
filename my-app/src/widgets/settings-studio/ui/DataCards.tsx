@@ -28,6 +28,29 @@ import { OPEN_EXPORT_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { ConfirmModal, ServerOnlyNotice } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
+const MAX_POLL_FAILURES = 5;
+const LAST_EXPORT_KEY = "archive.lastExport";
+
+/** 진행 중·최근 내보내기 작업 id(사용자별). 화면에 다시 들어오면 이어서 보여 준다. */
+function readLastExport(userId: string | null): string | null {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(LAST_EXPORT_KEY);
+    const v = raw ? (JSON.parse(raw) as { userId?: string; id?: string }) : null;
+    return v?.userId === userId && typeof v.id === "string" ? v.id : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastExport(userId: string | null, id: string | null): void {
+  try {
+    if (!userId || !id) localStorage.removeItem(LAST_EXPORT_KEY);
+    else localStorage.setItem(LAST_EXPORT_KEY, JSON.stringify({ userId, id }));
+  } catch {
+    /* 저장소 접근 불가 — 이어 보기만 안 된다 */
+  }
+}
 const POLL_MS = 3000;
 
 function useErrorText() {
@@ -73,11 +96,19 @@ function TrashInner() {
   const [error, setError] = useState<string | null>(null);
   const [purgeTarget, setPurgeTarget] = useState<TrashItem | null>(null);
   const [emptyOpen, setEmptyOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(
     (p: number) => {
       apiListTrash({ page: p, size: PAGE_SIZE })
-        .then(setData)
+        .then((res) => {
+          // 마지막 페이지의 항목을 모두 되살리거나 지웠으면 앞 페이지로 옮긴다.
+          if (res.items.length === 0 && p > 1) {
+            setPage(Math.max(1, Math.ceil(res.total / PAGE_SIZE)));
+            return;
+          }
+          setData(res);
+        })
         .catch((e) => setError(errorText(e)));
     },
     [errorText],
@@ -88,13 +119,17 @@ function TrashInner() {
   }, [load, page]);
 
   const run = async (fn: () => Promise<unknown>, after?: () => void) => {
+    if (busy) return;
     setError(null);
+    setBusy(true);
     try {
       await fn();
       after?.();
       load(page);
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -119,7 +154,7 @@ function TrashInner() {
         <button
           type="button"
           className="btn btn-utility"
-          disabled={!data || data.items.length === 0}
+          disabled={busy || !data || data.items.length === 0}
           onClick={() => setEmptyOpen(true)}
         >
           {t("trash.emptyAll")}
@@ -135,7 +170,7 @@ function TrashInner() {
           {item.purgeAt ? (
             <span className="manage-meta">{t("trash.purgeAt", { date: formatDate(item.purgeAt) })}</span>
           ) : null}
-          <button type="button" className="btn-icon" aria-label={t("trash.restore")} title={t("trash.restore")} onClick={() => restore(item)}>
+          <button type="button" className="btn-icon" aria-label={t("trash.restore")} title={t("trash.restore")} disabled={busy} onClick={() => restore(item)}>
             <RotateCcw size={14} />
           </button>
           <button
@@ -143,6 +178,7 @@ function TrashInner() {
             className="btn-icon"
             aria-label={t("trash.deleteForever")}
             title={t("trash.deleteForever")}
+            disabled={busy}
             onClick={() => setPurgeTarget(item)}
           >
             <Trash2 size={14} />
@@ -227,10 +263,31 @@ function ExportInner() {
   const formatDate = useFormatDate();
   const [scopes, setScopes] = useState<ExportScope[]>(["retro", "todo"]);
   const [format, setFormat] = useState<ExportFormat>("md");
-  const [jobId, setJobId] = useState<string | null>(exportIdFromUrl);
+  const { state } = useArchiveApp();
+  const userId = state.currentUser?.id ?? null;
+  // 알림 링크(?export=)가 우선, 없으면 이 브라우저에서 마지막으로 시작한 작업을 이어서 보여 준다.
+  const [jobId, setJobIdState] = useState<string | null>(
+    () => exportIdFromUrl() ?? readLastExport(userId),
+  );
   const [job, setJob] = useState<ExportJob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pollFailed, setPollFailed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [pollNonce, setPollNonce] = useState(0);
   const timer = useRef<number | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const setJobId = useCallback(
+    (id: string | null) => {
+      setJobIdState(id);
+      writeLastExport(userId, id);
+    },
+    [userId],
+  );
+
+  // 알림 링크로 들어왔으면 내보내기 카드로 스크롤한다.
+  useEffect(() => {
+    if (exportIdFromUrl()) cardRef.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   // 이미 설정 화면에 있을 때 알림 링크로 내보내기 작업을 여는 경우.
   useEffect(
@@ -239,25 +296,40 @@ function ExportInner() {
         setError(null);
         setJob(null);
         setJobId(id);
+        cardRef.current?.scrollIntoView({ block: "center" });
       }),
-    [],
+    [setJobId],
   );
 
   useEffect(() => {
     if (!jobId) return;
     let alive = true;
+    let failures = 0;
     const poll = () => {
       apiGetExport(jobId)
         .then((next) => {
           if (!alive) return;
+          failures = 0;
+          setPollFailed(false);
           setJob(next);
           if (next.status === "pending") timer.current = window.setTimeout(poll, POLL_MS);
         })
         .catch((e) => {
           if (!alive) return;
-          setError(errorText(e)); // EXPORT_EXPIRED(410)·EXPORT_NOT_FOUND 등
-          setJob(null);
-          setJobId(null);
+          if (isApiError(e) && (e.code === "EXPORT_EXPIRED" || e.code === "EXPORT_NOT_FOUND")) {
+            // 작업이 끝났거나 사라졌다 — 추적을 멈춘다.
+            setError(errorText(e));
+            setJob(null);
+            setJobId(null);
+            return;
+          }
+          // 일시적 오류(네트워크·503)는 추적을 포기하지 않고 간격을 늘려 다시 본다.
+          failures += 1;
+          if (failures >= MAX_POLL_FAILURES) {
+            setPollFailed(true);
+            return;
+          }
+          timer.current = window.setTimeout(poll, POLL_MS * 2 ** failures);
         });
     };
     poll();
@@ -265,7 +337,30 @@ function ExportInner() {
       alive = false;
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
-  }, [jobId, errorText]);
+  }, [jobId, errorText, setJobId, pollNonce]);
+
+  /** downloadUrl 은 24시간 서명 URL — 누를 때마다 GET /exports/{id} 로 새 주소를 받아 이동한다. */
+  const download = async () => {
+    if (!jobId) return;
+    setDownloading(true);
+    setError(null);
+    try {
+      const fresh = await apiGetExport(jobId);
+      setJob(fresh);
+      if (fresh.status === "ready" && fresh.downloadUrl) {
+        // 로그인 헤더 없이 브라우저 이동(운영은 307 서명 URL). 주소는 기록·로그에 남기지 않는다.
+        window.location.assign(resolveDownloadUrl(fresh.downloadUrl));
+      }
+    } catch (e) {
+      setError(errorText(e));
+      if (isApiError(e) && (e.code === "EXPORT_EXPIRED" || e.code === "EXPORT_NOT_FOUND")) {
+        setJob(null);
+        setJobId(null);
+      }
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const toggleScope = (s: ExportScope) =>
     setScopes((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
@@ -280,10 +375,12 @@ function ExportInner() {
     }
   };
 
-  const busy = job?.status === "pending" || (jobId !== null && job === null && error === null);
+  const busy =
+    !pollFailed &&
+    (job?.status === "pending" || (jobId !== null && job === null && error === null));
 
   return (
-    <div className="settings-card manage-list">
+    <div className="settings-card manage-list" ref={cardRef}>
       <div>
         <p className="setting-row-label">{t("export.title")}</p>
         <p className="setting-row-desc">{t("export.hint")}</p>
@@ -319,6 +416,21 @@ function ExportInner() {
         </button>
       </div>
       {busy ? <p className="setting-row-desc">{t("export.pending")}</p> : null}
+      {pollFailed ? (
+        <div className="manage-row">
+          <span className="profile-error">{t("export.pollFailed")}</span>
+          <button
+            type="button"
+            className="btn btn-utility"
+            onClick={() => {
+              setPollFailed(false);
+              setPollNonce((n) => n + 1);
+            }}
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      ) : null}
       {job?.status === "failed" ? (
         <p className="profile-error" role="alert">
           {t("export.failed")}
@@ -329,15 +441,14 @@ function ExportInner() {
           <span className="setting-row-desc">
             {t("export.ready", { date: job.expiresAt ? formatDate(job.expiresAt) : "—" })}
           </span>
-          {/* 로그인 헤더 없이 브라우저 이동으로 받는다(운영은 307 서명 URL). 링크 미리보기 없음. */}
-          <a
+          <button
+            type="button"
             className="btn btn-utility"
-            href={resolveDownloadUrl(job.downloadUrl)}
-            rel="noopener noreferrer"
-            referrerPolicy="no-referrer"
+            disabled={downloading}
+            onClick={() => void download()}
           >
             {t("export.download")}
-          </a>
+          </button>
         </div>
       ) : null}
       {error ? (
