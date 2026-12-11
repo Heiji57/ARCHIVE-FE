@@ -7,6 +7,12 @@ import type { DigestSourceInfo, StructuredDigest } from "@/entities/topic/model/
 import { paletteColor } from "@/entities/todo/lib/tagColor";
 import { useTranslation } from "@/shared/lib/i18n";
 
+const TODO_STATUS_KEY = {
+  "not-start": "todo.col.notStart.ko",
+  "in-progress": "todo.col.inProgress.ko",
+  done: "todo.col.done.ko",
+} as const;
+
 export function StructuredDigestView({
   structured,
   sources,
@@ -18,6 +24,8 @@ export function StructuredDigestView({
   onOpenEntry?: (entryId: string) => void;
 }) {
   const { t } = useTranslation();
+  const statusLabel = (status: string) =>
+    status in TODO_STATUS_KEY ? t(TODO_STATUS_KEY[status as keyof typeof TODO_STATUS_KEY]) : status;
   return (
     <div className="structured-digest">
       <p className="structured-digest-summary">{structured.summary}</p>
@@ -48,7 +56,7 @@ export function StructuredDigestView({
                   ) : info ? (
                     <span className="structured-digest-source">
                       {info.title || t("trash.kind.todo")}
-                      {info.status ? ` · ${info.status}` : ""}
+                      {info.status ? ` · ${statusLabel(info.status)}` : ""}
                     </span>
                   ) : sources ? (
                     <span className="manage-meta">{t("topic.digest.sourceGone")}</span>

@@ -90,8 +90,9 @@ export type AppAction =
   | { type: "entry/upsert"; payload: { entry: JournalEntry } }
   // 폴더 캐시 upsert-many(id 기준) — GET /folders/contents 병합 + 데모/mock 저장소.
   | { type: "folder/merge"; payload: { folders: Folder[] } }
-  // 폴더 삭제 + cascade orphan(하위 폴더 parentFolderId, 안의 회고록 folderId → null).
-  | { type: "folder/remove"; payload: { id: string } }
+  // 폴더 삭제 + 하위 폴더 orphan. 안의 회고록은 entriesToTrash(기본 true, 서버 모드)면 목록에서 빼고
+  // (서버가 휴지통으로 보냄), false(mock·데모)면 folderId → null.
+  | { type: "folder/remove"; payload: { id: string; entriesToTrash?: boolean } }
   /** POST 응답 서버 ID 로 낙관적 로컬 ID 를 교체한다. */
   | { type: "entry/replaceId"; payload: { localId: string; serverEntry: JournalEntry } }
   /** POST 응답 서버 ID 로 낙관적 로컬 ID 를 교체한다. */

@@ -1,3 +1,4 @@
+import { USE_API } from "@/shared/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { RetroRouteParams } from "@/app/router/navigation";
@@ -608,7 +609,8 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           title={t("folder.deleteTitle")}
           message={
             <span style={{ whiteSpace: "pre-line" }}>
-              {t("folder.deleteMessageTrash")}
+              {/* mock·데모에는 휴지통이 없다 — 예전 문구(최상위로 이동) */}
+              {t(USE_API && !isDemo ? "folder.deleteMessageTrash" : "folder.deleteMessage")}
             </span>
           }
           confirmLabel={t("common.delete")}

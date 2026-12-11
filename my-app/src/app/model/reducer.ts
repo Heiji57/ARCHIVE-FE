@@ -145,14 +145,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case "folder/remove": {
-      const { id } = action.payload;
+      const { id, entriesToTrash = true } = action.payload;
       return {
         ...state,
         folders: state.folders
           .filter((f) => f.id !== id)
           .map((f) => (f.parentFolderId === id ? { ...f, parentFolderId: null } : f)),
-        // 폴더 바로 안의 회고는 서버에서 휴지통으로 간다(하위 폴더만 최상위로 해제).
-        entries: state.entries.filter((e) => e.folderId !== id),
+        // 서버: 폴더 바로 안의 회고는 휴지통으로 간다(하위 폴더만 최상위로 해제).
+        // mock·데모: 휴지통이 없으니 예전처럼 미분류로 옮긴다.
+        entries: entriesToTrash
+          ? state.entries.filter((e) => e.folderId !== id)
+          : state.entries.map((e) => (e.folderId === id ? { ...e, folderId: null } : e)),
       };
     }
 
@@ -240,19 +243,14 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "todo/replaceId": {
       const { localId, serverTodo } = action.payload;
       // entry/replaceId 와 동일하게 중복(localId + serverTodo.id) 제거 후 단일 유지.
-      const localTodo = state.todos.find((t) => t.id === localId);
       const rest = state.todos.filter(
         (t) => t.id !== localId && t.id !== serverTodo.id,
       );
-      // dueDate 는 api.yaml 미지원 로컬 전용 필드 — 서버 응답에 포함되지 않으므로
-      // 교체 전 로컬 값을 보존해 PATCH 응답으로 유실되지 않도록 한다.
-      const enriched: Todo =
-        localTodo?.dueDate != null
-          ? { ...serverTodo, dueDate: localTodo.dueDate }
-          : serverTodo;
+      // 서버가 due_date_key 를 주므로 서버 값을 그대로 쓴다(예전처럼 로컬 dueDate 로 덮지 않는다 —
+      // 마감일을 지운 PATCH 응답이 로컬 값으로 되살아나던 문제).
       return {
         ...state,
-        todos: [...rest, enriched],
+        todos: [...rest, serverTodo],
         lastTodoIdReplacement: { localId, newId: serverTodo.id },
       };
     }

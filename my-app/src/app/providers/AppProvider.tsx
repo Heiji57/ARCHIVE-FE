@@ -1615,7 +1615,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     deleteFolder: async (folderId) => {
-      dispatch({ type: "folder/remove", payload: { id: folderId } });
+      dispatch({ type: "folder/remove", payload: { id: folderId, entriesToTrash: apiActive } });
       if (!apiActive) return true;
       try {
         await apiDeleteFolder(folderId);
