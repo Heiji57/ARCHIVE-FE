@@ -1,3 +1,4 @@
+import { useWeekStart } from "@/shared/lib/weekStart";
 import { entryDisplayTitle } from "@/entities/entry/lib/summaryTitle"
 import type { JournalEntry } from "@/entities/entry/model/types"
 import type { Folder } from "@/entities/folder/model/types"
@@ -26,6 +27,7 @@ export function RetroDocHead({
   onFolderChange,
 }: RetroDocHeadProps) {
   const { t, locale } = useTranslation()
+  const weekStart = useWeekStart()
   const defaultTitle = formatDefaultEntryTitle(t, entry.dateKey, entry.retroType)
 
   return (
@@ -44,7 +46,7 @@ export function RetroDocHead({
 
       <input
         className="retro-doc-title"
-        value={entryDisplayTitle(entry, locale)}
+        value={entryDisplayTitle(entry, locale, weekStart)}
         readOnly={entry.isSummary}
         title={entry.isSummary ? t("retro.summary.titleReadOnly") : undefined}
         placeholder={defaultTitle}

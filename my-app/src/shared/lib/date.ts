@@ -207,6 +207,24 @@ export function getISOWeek(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+/**
+ * 사용자 weekStart 기준 주의 번호. 그 주의 목요일이 속한 ISO 주(연·번호)를 쓴다 —
+ * 월요일 시작이면 ISO 주와 같고, 일요일 시작이면 일~토 주가 한 번호로 묶인다.
+ */
+export function weekNumberFor(
+  date: Date,
+  weekStart: WeekStartDay,
+): { year: number; week: number } {
+  const thursday = addDays(startOfWeekFor(date, weekStart), weekStart === "sun" ? 4 : 3);
+  return { year: thursday.getFullYear(), week: getISOWeek(thursday) };
+}
+
+/** weekNumberFor 의 역: 그 연·번호 주의 첫날(weekStart 기준). */
+export function startOfWeekNumber(year: number, week: number, weekStart: WeekStartDay): Date {
+  const monday = dateOfISOWeek(year, week);
+  return weekStart === "sun" ? addDays(monday, -1) : monday;
+}
+
 export function getWeekKey(date: Date): string {
   return `${date.getFullYear()}-W${pad(getISOWeek(date))}`;
 }

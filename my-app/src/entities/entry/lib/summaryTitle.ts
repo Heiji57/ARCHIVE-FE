@@ -1,6 +1,6 @@
 import type { Locale } from "@/app/model/settings";
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
-import { fromDateKey, getISOWeek } from "@/shared/lib/date";
+import { fromDateKey, weekNumberFor, type WeekStartDay } from "@/shared/lib/date";
 import { translate } from "@/shared/lib/i18n";
 
 /**
@@ -16,14 +16,16 @@ export function formatSummaryTitle(
   retroType: RetrospectiveType,
   dateKey: string,
   locale: Locale = "en",
+  /** 주간 요약의 주 번호 기준(사용자 weekStart). */
+  weekStart: WeekStartDay = "mon",
 ): string {
   const [y, m] = dateKey.split("-");
   switch (retroType) {
     case "weekly": {
-      const w = getISOWeek(fromDateKey(dateKey));
+      const { year, week } = weekNumberFor(fromDateKey(dateKey), weekStart);
       return translate(locale, "retro.summaryTitle.weekly", {
-        year: y,
-        week: String(w).padStart(2, "0"),
+        year: String(year),
+        week: String(week).padStart(2, "0"),
       });
     }
     case "monthly":
@@ -40,8 +42,12 @@ export function formatSummaryTitle(
 }
 
 /** 화면 표시용 회고 제목 — AI 요약은 현재 locale 로 합성, 그 외는 저장된 제목 그대로. */
-export function entryDisplayTitle(entry: JournalEntry, locale: Locale): string {
+export function entryDisplayTitle(
+  entry: JournalEntry,
+  locale: Locale,
+  weekStart: WeekStartDay = "mon",
+): string {
   return entry.isSummary
-    ? formatSummaryTitle(entry.retroType, entry.dateKey, locale)
+    ? formatSummaryTitle(entry.retroType, entry.dateKey, locale, weekStart)
     : entry.title;
 }

@@ -21,6 +21,7 @@ import { RetroDragGhost } from "@/app/RetroDragGhost";
 import { I18nProvider, useTranslation } from "@/shared/lib/i18n";
 import { AppShell } from "@/widgets/app-shell";
 import { hasPendingAccountDelete } from "@/app/lib/pendingAccountDelete";
+import { WeekStartProvider } from "@/shared/lib/weekStart";
 import { ToastViewport } from "@/widgets/notifications";
 import { SummaryFloatingChip, SummaryOverlay } from "@/widgets/summary";
 
@@ -155,6 +156,7 @@ function LocalizedShell({
   const { state } = useArchiveApp();
   return (
     <I18nProvider locale={state.settings.locale}>
+      <WeekStartProvider value={state.settings.weekStart}>
       <DndProvider>
         <TodoDragGhost />
         <RetroDragGhost />
@@ -169,6 +171,7 @@ function LocalizedShell({
           />
         </Suspense>
       </DndProvider>
+      </WeekStartProvider>
     </I18nProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { useWeekStart } from "@/shared/lib/weekStart";
 import { lazy, Suspense, useMemo, useRef } from "react"
 import { createPortal } from "react-dom"
 import { Minimize2, X } from "lucide-react"
@@ -30,6 +31,7 @@ export function RetroExpandOverlay({
   spellCheck = true,
 }: RetroExpandOverlayProps) {
   const { t, locale } = useTranslation()
+  const weekStart = useWeekStart()
 
   // 마크다운 헤딩을 뽑아 렌더된 RichEditor DOM 의 h1~h6 와 같은 순서로 매칭한다.
   const headings = useMemo(
@@ -64,7 +66,7 @@ export function RetroExpandOverlay({
         </div>
         <div className="retro-expand-body">
           <input
-            value={entryDisplayTitle(entry, locale)}
+            value={entryDisplayTitle(entry, locale, weekStart)}
             onChange={(e) => onUpdate({ title: e.target.value })}
             readOnly={entry.isSummary}
             title={entry.isSummary ? t("retro.summary.titleReadOnly") : undefined}

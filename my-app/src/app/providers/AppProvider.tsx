@@ -61,12 +61,12 @@ import {
   addDays,
   computeAutoTodoTime,
   endOfMonth,
-  endOfWeek,
+  endOfWeekFor,
   endOfYear,
   fromDateKey,
   localTimeToUtcISO,
   startOfMonth,
-  startOfWeek,
+  startOfWeekFor,
   startOfYear,
   todayKey,
   todayKeyInTz,
@@ -317,8 +317,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let rangeEnd: Date;
       switch (kind) {
         case "weekly":
-          rangeStart = startOfWeek(target);
-          rangeEnd = endOfWeek(target);
+          // mock 주간 요약도 사용자 weekStart 기준 주.
+          rangeStart = startOfWeekFor(target, state.settings.weekStart);
+          rangeEnd = endOfWeekFor(target, state.settings.weekStart);
           break;
         case "monthly":
           rangeStart = startOfMonth(target);
@@ -358,7 +359,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         { category: "summary" },
       );
     },
-    [state.todos, state.entries, state.settings.locale, pushNotification],
+    [state.todos, state.entries, state.settings.locale, state.settings.weekStart, pushNotification],
   );
 
   const startSummaryInternal = useCallback(

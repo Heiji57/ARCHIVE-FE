@@ -51,8 +51,9 @@ export function useDashboardStats(range: StatsRange) {
       alive = false;
     };
     // state.todos 는 폴백에만 쓰므로 의존성에서 제외(서버 모드 재조회 폭주 방지).
+    // weekStart 가 바뀌면 서버의 "이번 주" 기준이 바뀌므로 다시 조회한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useServer, range, todayKey, nonce]);
+  }, [useServer, range, todayKey, nonce, state.settings.weekStart]);
 
   return { stats, loading, reload };
 }

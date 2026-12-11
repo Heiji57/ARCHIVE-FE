@@ -42,7 +42,7 @@ export function RetroDragGhost() {
       className="drag-ghost"
       style={{ left: ghostLeft, top: ghostTop, width: rect?.width, height: rect?.height }}
     >
-      <p className="drag-ghost-title">{entryDisplayTitle(entry, appState.settings.locale)}</p>
+      <p className="drag-ghost-title">{entryDisplayTitle(entry, appState.settings.locale, appState.settings.weekStart)}</p>
       <div className="drag-ghost-meta">
         <span className="drag-ghost-date">{entry.dateKey}</span>
       </div>

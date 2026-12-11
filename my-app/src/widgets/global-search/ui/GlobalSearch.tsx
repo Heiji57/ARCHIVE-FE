@@ -1,3 +1,4 @@
+import { useWeekStart } from "@/shared/lib/weekStart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
@@ -346,13 +347,14 @@ function SearchEntryRow({
   onClick: () => void;
 }) {
   const { t, locale } = useTranslation();
+  const weekStart = useWeekStart();
   return (
     <button
       type="button"
       className="global-search-result"
       data-highlighted={highlighted ? "true" : undefined}
       onClick={onClick}>
-      <div>{entryDisplayTitle(entry, locale)}</div>
+      <div>{entryDisplayTitle(entry, locale, weekStart)}</div>
       <div className="global-search-result-meta">
         {entry.dateKey} · {t(`retro.filter.${entry.retroType}`)}
       </div>
