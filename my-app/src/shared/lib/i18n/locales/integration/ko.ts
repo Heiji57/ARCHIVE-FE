@@ -258,4 +258,5 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "unsubscribe.home": "ARCHIVE 로 가기",
   "attention.more": "먼저 {n}개만 보여요. 정리하면 나머지가 이어서 보여요.",
   "settings.account.delete.messageEmail": "확인을 위해 이메일({email})을 입력해 주세요.",
+  "settings.quietHours.same": "시작과 끝 시각이 같아 저장하지 않았어요.",
 };

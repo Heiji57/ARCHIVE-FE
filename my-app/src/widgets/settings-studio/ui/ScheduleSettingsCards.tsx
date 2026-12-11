@@ -16,6 +16,10 @@ import { LOCALE_TAG } from "@/shared/lib/date";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { SettingRow } from "./SettingRow";
 
+/** api.yaml PatchWorkSettingsRequest.defaultTodoMinutes 범위. */
+const MIN_TODO_MINUTES = 15;
+const MAX_TODO_MINUTES = 480;
+
 /** 0=일 … 6=토 요일 짧은 이름. 2024-01-07 은 일요일. */
 function weekdayShort(locale: keyof typeof LOCALE_TAG, day: number): string {
   return new Intl.DateTimeFormat(LOCALE_TAG[locale], { weekday: "short" }).format(
@@ -115,11 +119,24 @@ function WorkScheduleRowsInner() {
   const order =
     state.settings.weekStart === "sun" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
 
+  /** 시간을 바꿀 때 — 모든 일하는 요일에 같은 시간을 적용한다(화면 안내와 같음). */
   const saveSchedule = (days: number[], f = from, tt = to) => {
     if (f >= tt) return; // 서버 규칙: from < to (자정 넘는 근무는 범위 밖)
     const sorted = [...days].sort((a, b) => a - b);
     const perDay = Object.fromEntries(sorted.map((d) => [String(d), { from: f, to: tt }]));
     patchSettings({ workSchedule: { days: sorted, perDay } });
+  };
+
+  /** 요일 하나를 켜고 끌 때 — 다른 요일의 요일별 시간(perDay)은 그대로 둔다. */
+  const toggleDay = (d: number) => {
+    const on = ws.days.includes(d);
+    const days = (on ? ws.days.filter((x) => x !== d) : [...ws.days, d]).sort((a, b) => a - b);
+    const perDay = { ...(ws.perDay ?? {}) };
+    if (on) delete perDay[String(d)];
+    else if (from < to) perDay[String(d)] = { from, to };
+    patchSettings({
+      workSchedule: Object.keys(perDay).length > 0 ? { days, perDay } : { days },
+    });
   };
 
   return (
@@ -139,9 +156,7 @@ function WorkScheduleRowsInner() {
                 className="setting-seg-btn"
                 data-active={on}
                 aria-pressed={on}
-                onClick={() =>
-                  saveSchedule(on ? ws.days.filter((x) => x !== d) : [...ws.days, d])
-                }
+                onClick={() => toggleDay(d)}
               >
                 {weekdayShort(locale, d)}
               </button>
@@ -182,14 +197,17 @@ function WorkScheduleRowsInner() {
           <input
             id="settings-default-minutes"
             type="number"
-            min={5}
-            max={480}
+            min={MIN_TODO_MINUTES}
+            max={MAX_TODO_MINUTES}
             step={5}
             className="notif-retention-input"
             value={minutes}
             onChange={(e) => setMinutes(Number(e.target.value) || 0)}
             onBlur={() => {
-              const clamped = Math.max(5, Math.min(480, minutes || 30));
+              const clamped = Math.max(
+                MIN_TODO_MINUTES,
+                Math.min(MAX_TODO_MINUTES, minutes || 30),
+              );
               setMinutes(clamped);
               if (clamped !== state.settings.defaultTodoMinutes)
                 patchSettings({ defaultTodoMinutes: clamped });
@@ -243,8 +261,13 @@ export function NotificationPrefRows() {
   const prefs = state.settings.notificationPrefs;
   const quiet = state.settings.quietHours;
 
+  const [quietError, setQuietError] = useState(false);
   const saveQuiet = (next: typeof quiet) => {
-    if (next.enabled && next.from === next.to) return;
+    if (next.enabled && next.from === next.to) {
+      setQuietError(true); // 시작과 끝이 같으면 저장하지 않고 안내한다.
+      return;
+    }
+    setQuietError(false);
     patchSettings({ quietHours: next });
   };
 
@@ -263,7 +286,7 @@ export function NotificationPrefRows() {
       ))}
       <SettingRow
         label={t("settings.quietHours.label")}
-        description={t("settings.quietHours.hint")}
+        description={quietError ? t("settings.quietHours.same") : t("settings.quietHours.hint")}
       >
         <div className="notif-retention-box">
           {quiet.enabled ? (

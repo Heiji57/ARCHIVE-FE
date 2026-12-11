@@ -258,4 +258,5 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "unsubscribe.home": "Go to ARCHIVE",
   "attention.more": "Showing the first {n}. More appear as you clear these.",
   "settings.account.delete.messageEmail": "To confirm, type your email ({email}).",
+  "settings.quietHours.same": "Start and end are the same, so it wasn't saved.",
 };

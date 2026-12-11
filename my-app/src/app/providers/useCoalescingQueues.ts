@@ -10,6 +10,7 @@ import {
   USE_API,
   apiUpdateProfile,
   apiPatchSettings,
+  apiGetSettings,
   apiUpdateSummaryContent,
   apiUpdateTemplate,
   apiUpdateTodo,
@@ -48,7 +49,7 @@ export interface CoalescingQueues {
  */
 export function useCoalescingQueues(
   state: AppState,
-  reportApiError: () => void,
+  reportApiError: (e?: unknown) => void,
   dispatch: Dispatch<AppAction>,
 ): CoalescingQueues {
   const reportApiErrorRef = useLatestRef(reportApiError);
@@ -104,7 +105,15 @@ export function useCoalescingQueues(
           patch.autoSummary = { ...cur.autoSummary, ...merged.autoSummary };
         return apiPatchSettings(patch);
       },
-      onError: () => reportApiErrorRef.current(),
+      // 실패하면 낙관적으로 바꾼 값을 서버 값으로 되맞춘다(검증 오류 등).
+      onError: (_key, err) => {
+        reportApiErrorRef.current(err);
+        apiGetSettings()
+          .then((settings) => dispatch({ type: "hydrate/settings", payload: { settings } }))
+          .catch(() => {
+            /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
+          });
+      },
     }),
     profileQueue: createCoalescingQueue<ProfileQueuePatch>({
       delayMs: COALESCE_MS,

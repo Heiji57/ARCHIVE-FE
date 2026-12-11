@@ -263,4 +263,5 @@ export type IntegrationKey =
   | "unsubscribe.invalid"
   | "unsubscribe.home"
   | "attention.more"
-  | "settings.account.delete.messageEmail";
+  | "settings.account.delete.messageEmail"
+  | "settings.quietHours.same";
