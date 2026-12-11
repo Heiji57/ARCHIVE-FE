@@ -24,7 +24,7 @@ import {
 } from "@/shared/api";
 import { LOCALE_TAG } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
-import { OPEN_EXPORT_EVENT, onAppEvent } from "@/shared/lib/appEvents";
+import { OPEN_EXPORT_EVENT, OPEN_TRASH_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { ConfirmModal, ServerOnlyNotice } from "@/shared/ui";
 
 const PAGE_SIZE = 20;
@@ -97,6 +97,23 @@ function TrashInner() {
   const [purgeTarget, setPurgeTarget] = useState<TrashItem | null>(null);
   const [emptyOpen, setEmptyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [nonce, setNonce] = useState(0);
+
+  // 알림 링크({kind:"trash"})로 들어오면 휴지통 카드로 스크롤하고 목록을 새로 읽는다.
+  useEffect(() => {
+    const scroll = () => cardRef.current?.scrollIntoView({ block: "center" });
+    try {
+      if (new URLSearchParams(window.location.search).get("trash")) scroll();
+    } catch {
+      /* 무시 */
+    }
+    return onAppEvent(OPEN_TRASH_EVENT, () => {
+      scroll();
+      setPage(1);
+      setNonce((n) => n + 1);
+    });
+  }, []);
 
   const load = useCallback(
     (p: number) => {
@@ -116,7 +133,7 @@ function TrashInner() {
 
   useEffect(() => {
     load(page);
-  }, [load, page]);
+  }, [load, page, nonce]);
 
   const run = async (fn: () => Promise<unknown>, after?: () => void) => {
     if (busy) return;
@@ -145,7 +162,7 @@ function TrashInner() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="settings-card manage-list">
+    <div className="settings-card manage-list" ref={cardRef}>
       <div className="manage-head">
         <div>
           <p className="setting-row-label">{t("trash.title")}</p>

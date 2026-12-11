@@ -4,6 +4,7 @@
  */
 export const OPEN_EXPORT_EVENT = "archive:open-export";
 export const OPEN_CONVERSATION_EVENT = "archive:open-conversation";
+export const OPEN_TRASH_EVENT = "archive:open-trash";
 
 export function onAppEvent(name: string, handler: (id: string) => void): () => void {
   const listener = (e: Event) => {

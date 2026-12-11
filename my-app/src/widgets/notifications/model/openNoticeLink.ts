@@ -5,11 +5,16 @@
  *  - summary                → 회고록(그 요약)
  *  - export                 → 설정 > 데이터 > 내보내기(그 작업, ?export=)
  *  - ai_conversation        → AI 비서(그 대화, ?conversation=)
+ *  - trash                  → 설정 > 데이터 > 휴지통(?trash=1, 카드로 스크롤)
  * 이미 그 화면에 있으면 페이지가 다시 마운트되지 않으므로 창 이벤트로 알린다.
  */
 import type { AppFocusTarget, AppRoute } from "@/app/model/types";
 import type { NoticeLink } from "@/entities/notification/model/types";
-import { OPEN_CONVERSATION_EVENT, OPEN_EXPORT_EVENT } from "@/shared/lib/appEvents";
+import {
+  OPEN_CONVERSATION_EVENT,
+  OPEN_EXPORT_EVENT,
+  OPEN_TRASH_EVENT,
+} from "@/shared/lib/appEvents";
 
 export function openNoticeLink(
   link: NoticeLink,
@@ -47,6 +52,9 @@ export function openNoticeLink(
       return true;
     case "export":
       go("settings", link.id ? ["export", link.id] : undefined, OPEN_EXPORT_EVENT);
+      return true;
+    case "trash":
+      go("settings", ["trash", "1"], OPEN_TRASH_EVENT);
       return true;
     case "ai_conversation":
       go("ai", link.id ? ["conversation", link.id] : undefined, OPEN_CONVERSATION_EVENT);
