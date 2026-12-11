@@ -262,4 +262,5 @@ export type IntegrationKey =
   | "unsubscribe.done"
   | "unsubscribe.invalid"
   | "unsubscribe.home"
-  | "attention.more";
+  | "attention.more"
+  | "settings.account.delete.messageEmail";

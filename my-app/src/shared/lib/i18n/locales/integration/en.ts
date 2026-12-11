@@ -257,4 +257,5 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "unsubscribe.invalid": "This link is invalid or expired. You can turn it off in Settings.",
   "unsubscribe.home": "Go to ARCHIVE",
   "attention.more": "Showing the first {n}. More appear as you clear these.",
+  "settings.account.delete.messageEmail": "To confirm, type your email ({email}).",
 };

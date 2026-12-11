@@ -20,6 +20,7 @@ import { TodoDragGhost } from "@/app/TodoDragGhost";
 import { RetroDragGhost } from "@/app/RetroDragGhost";
 import { I18nProvider, useTranslation } from "@/shared/lib/i18n";
 import { AppShell } from "@/widgets/app-shell";
+import { hasPendingAccountDelete } from "@/app/lib/pendingAccountDelete";
 import { ToastViewport } from "@/widgets/notifications";
 import { SummaryFloatingChip, SummaryOverlay } from "@/widgets/summary";
 
@@ -197,9 +198,10 @@ function AuthGate({
   // Auth 경로로 접근했는데 이미 로그인 → 메인으로 리다이렉트
   useEffect(() => {
     if (isAuthenticated && resolved.kind === "auth") {
-      navigateApp("calendar");
+      // 계정 삭제 중 재로그인으로 나갔다 돌아온 경우 설정으로 복귀해 삭제를 이어 간다.
+      navigateApp(hasPendingAccountDelete(state.currentUser?.id) ? "settings" : "calendar");
     }
-  }, [isAuthenticated, resolved, navigateApp]);
+  }, [isAuthenticated, resolved, navigateApp, state.currentUser?.id]);
 
   // 미인증 + 앱 경로 접근 + 루트("/") → 랜딩 페이지 (리다이렉트 없음)
   // 미인증 + 앱 경로 접근 + 루트 외 → 로그인 페이지로 리다이렉트

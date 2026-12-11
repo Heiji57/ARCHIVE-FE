@@ -17,6 +17,7 @@ import {
   mockRequestPasswordReset,
   mockVerifyEmailCode,
 } from "@/app/lib/mockAuth";
+import { deleteUser as deleteMockUser } from "@/app/lib/authStorage";
 import { detectOverdueSchedules } from "@/app/lib/scheduleSummary";
 import {
   buildSummaryEntry,
@@ -1956,6 +1957,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           confirm === me.displayName ||
           confirm.trim().toLowerCase() === me.email.toLowerCase();
         if (!okConfirm) return { ok: false, code: "AUTH_DELETE_CONFIRM_MISMATCH" };
+        // mock 유저 DB 에서도 지워 같은 계정으로 다시 로그인되지 않게 한다(데모는 저장소를 건드리지 않음).
+        if (!isDemo) deleteMockUser(me.email);
         dispatch({ type: "auth/logout" });
         return { ok: true };
       }

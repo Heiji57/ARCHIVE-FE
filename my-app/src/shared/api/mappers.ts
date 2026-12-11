@@ -49,6 +49,7 @@ export function toUser(
     region: api.region ?? null,
     timezone: api.timezone,
     displayName: api.displayName?.trim() || opts.displayName?.trim() || fallbackName,
+    hasServerDisplayName: Boolean(api.displayName?.trim()),
     avatarUrl: api.avatarUrl ?? null,
     // 아래는 API 미제공 — 클라 전용 보존/폴백
     oauthProvider: opts.oauthProvider ?? null,

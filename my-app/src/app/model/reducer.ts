@@ -591,7 +591,12 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       if (!state.currentUser) return state;
       return {
         ...state,
-        currentUser: { ...state.currentUser, ...action.payload.patch },
+        currentUser: {
+          ...state.currentUser,
+          ...action.payload.patch,
+          // 이름을 직접 정하면 서버에도 표시 이름이 생긴다(계정 삭제 확인 문구 기준).
+          ...(action.payload.patch.displayName ? { hasServerDisplayName: true } : {}),
+        },
       };
 
     case "auth/updateUser":

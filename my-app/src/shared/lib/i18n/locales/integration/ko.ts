@@ -257,4 +257,5 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "unsubscribe.invalid": "링크가 올바르지 않거나 만료됐어요. 설정에서 직접 끌 수 있어요.",
   "unsubscribe.home": "ARCHIVE 로 가기",
   "attention.more": "먼저 {n}개만 보여요. 정리하면 나머지가 이어서 보여요.",
+  "settings.account.delete.messageEmail": "확인을 위해 이메일({email})을 입력해 주세요.",
 };
