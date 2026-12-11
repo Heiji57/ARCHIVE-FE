@@ -1,5 +1,3 @@
-import { useWeekStart } from "@/shared/lib/weekStart";
-import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { memo } from "react";
 import { BookOpen } from "lucide-react";
 import type { JournalEntry } from "@/entities/entry/model/types";
@@ -50,8 +48,6 @@ function RetroCardImpl({
   folderPath,
 }: RetroCardProps) {
   const { t, locale } = useTranslation();
-  const weekStart = useWeekStart();
-  const { state } = useArchiveApp();
   const isDraft = !entry.synced;
   const summaryPending = entry.isSummary && entry.status === "pending";
   const summaryInProgress = entry.isSummary && entry.status === "in_progress";
@@ -83,11 +79,11 @@ function RetroCardImpl({
         </span>
       </div>
 
-      <p className="retro-card-title">{entryDisplayTitle(entry, locale, weekStart)}</p>
+      <p className="retro-card-title">{entryDisplayTitle(entry, locale)}</p>
 
       <div className="retro-card-meta">
         <span className="retro-card-date">
-          {formatEntryDateRange(entry.retroType, entry.dateKey, locale, state.settings.weekStart)}
+          {formatEntryDateRange(entry.retroType, entry.dateKey, locale, entry.periodEnd)}
         </span>
         {folderPath !== undefined ? (
           <span

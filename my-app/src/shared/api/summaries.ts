@@ -78,6 +78,7 @@ export function toSummaryEntry(api: SummaryResponse): JournalEntry {
   return {
     id: api.id,
     dateKey: api.period_start,
+    periodEnd: api.period_end,
     title: formatSummaryTitle(retroType, api.period_start),
     content: api.editedContent ?? api.content?.markdown ?? "",
     retroType,

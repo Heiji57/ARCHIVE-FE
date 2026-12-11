@@ -219,6 +219,15 @@ export function weekNumberFor(
   return { year: thursday.getFullYear(), week: getISOWeek(thursday) };
 }
 
+/**
+ * 주의 시작일로 저장된 날짜(주간 요약의 period_start)에서 그 주의 시작 요일을 되읽는다 —
+ * 일요일이면 sun, 그 외 mon (백엔드 week_start_of_date 와 같은 규칙).
+ * 요약은 만든 뒤 주 시작 설정이 바뀌어도 다시 계산되지 않으므로 현재 설정 대신 이 값을 쓴다.
+ */
+export function weekStartOfDate(date: Date): WeekStartDay {
+  return date.getDay() === 0 ? "sun" : "mon";
+}
+
 /** weekNumberFor 의 역: 그 연·번호 주의 첫날(weekStart 기준). */
 export function startOfWeekNumber(year: number, week: number, weekStart: WeekStartDay): Date {
   const monday = dateOfISOWeek(year, week);

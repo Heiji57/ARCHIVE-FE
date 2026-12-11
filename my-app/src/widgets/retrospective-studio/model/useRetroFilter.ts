@@ -8,6 +8,8 @@ import {
   startOfWeekNumber,
   toDateKey,
   weekNumberFor,
+  weekStartOfDate,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 import { useWeekStart } from "@/shared/lib/weekStart";
 import { PAGE_SIZE, type RetroTab } from "./constants";
@@ -49,6 +51,15 @@ export interface UseRetroFilterResult {
  * Manages the retrospective sidebar's filter + pagination state.
  * Returns memoized derived lists (filteredEntries, pageEntries, years, weeks).
  */
+/**
+ * 회고의 주 번호. 요약은 만든 뒤 주 시작 설정이 바뀌어도 다시 계산되지 않으므로
+ * 요약 시작일(dateKey)의 요일에서 되읽은 주 시작을, 그 외는 현재 설정을 쓴다.
+ */
+function entryWeek(e: JournalEntry, weekStart: WeekStartDay): number {
+  const d = fromDateKey(e.dateKey);
+  return weekNumberFor(d, e.isSummary ? weekStartOfDate(d) : weekStart).week;
+}
+
 export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
   const weekStart = useWeekStart();
   const [retroFilter, setRetroFilterRaw] = useState<RetroTab>("daily");
@@ -105,7 +116,7 @@ export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
     }
     if (weekFilter !== "all") {
       list = list.filter((e) => {
-        const w = weekNumberFor(fromDateKey(e.dateKey), weekStart).week;
+        const w = entryWeek(e, weekStart);
         return String(w) === weekFilter;
       });
     }
@@ -130,7 +141,7 @@ export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
     if (yearFilter === "all") return [];
     const inYear = allOfType.filter((e) => e.dateKey.startsWith(`${yearFilter}-`));
     const s = new Set(
-      inYear.map((e) => String(weekNumberFor(fromDateKey(e.dateKey), weekStart).week)),
+      inYear.map((e) => String(entryWeek(e, weekStart))),
     );
     return Array.from(s).sort((a, b) => Number(a) - Number(b));
   }, [allOfType, yearFilter, weekStart]);
