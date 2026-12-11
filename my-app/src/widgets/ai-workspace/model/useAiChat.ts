@@ -54,7 +54,15 @@ export function useAiChat(initialConversationId: string | null) {
     streams.current.clear();
   }, []);
 
-  useEffect(() => stopAll, [stopAll]);
+  /** 화면을 떠난 뒤 늦게 도착한 응답으로 상태를 바꾸거나 스트림을 열지 않기 위한 표시. */
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopAll();
+    };
+  }, [stopAll]);
 
   const refreshConversations = useCallback(() => {
     apiListAiConversations()
@@ -132,6 +140,8 @@ export function useAiChat(initialConversationId: string | null) {
       try {
         if (!conversationId) {
           const conv = await apiCreateAiConversation();
+          // 만드는 사이 화면을 떠났거나 다른 대화를 골랐으면 여기서 멈춘다.
+          if (!mountedRef.current || activeRef.current !== null) return null;
           conversationId = conv.id;
           activeRef.current = conv.id;
           setActiveId(conv.id);
@@ -139,6 +149,9 @@ export function useAiChat(initialConversationId: string | null) {
         }
         const userMsg = await apiSendAiMessage(conversationId, text);
         const convId = conversationId;
+        // 보내는 사이 언마운트·대화 전환이면 상태 갱신·스트림 열기를 하지 않는다
+        // (그 대화로 돌아오면 메시지 목록을 다시 읽어 답이 보인다).
+        if (!mountedRef.current || activeRef.current !== convId) return null;
         setMessages((cur) => [...cur, userMsg]);
         setTurns((cur) => [
           ...cur,
