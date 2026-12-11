@@ -51,8 +51,11 @@ export function useCoalescingQueues(
   state: AppState,
   reportApiError: (e?: unknown) => void,
   dispatch: Dispatch<AppAction>,
+  /** 설정 PATCH 가 서버에 반영된 뒤(성공) 보낸 patch 와 함께 불린다. */
+  onSettingsSaved?: (patch: Partial<AppSettings>) => void,
 ): CoalescingQueues {
   const reportApiErrorRef = useLatestRef(reportApiError);
+  const onSettingsSavedRef = useLatestRef(onSettingsSaved);
   const latestRef = useLatestRef({
     settings: state.settings,
     entries: state.entries,
@@ -62,7 +65,8 @@ export function useCoalescingQueues(
   // latest-ref 들은 비동기 send/onError 콜백에서만 읽지만, 린터가 초기화 클로저
   // 전체를 렌더 단계로 보아 오탐하므로 예외 처리한다.
   // eslint-disable-next-line react-hooks/refs
-  const [queues] = useState<CoalescingQueues>(() => ({
+  const [queues] = useState<CoalescingQueues>(() => {
+    const q: CoalescingQueues = {
     todoQueue: createCoalescingQueue<TodoQueuePatch>({
       delayMs: COALESCE_MS,
       // 반복 시리즈의 가상 인스턴스를 수정하면 서버가 예외 row 를 실체화해 새 id 를
@@ -103,13 +107,21 @@ export function useCoalescingQueues(
         const patch: Partial<AppSettings> = { ...merged };
         if (merged.autoSummary)
           patch.autoSummary = { ...cur.autoSummary, ...merged.autoSummary };
-        return apiPatchSettings(patch);
+        return apiPatchSettings(patch).then((res) => {
+          onSettingsSavedRef.current?.(patch);
+          return res;
+        });
       },
       // 실패하면 낙관적으로 바꾼 값을 서버 값으로 되맞춘다(검증 오류 등).
       onError: (_key, err) => {
         reportApiErrorRef.current(err);
         apiGetSettings()
-          .then((settings) => dispatch({ type: "hydrate/settings", payload: { settings } }))
+          .then((settings) => {
+            dispatch({ type: "hydrate/settings", payload: { settings } });
+            // 그사이 쌓인(아직 안 보낸) 변경은 서버 값 위에 다시 얹는다 — 곧 그 값으로 PATCH 된다.
+            const pending = q.settingsQueue.peek("settings");
+            if (pending) dispatch({ type: "settings/patch", payload: { patch: pending } });
+          })
           .catch(() => {
             /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
           });
@@ -125,7 +137,9 @@ export function useCoalescingQueues(
       send: (id, merged) => apiUpdateTemplate(id, merged),
       onError: () => reportApiErrorRef.current(),
     }),
-  }));
+    };
+    return q;
+  });
 
   // 페이지 이탈/탭 숨김 시 대기 중 변경을 즉시 전송해 유실 창을 최소화.
   // 데모는 서버 큐에 아무것도 쌓이지 않으므로 리스너를 걸지 않는다.

@@ -557,9 +557,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
        
       .catch((e) => console.error("[hydrate/entries] 로드 실패:", e));
     void apiGetSettings()
-      .then((settings) =>
-        dispatch({ type: "hydrate/settings", payload: { settings } }),
-      )
+      .then((settings) => {
+        dispatch({ type: "hydrate/settings", payload: { settings } });
+        setServerWeekStart(settings.weekStart);
+      })
       .catch(() => {});
     void apiListNotifications()
       .then((notifications) =>
@@ -607,6 +608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 실패 시 일시적 토스트로 알린다 (네트워크 오류 메시지 재사용).
   // GitHub/Calendar v2 의 세분화 코드(권한 부족·rate limit·응답 이상)는 전용 문구로 안내하고,
   // 권한 부족은 설정(GitHub 재연결)으로 가는 액션을 붙인다. 그 외 코드는 기존 generic 문구.
+  const [serverWeekStart, setServerWeekStart] = useState(state.settings.weekStart);
   const reportApiError = (e?: unknown) => {
     const locale = state.settings.locale;
     const key = e instanceof ApiError ? integrationErrorMessageKey(e.code) : null;
@@ -643,7 +645,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     settingsQueue,
     profileQueue,
     templateQueue,
-  } = useCoalescingQueues(state, reportApiError, dispatch);
+  } = useCoalescingQueues(state, reportApiError, dispatch, (saved) => {
+    if (saved.weekStart) setServerWeekStart(saved.weekStart);
+  });
 
   // 설정은 섹션별 PATCH — 큐가 바뀐 필드만 모아 해당 섹션에만 보낸다.
   const syncSettings = (patch: Partial<AppSettings>) => {
@@ -1699,8 +1703,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     patchSettings: (patch) => {
       dispatch({ type: "settings/patch", payload: { patch } });
-      if (apiActive) void syncSettings(patch);
+      if (apiActive) {
+        void syncSettings(patch);
+        // 주 시작은 서버 통계(/todos/stats)의 '이번 주' 기준 — 기다리지 않고 바로 보낸다.
+        if (patch.weekStart !== undefined) settingsQueue.flush("settings");
+      }
     },
+    serverWeekStart,
     checkSummaryReadiness: async (kind, periodStart) => {
       // weekly 는 readiness 미지원 → null (바로 생성)
       if (kind === "weekly") return null;
@@ -1926,9 +1935,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       const ok = results.filter((r): r is { k: string; todos: Todo[] } => r !== null);
       if (ok.length === 0) return;
+      const todos = ok.flatMap((r) => r.todos);
       dispatch({
         type: "todo/replaceDates",
-        payload: { dateKeys: ok.map((r) => r.k), todos: ok.flatMap((r) => r.todos) },
+        payload: {
+          dateKeys: ok.map((r) => r.k),
+          todos,
+          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.isPending(id)),
+        },
       });
     },
     refreshDailyEntries: async (dateKeys) => {

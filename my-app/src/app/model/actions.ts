@@ -73,7 +73,7 @@ export type AppAction =
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
   | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
   | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
-  | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[] } }
+  | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[]; keepIds?: string[] } }
   | { type: "hydrate/templates"; payload: { templates: RetroTemplate[]; activeTemplateIds: Record<string, string> } }
   | {
       type: "entry/update";

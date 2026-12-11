@@ -87,6 +87,8 @@ export interface ArchiveAppContextValue {
   state: AppState;
   /** 게스트 데모 모드 여부 (?demo=true). 데모에서는 할 일 외 변경이 차단된다. */
   isDemo: boolean;
+  /** 서버에 저장된 것이 확인된 주 시작 요일(설정 조회·PATCH 성공 뒤 갱신). 서버 통계 재조회 기준. */
+  serverWeekStart: import("@/app/model/settings").WeekStart;
   /**
    * 전역 검색 등에서 요청한 이동/포커스 인텐트 (없으면 null).
    * 소비 측 위젯(CalendarDashboard/RetrospectiveStudio)이 마운트 후 처리하고
