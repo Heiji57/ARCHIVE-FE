@@ -46,12 +46,13 @@ export async function apiGetExport(id: string): Promise<ExportJob> {
  * downloadUrl 을 브라우저 이동용 절대/상대 주소로 만든다.
  * 서버가 `/api/v1/...` 처럼 경로만 주면 API 서버 origin 을 붙인다.
  */
-export function resolveDownloadUrl(downloadUrl: string): string {
-  if (/^https?:\/\//i.test(downloadUrl)) return downloadUrl;
+export function resolveDownloadUrl(downloadUrl: string): string | null {
   try {
     const base = new URL(API_BASE_URL, window.location.href);
-    return new URL(downloadUrl, base.origin).toString();
+    const url = new URL(downloadUrl, base.origin);
+    // http(s) 외(javascript:, data: 등)는 거부한다.
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
   } catch {
-    return downloadUrl;
+    return null;
   }
 }

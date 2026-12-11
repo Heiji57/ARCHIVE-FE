@@ -286,6 +286,8 @@ function ExportInner() {
   const [jobId, setJobIdState] = useState<string | null>(
     () => exportIdFromUrl() ?? readLastExport(userId),
   );
+  /** 저장해 둔 작업을 이어 보는 중인지 — 이어 보기는 pending/ready 만 보여 준다. */
+  const resumedRef = useRef(!exportIdFromUrl() && jobId !== null);
   const [job, setJob] = useState<ExportJob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pollFailed, setPollFailed] = useState(false);
@@ -328,6 +330,17 @@ function ExportInner() {
           if (!alive) return;
           failures = 0;
           setPollFailed(false);
+          if (next.status === "failed") {
+            // 실패한 작업은 이어 보기 대상이 아니다 — 저장한 id 를 지운다.
+            writeLastExport(userId, null);
+            if (resumedRef.current) {
+              resumedRef.current = false;
+              setJob(null);
+              setJobIdState(null);
+              return;
+            }
+          }
+          resumedRef.current = false;
           setJob(next);
           if (next.status === "pending") timer.current = window.setTimeout(poll, POLL_MS);
         })
@@ -354,7 +367,7 @@ function ExportInner() {
       alive = false;
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
-  }, [jobId, errorText, setJobId, pollNonce]);
+  }, [jobId, errorText, setJobId, pollNonce, userId]);
 
   /** downloadUrl 은 24시간 서명 URL — 누를 때마다 GET /exports/{id} 로 새 주소를 받아 이동한다. */
   const download = async () => {
@@ -366,7 +379,20 @@ function ExportInner() {
       setJob(fresh);
       if (fresh.status === "ready" && fresh.downloadUrl) {
         // 로그인 헤더 없이 브라우저 이동(운영은 307 서명 URL). 주소는 기록·로그에 남기지 않는다.
-        window.location.assign(resolveDownloadUrl(fresh.downloadUrl));
+        const href = resolveDownloadUrl(fresh.downloadUrl);
+        if (!href) {
+          setError(t("export.failed"));
+          return;
+        }
+        // 숨긴 <a> 클릭으로 이동 — referrer 를 싣지 않는다(주소에 서명 토큰이 있음).
+        const a = document.createElement("a");
+        a.href = href;
+        a.rel = "noopener noreferrer";
+        a.referrerPolicy = "no-referrer";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
       }
     } catch (e) {
       setError(errorText(e));
