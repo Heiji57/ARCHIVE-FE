@@ -8,12 +8,24 @@ import type { UserCalendarColor, UserColors } from "@/shared/lib/userColors";
  * 태그·사용자 캘린더 색을 한 번 불러와 UserColorsProvider 에 넣을 값을 만든다.
  * 서버 전용 — mock/데모·로그아웃 상태에서는 빈 값(해시 색 그대로).
  */
+const EMPTY_TAGS: Record<string, string> = {};
+const EMPTY_CALENDARS: UserCalendarColor[] = [];
+
 export function useUserColorsLoader(): UserColors {
   const enabled = useServerFeature();
   const { state } = useArchiveApp();
   const userId = state.currentUser?.id ?? null;
-  const [tags, setTags] = useState<Record<string, string>>({});
-  const [calendars, setCalendars] = useState<UserCalendarColor[]>([]);
+  // 불러온 값에 사용자 id 를 함께 둔다 — 계정이 바뀌면(다른 계정 로그인) 이전 사용자의 값을 바로 버린다.
+  const [tagState, setTags] = useState<{ userId: string | null; map: Record<string, string> }>({
+    userId: null,
+    map: {},
+  });
+  const [calState, setCalendars] = useState<{ userId: string | null; list: UserCalendarColor[] }>({
+    userId: null,
+    list: [],
+  });
+  const tags = tagState.userId === userId ? tagState.map : EMPTY_TAGS;
+  const calendars = calState.userId === userId ? calState.list : EMPTY_CALENDARS;
   const [nonce, setNonce] = useState(0);
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
@@ -25,7 +37,7 @@ export function useUserColorsLoader(): UserColors {
         if (!alive) return;
         const map: Record<string, string> = {};
         for (const t of list) if (t.color) map[t.name] = t.color;
-        setTags(map);
+        setTags({ userId, map });
       })
       .catch(() => {
         /* 해시 색으로 둔다 */
@@ -33,9 +45,10 @@ export function useUserColorsLoader(): UserColors {
     apiListUserCalendars()
       .then((list) => {
         if (alive)
-          setCalendars(
-            list.map((c) => ({ id: c.id, name: c.name, color: c.color, isDefault: c.isDefault })),
-          );
+          setCalendars({
+            userId,
+            list: list.map((c) => ({ id: c.id, name: c.name, color: c.color, isDefault: c.isDefault })),
+          });
       })
       .catch(() => {
         /* 캘린더 색 없이 */
