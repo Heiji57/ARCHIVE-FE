@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { boardRangeWindow } from "@/entities/todo/lib/boardRange";
 import type { BoardRangeDays, BoardRangeWindow } from "@/entities/todo/lib/boardRange";
 import type { TaskStatus, Todo } from "@/entities/todo/model/types";
-import { endOfWeek, fromDateKey, startOfWeek, toDateKey } from "@/shared/lib/date";
+import { endOfWeekFor, fromDateKey, startOfWeekFor, toDateKey } from "@/shared/lib/date";
+import { useWeekStart } from "@/shared/lib/weekStart";
 import type { DateFilter, StatusFilter } from "./constants";
 import { readTodoBoardFilter, writeTodoBoardFilter } from "./todoFilterPrefs";
 
@@ -39,6 +40,7 @@ function compareByStatusThenDate(a: Todo, b: Todo): number {
  * 수단이므로, 여기서 한 번 더 감추면 "완료" 필터로도 어제 끝낸 일을 볼 수 없었다.
  */
 export function useTodoListFilter(todos: Todo[], range: BoardRangeDays) {
+  const weekStart = useWeekStart();
   const { pastDays, futureDays } = range;
   // 마지막으로 고른 기간 필터를 localStorage 에서 복원한다(페이지 재진입 시 유지).
   // 상태 필터는 세션 내에서만 유지한다(영속화하지 않음).
@@ -70,10 +72,13 @@ export function useTodoListFilter(todos: Todo[], range: BoardRangeDays) {
       return { from: filter.dateKey, to: filter.dateKey };
     if (filter.kind === "week") {
       const base = fromDateKey(todayK);
-      return { from: toDateKey(startOfWeek(base)), to: toDateKey(endOfWeek(base)) };
+      return {
+        from: toDateKey(startOfWeekFor(base, weekStart)),
+        to: toDateKey(endOfWeekFor(base, weekStart)),
+      };
     }
     return boardRangeWindow({ pastDays, futureDays }, todayK);
-  }, [filter, todayK, pastDays, futureDays]);
+  }, [filter, todayK, pastDays, futureDays, weekStart]);
 
   const dateFiltered = useMemo(
     () =>

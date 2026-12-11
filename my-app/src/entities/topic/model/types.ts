@@ -19,6 +19,42 @@ export interface Topic {
   todoCount: number | null;
   /** 마지막 정리 시점(YYYY-MM-DD). 정리한 적 없으면 null. */
   digestWatermarkDateKey: string | null;
+  // ─── 카드용 보강 필드(GET /topics) ───
+  digestStatus?: DigestStatus | "none" | null;
+  /** 구조화 정리의 한 줄 요약. */
+  digestSummary?: string | null;
+  periodStartDateKey?: string | null;
+  periodEndDateKey?: string | null;
+  unreflectedEntryCount?: number | null;
+  /** `?include=recent` 일 때만 — 오늘 이전 항목 최신 5개. */
+  recentItems?: TopicRecentItem[];
+}
+
+export interface TopicRecentItem {
+  dateKey: string;
+  text: string;
+  themeKey: string;
+}
+
+/** 구조화 정리(TopicDigestResponse.structured). 모든 글은 AI 가 쓴 것 — 일반 텍스트로만 그린다. */
+export interface StructuredDigest {
+  version: number;
+  summary: string;
+  themes: Array<{
+    key: string;
+    name: string;
+    summary: string;
+    items: Array<{ dateKey: string; text: string; source: { kind: TopicSourceKind; id: string } }>;
+  }>;
+}
+
+/** 근거 id → 현재 정보(GET /topics/{id}/digest 에서만). 지운 근거는 빠진다. */
+export interface DigestSourceInfo {
+  kind: TopicSourceKind;
+  title: string;
+  dateKey: string;
+  retroType: string | null;
+  status: string | null;
 }
 
 export interface TopicDigest {
@@ -29,6 +65,9 @@ export interface TopicDigest {
   watermarkDateKey: string | null;
   createdAt: string;
   updatedAt: string | null;
+  /** 구조화 정리. 구조화 도입 전 정리는 null. */
+  structured?: StructuredDigest | null;
+  sources?: Record<string, DigestSourceInfo> | null;
 }
 
 export interface TopicEntryCounts {

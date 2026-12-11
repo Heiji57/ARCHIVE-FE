@@ -828,19 +828,7 @@ export const hi: Dict = {
   "integration.error.calendarResponseInvalid": "Google कैलेंडर का जवाब प्रोसेस नहीं हो सका। कृपया बाद में फिर कोशिश करें।",
   "auth.header.logout": "साइन आउट",
 
-  "onboarding.accountType.title": "आप ARCHIVE का उपयोग कैसे करेंगे?",
-  "onboarding.accountType.subtitle": "हम अनुभव को आपके काम करने के तरीक़े के अनुसार ढालेंगे। इसे सेटिंग्स में कभी भी बदला जा सकता है।",
-  "onboarding.accountType.developer": "डेवलपर",
-  "onboarding.accountType.developerDesc": "GitHub कमिट इतिहास, समीक्षा सिंक और डेवलपर-केंद्रित सुविधाएँ शामिल।",
-  "onboarding.accountType.user": "सामान्य उपयोगकर्ता",
-  "onboarding.accountType.userDesc": "कैलेंडर, कार्य और समीक्षाओं पर केंद्रित सरल अनुभव।",
-  "onboarding.accountType.continue": "शुरू करें",
-  "onboarding.accountType.skip": "छोड़ें (सामान्य उपयोगकर्ता के रूप में शुरू करें)",
 
-  "settings.accountType.title": "खाते का प्रकार",
-  "settings.accountType.hint": "डेवलपर खातों में GitHub इंटीग्रेशन और कमिट इतिहास शामिल है।",
-  "settings.accountType.developer": "डेवलपर",
-  "settings.accountType.user": "सामान्य उपयोगकर्ता",
 
   "landing.nav.login": "लॉग इन",
   "landing.nav.start": "शुरू करें",

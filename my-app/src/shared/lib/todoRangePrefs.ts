@@ -4,7 +4,7 @@ import type { TodoBoardRange } from "@/app/model/settings";
  * 할 일 보드 "전체" 보기 범위 설정의 로컬 영속화.
  *
  * 이 값은 API 계약(/settings)에 없는 FE 전용 UI 선호도이므로 서버로 동기화하지
- * 않고 localStorage 에만 저장한다. (accountType 처럼 toSettings 에서 로컬 값을
+ * 않고 localStorage 에만 저장한다. (spellCheck 처럼 toSettings 에서 로컬 값을
  * 보존하는 패턴과 동일한 취지)
  */
 const KEY = "archive.todoBoardRange";

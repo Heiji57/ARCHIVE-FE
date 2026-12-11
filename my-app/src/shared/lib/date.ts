@@ -65,6 +65,19 @@ export function endOfISOWeek(date: Date) {
   return addDays(startOfISOWeek(date), 6);
 }
 
+/** 사용자 설정 주 시작 요일(SettingsResponse.weekStart). */
+export type WeekStartDay = "mon" | "sun";
+
+/** 사용자 weekStart 기준 주 시작일. 통계(이번 주)·주간 요약 기간·캘린더 주 보기에 쓴다. */
+export function startOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return weekStart === "sun" ? startOfWeek(date) : startOfISOWeek(date);
+}
+
+/** 사용자 weekStart 기준 주 마지막 날 = 시작 + 6일. */
+export function endOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return addDays(startOfWeekFor(date, weekStart), 6);
+}
+
 export function startOfMonth(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), 1, 12);
 }
@@ -194,6 +207,33 @@ export function getISOWeek(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+/**
+ * 사용자 weekStart 기준 주의 번호. 그 주의 목요일이 속한 ISO 주(연·번호)를 쓴다 —
+ * 월요일 시작이면 ISO 주와 같고, 일요일 시작이면 일~토 주가 한 번호로 묶인다.
+ */
+export function weekNumberFor(
+  date: Date,
+  weekStart: WeekStartDay,
+): { year: number; week: number } {
+  const thursday = addDays(startOfWeekFor(date, weekStart), weekStart === "sun" ? 4 : 3);
+  return { year: thursday.getFullYear(), week: getISOWeek(thursday) };
+}
+
+/**
+ * 주의 시작일로 저장된 날짜(주간 요약의 period_start)에서 그 주의 시작 요일을 되읽는다 —
+ * 일요일이면 sun, 그 외 mon (백엔드 week_start_of_date 와 같은 규칙).
+ * 요약은 만든 뒤 주 시작 설정이 바뀌어도 다시 계산되지 않으므로 현재 설정 대신 이 값을 쓴다.
+ */
+export function weekStartOfDate(date: Date): WeekStartDay {
+  return date.getDay() === 0 ? "sun" : "mon";
+}
+
+/** weekNumberFor 의 역: 그 연·번호 주의 첫날(weekStart 기준). */
+export function startOfWeekNumber(year: number, week: number, weekStart: WeekStartDay): Date {
+  const monday = dateOfISOWeek(year, week);
+  return weekStart === "sun" ? addDays(monday, -1) : monday;
+}
+
 export function getWeekKey(date: Date): string {
   return `${date.getFullYear()}-W${pad(getISOWeek(date))}`;
 }
@@ -231,9 +271,9 @@ export function formatFullDate(date: Date, locale: Locale) {
   }).format(date);
 }
 
-export function getMonthGrid(date: Date) {
-  // Monday-first grid (Linear design). Weeks start on Monday.
-  const calendarStart = startOfISOWeek(startOfMonth(date));
+export function getMonthGrid(date: Date, weekStart: WeekStartDay = "mon") {
+  // 사용자 weekStart 기준 그리드(기본 월요일 시작).
+  const calendarStart = startOfWeekFor(startOfMonth(date), weekStart);
   return Array.from({ length: 42 }, (_, index) => addDays(calendarStart, index));
 }
 

@@ -865,19 +865,7 @@ export const en: Dict = {
 
   "auth.header.logout": "Sign out",
 
-  "onboarding.accountType.title": "How will you use ARCHIVE?",
-  "onboarding.accountType.subtitle": "We'll tailor the experience to your workflow. You can change this anytime in Settings.",
-  "onboarding.accountType.developer": "Developer",
-  "onboarding.accountType.developerDesc": "Includes GitHub commit history, retrospective sync, and developer-focused features.",
-  "onboarding.accountType.user": "Regular User",
-  "onboarding.accountType.userDesc": "A focused experience centered on calendar, to-dos, and retrospectives.",
-  "onboarding.accountType.continue": "Get started",
-  "onboarding.accountType.skip": "Skip (start as Regular User)",
 
-  "settings.accountType.title": "Account Type",
-  "settings.accountType.hint": "Developer accounts include GitHub integration and commit history.",
-  "settings.accountType.developer": "Developer",
-  "settings.accountType.user": "Regular User",
 
   "landing.nav.login": "Log in",
   "landing.nav.start": "Get started",

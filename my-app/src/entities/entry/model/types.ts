@@ -30,6 +30,11 @@ export interface JournalEntry {
    */
   isSummary?: boolean;
   /**
+   * 요약 기간의 마지막 날(SummaryResponse.period_end). dateKey 는 기간 시작일.
+   * GET /entries/paginated 응답엔 없어 이미 아는 값을 유지한다(없으면 시작일+6일로 표시).
+   */
+  periodEnd?: string | null;
+  /**
    * 요약 생성 상태(isSummary=true 일 때만 의미 있음). GET /entries/paginated 는
    * 미완성 요약도 placeholder 로 내려줄 수 있다 — pending/in_progress/failed 는
    * 읽기 전용 편집기에 본문 대신 상태 안내를 보여줘야 한다. daily 회고는 항상 null.

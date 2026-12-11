@@ -5,6 +5,7 @@
  *
  * ⚠️ EventSource 는 Authorization 헤더를 못 싣는다 → fetch + ReadableStream 으로 직접 파싱.
  */
+import { createSSEParser } from "./sseParser";
 import type {
   JournalEntry,
   RetrospectiveType,
@@ -77,6 +78,7 @@ export function toSummaryEntry(api: SummaryResponse): JournalEntry {
   return {
     id: api.id,
     dateKey: api.period_start,
+    periodEnd: api.period_end,
     title: formatSummaryTitle(retroType, api.period_start),
     content: api.editedContent ?? api.content?.markdown ?? "",
     retroType,
@@ -336,25 +338,21 @@ export function streamSummary(
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    // \r\n 구분(sse-starlette)도 받도록 공용 파서를 쓴다.
+    const parser = createSSEParser((data) => {
+      try {
+        dispatchEvent(JSON.parse(data) as StreamEvent);
+      } catch {
+        /* malformed event 무시 */
+      }
+    });
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const chunks = buffer.split("\n\n");
-      buffer = chunks.pop() ?? "";
-      for (const chunk of chunks) {
-        const dataLine = chunk
-          .split("\n")
-          .find((l) => l.startsWith("data:"));
-        if (!dataLine) continue;
-        try {
-          dispatchEvent(JSON.parse(dataLine.slice(5).trim()) as StreamEvent);
-        } catch {
-          /* malformed event 무시 */
-        }
-      }
+      parser.push(decoder.decode(value, { stream: true }));
     }
+    parser.push(decoder.decode());
+    parser.end();
   };
 
   void open(false)

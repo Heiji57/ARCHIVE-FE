@@ -860,19 +860,7 @@ export const ko: Dict = {
 
   "auth.header.logout": "로그아웃",
 
-  "onboarding.accountType.title": "어떻게 사용하실 예정인가요?",
-  "onboarding.accountType.subtitle": "작업 방식에 맞는 경험을 제공합니다. 언제든 설정에서 변경할 수 있어요.",
-  "onboarding.accountType.developer": "개발자",
-  "onboarding.accountType.developerDesc": "GitHub 커밋 기록, 회고 연동 등 개발자 특화 기능을 포함합니다.",
-  "onboarding.accountType.user": "일반 사용자",
-  "onboarding.accountType.userDesc": "캘린더, 할 일, 회고 중심의 기본 경험입니다.",
-  "onboarding.accountType.continue": "시작하기",
-  "onboarding.accountType.skip": "건너뛰기 (일반 사용자로 시작)",
 
-  "settings.accountType.title": "계정 유형",
-  "settings.accountType.hint": "개발자 계정은 GitHub 연동 및 커밋 기록 기능을 제공합니다.",
-  "settings.accountType.developer": "개발자",
-  "settings.accountType.user": "일반 사용자",
 
   "landing.nav.login": "로그인",
   "landing.nav.start": "시작하기",

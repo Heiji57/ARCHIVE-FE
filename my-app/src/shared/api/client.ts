@@ -7,6 +7,7 @@
  */
 import { API_BASE_URL } from "./config";
 import { ApiError, type ApiErrorDetail } from "./errors";
+import { createSSEParser } from "./sseParser";
 import { getAccessToken, setAccessToken } from "./tokenStore";
 
 interface Envelope<T> {
@@ -60,7 +61,9 @@ async function rawRequest<T>(path: string, opts: RequestOptions): Promise<T> {
   const { method = "GET", body, auth = true, query, baseUrl } = opts;
 
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData(multipart, 예: 프로필 사진)는 브라우저가 boundary 를 붙인 Content-Type 을 직접 정한다.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const token = getAccessToken();
   if (auth && token) headers["Authorization"] = `Bearer ${token}`;
 
@@ -68,7 +71,7 @@ async function rawRequest<T>(path: string, opts: RequestOptions): Promise<T> {
     method,
     headers,
     credentials: "include",
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   });
 
   const text = await res.text();
@@ -153,6 +156,8 @@ export function streamSSE(
   path: string,
   onData: (data: unknown) => void,
   onClose?: () => void,
+  /** 연결 실패(HTTP 오류·네트워크) 시. 사용자가 중단(abort)한 경우는 부르지 않는다. */
+  onError?: (error: unknown) => void,
 ): () => void {
   const controller = new AbortController();
 
@@ -174,31 +179,40 @@ export function streamSSE(
       const ok = await refreshAccessToken();
       if (ok) return open(true);
     }
-    if (!res.ok || !res.body) throw new ApiError("SSE_ERROR", res.status);
+    if (!res.ok || !res.body) {
+      // 봉투 응답이면 도메인 code 를 살린다(예: 404 AI_CONVERSATION_NOT_FOUND).
+      let code = "SSE_ERROR";
+      try {
+        const j = (await res.json()) as { code?: unknown };
+        if (typeof j?.code === "string") code = j.code;
+      } catch {
+        /* 본문 없음 */
+      }
+      throw new ApiError(code, res.status);
+    }
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    const parser = createSSEParser((data) => {
+      try {
+        onData(JSON.parse(data));
+      } catch {
+        /* malformed event 무시 */
+      }
+    });
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const chunks = buffer.split("\n\n");
-      buffer = chunks.pop() ?? "";
-      for (const chunk of chunks) {
-        const line = chunk.split("\n").find((l) => l.startsWith("data:"));
-        if (!line) continue;
-        try {
-          onData(JSON.parse(line.slice(5).trim()));
-        } catch {
-          /* malformed event 무시 */
-        }
-      }
+      parser.push(decoder.decode(value, { stream: true }));
     }
+    parser.push(decoder.decode());
+    parser.end();
   };
 
   void open(false)
-    .catch(() => {})
+    .catch((e: unknown) => {
+      if (!controller.signal.aborted) onError?.(e);
+    })
     .finally(() => {
       if (!controller.signal.aborted) onClose?.();
     });

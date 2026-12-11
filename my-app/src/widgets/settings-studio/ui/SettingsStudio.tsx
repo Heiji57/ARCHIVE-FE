@@ -2,15 +2,21 @@ import type { ReactNode } from "react";
 import type { AppSettings } from "@/app/model/settings";
 import type { TranslationKey } from "@/shared/lib/i18n";
 import { useTranslation } from "@/shared/lib/i18n";
-import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { can } from "@/shared/lib/permissions";
-import { AccountTypeCard } from "./AccountTypeCard";
 import { AutoSummaryCard } from "./AutoSummaryCard";
+import { AiSettingsCard } from "./AiSettingsCards";
 import { CalendarCard } from "./CalendarCard";
+import { ExportCard, TrashCard } from "./DataCards";
+import { TagsCard, UserCalendarsCard } from "./CalendarsAndTagsCards";
 import { GithubCard } from "./GithubCard";
 import { LanguageCard } from "./LanguageCard";
 import { NotificationsCard } from "./NotificationsCard";
+import { ProfileCard } from "./ProfileCard";
 import { RegionTimezoneCard } from "./RegionTimezoneCard";
+import {
+  NotificationPrefRows,
+  WeekStartRow,
+  WorkScheduleRows,
+} from "./ScheduleSettingsCards";
 import { SessionsCard } from "./SessionsCard";
 import { TemplatesCard } from "./TemplatesCard";
 import { TodoRangeCard } from "./TodoRangeCard";
@@ -38,11 +44,14 @@ function SettingsSection({
 }
 
 export function SettingsStudio() {
-  const { state } = useArchiveApp();
-  const showGithub = can(state.settings.accountType, "github");
-
   return (
     <div className="page settings-page">
+      <SettingsSection label="settings.section.profile" hint="settings.group.profile.hint">
+        <div className="settings-card settings-list">
+          <ProfileCard />
+        </div>
+      </SettingsSection>
+
       <SettingsSection
         label="settings.section.preferences"
         hint="settings.group.preferences.hint"
@@ -50,9 +59,24 @@ export function SettingsStudio() {
         <div className="settings-card settings-list">
           <LanguageCard />
           <RegionTimezoneCard />
-          <AccountTypeCard />
+          <WeekStartRow />
           <TodoRangeCard />
           <NotificationsCard />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.work" hint="settings.group.work.hint">
+        <div className="settings-card settings-list">
+          <WorkScheduleRows />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        label="settings.section.notificationPrefs"
+        hint="settings.group.notificationPrefs.hint"
+      >
+        <div className="settings-card settings-list">
+          <NotificationPrefRows />
         </div>
       </SettingsSection>
 
@@ -66,20 +90,38 @@ export function SettingsStudio() {
       </SettingsSection>
 
       {/* 외부 서비스 연동 — 각 서비스를 독립 섹션으로 분리(풀 width). */}
-      {showGithub && (
-        <SettingsSection
-          label="settings.section.github"
-          hint="settings.group.github.hint"
-        >
-          <GithubCard />
-        </SettingsSection>
-      )}
+      {/* 계정 구분(accountType)이 없어졌다 — GitHub 카드는 항상 보여 연결할 수 있게 한다. */}
+      <SettingsSection
+        label="settings.section.github"
+        hint="settings.group.github.hint"
+      >
+        <GithubCard />
+      </SettingsSection>
 
       <SettingsSection
         label="settings.section.calendar"
         hint="settings.group.calendar.hint"
       >
         <CalendarCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.calendars" hint="settings.group.calendars.hint">
+        <UserCalendarsCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.tags" hint="settings.group.tags.hint">
+        <TagsCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.ai" hint="settings.group.ai.hint">
+        <AiSettingsCard />
+      </SettingsSection>
+
+      <SettingsSection label="settings.section.data" hint="settings.group.data.hint">
+        <div className="data-cards">
+          <TrashCard />
+          <ExportCard />
+        </div>
       </SettingsSection>
 
       <SettingsSection

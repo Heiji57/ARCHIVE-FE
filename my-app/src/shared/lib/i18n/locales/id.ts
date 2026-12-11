@@ -828,19 +828,7 @@ export const id: Dict = {
   "integration.error.calendarResponseInvalid": "Respons dari Google Kalender tidak dapat diproses. Silakan coba lagi nanti.",
   "auth.header.logout": "Keluar",
 
-  "onboarding.accountType.title": "Bagaimana Anda akan memakai ARCHIVE?",
-  "onboarding.accountType.subtitle": "Kami akan menyesuaikan pengalaman dengan cara kerja Anda. Bisa diubah kapan saja di Pengaturan.",
-  "onboarding.accountType.developer": "Developer",
-  "onboarding.accountType.developerDesc": "Termasuk riwayat commit GitHub, sinkronisasi retrospektif, dan fitur khusus developer.",
-  "onboarding.accountType.user": "Pengguna umum",
-  "onboarding.accountType.userDesc": "Pengalaman ringkas yang berfokus pada kalender, tugas, dan retrospektif.",
-  "onboarding.accountType.continue": "Mulai",
-  "onboarding.accountType.skip": "Lewati (mulai sebagai pengguna umum)",
 
-  "settings.accountType.title": "Jenis akun",
-  "settings.accountType.hint": "Akun developer mencakup integrasi GitHub dan riwayat commit.",
-  "settings.accountType.developer": "Developer",
-  "settings.accountType.user": "Pengguna umum",
 
   "landing.nav.login": "Masuk",
   "landing.nav.start": "Mulai",

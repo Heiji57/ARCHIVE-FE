@@ -828,19 +828,7 @@ export const vi: Dict = {
   "integration.error.calendarResponseInvalid": "Không xử lý được phản hồi từ Google Lịch. Vui lòng thử lại sau.",
   "auth.header.logout": "Đăng xuất",
 
-  "onboarding.accountType.title": "Bạn sẽ dùng ARCHIVE như thế nào?",
-  "onboarding.accountType.subtitle": "Chúng tôi sẽ điều chỉnh trải nghiệm theo cách bạn làm việc. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
-  "onboarding.accountType.developer": "Nhà phát triển",
-  "onboarding.accountType.developerDesc": "Bao gồm lịch sử commit GitHub, đồng bộ bài nhìn lại và các tính năng dành cho nhà phát triển.",
-  "onboarding.accountType.user": "Người dùng thông thường",
-  "onboarding.accountType.userDesc": "Trải nghiệm gọn gàng xoay quanh lịch, việc cần làm và bài nhìn lại.",
-  "onboarding.accountType.continue": "Bắt đầu",
-  "onboarding.accountType.skip": "Bỏ qua (bắt đầu với tư cách người dùng thông thường)",
 
-  "settings.accountType.title": "Loại tài khoản",
-  "settings.accountType.hint": "Tài khoản nhà phát triển có tích hợp GitHub và lịch sử commit.",
-  "settings.accountType.developer": "Nhà phát triển",
-  "settings.accountType.user": "Người dùng thông thường",
 
   "landing.nav.login": "Đăng nhập",
   "landing.nav.start": "Bắt đầu",

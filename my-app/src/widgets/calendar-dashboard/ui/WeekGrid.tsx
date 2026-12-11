@@ -1,8 +1,9 @@
+import { CalendarDot } from "@/entities/calendar/ui/CalendarDot";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Todo } from "@/entities/todo/model/types";
 import { TagDots } from "@/entities/todo/ui/TagDots";
 import { useDraggable } from "@/shared/lib/dnd";
-import { addDays, startOfISOWeek, toDateKey } from "@/shared/lib/date";
+import { addDays, startOfWeekFor, toDateKey, type WeekStartDay } from "@/shared/lib/date";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 import { useTranslation } from "@/shared/lib/i18n";
 import { DAY_ABBR_KEYS, TODO_DRAG_KIND } from "../model/constants";
@@ -40,7 +41,7 @@ const WeekChip = memo(function WeekChipImpl({
       {todo.startTime ? (
         <p className="week-chip-time">{todo.startTime.slice(0, 5)}</p>
       ) : null}
-      <p className="week-chip-title" style={{ paddingRight: 12 }}>{todo.title}</p>
+      <p className="week-chip-title" style={{ paddingRight: 12 }}><CalendarDot calendarId={todo.calendarId} />{todo.title}</p>
       {todo.tags.length > 0 ? (
         <p className="week-chip-tags">
           <TagDots tags={todo.tags} />
@@ -123,6 +124,8 @@ const SPAN_ROW_HEIGHT = 60;
 
 export interface WeekGridProps {
   cursor: Date;
+  /** 사용자 주 시작 요일(설정). */
+  weekStart: WeekStartDay;
   byDate: Record<string, Todo[]>;
   spanningTodos?: Todo[];
   todayKey: string;
@@ -135,6 +138,7 @@ export interface WeekGridProps {
 
 export function WeekGrid({
   cursor,
+  weekStart,
   byDate,
   spanningTodos = [],
   todayKey,
@@ -144,9 +148,9 @@ export function WeekGrid({
   onResizeDueDate,
 }: WeekGridProps) {
   const { t } = useTranslation();
-  const start = startOfISOWeek(cursor);
+  const start = startOfWeekFor(cursor, weekStart);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const weekKeys = useMemo(() => days.map(d => toDateKey(d)), [cursor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weekKeys = useMemo(() => days.map(d => toDateKey(d)), [cursor, weekStart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Resize state ────────────────────────────────────────────────────────
   const gridRef = useRef<HTMLDivElement | null>(null);

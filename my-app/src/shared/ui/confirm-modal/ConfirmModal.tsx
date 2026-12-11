@@ -19,6 +19,8 @@ export interface ConfirmModalProps {
   tone?: "default" | "danger";
   /** 제목 위에 표시할 아이콘 (경고 배지 등). */
   icon?: ReactNode;
+  /** 확인 버튼 비활성화 (입력 확인이 필요한 다이얼로그 등). */
+  confirmDisabled?: boolean;
 }
 
 /** 범용 확인 모달 (Portal + 오버레이 + Esc 닫기). 다크 테마 인라인 스타일. */
@@ -34,6 +36,7 @@ export function ConfirmModal({
   hideCancel,
   tone = "default",
   icon,
+  confirmDisabled,
 }: ConfirmModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -127,6 +130,7 @@ export function ConfirmModal({
             type="button"
             className={tone === "danger" ? "btn btn-danger" : "btn btn-primary"}
             onClick={onConfirm}
+            disabled={confirmDisabled}
             style={{ padding: "9px 18px" }}
           >
             {confirmLabel}

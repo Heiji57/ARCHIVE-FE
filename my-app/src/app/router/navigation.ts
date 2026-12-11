@@ -5,6 +5,7 @@ const ROUTE_PATHS: Record<AppRoute, string> = {
   calendar: "/",
   todos: "/todos",
   retrospectives: "/retrospectives",
+  ai: "/ai",
   settings: "/settings",
 };
 
@@ -12,6 +13,7 @@ const PATH_PREFIX_TO_ROUTE: Array<[string, AppRoute]> = [
   ["/dashboard", "dashboard"],
   ["/todos", "todos"],
   ["/retrospectives", "retrospectives"],
+  ["/ai", "ai"],
   ["/settings", "settings"],
 ];
 

@@ -4,6 +4,11 @@ export {
   isApiError,
   oauthErrorMessageKey,
   integrationErrorMessageKey,
+  apiErrorMessageKey,
+  apiErrorMessageVars,
+  batchFailures,
+  usageLimitDetail,
+  confirmRequiredDetail,
 } from "./errors";
 export {
   request,
@@ -19,6 +24,11 @@ export {
   apiLogin,
   apiLogout,
   apiUpdateProfile,
+  apiUploadAvatar,
+  apiDeleteAvatar,
+  apiDeleteAccount,
+  AVATAR_TYPES,
+  AVATAR_MAX_BYTES,
   apiRestoreSession,
   apiOAuthLogin,
   apiLinkOAuth,
@@ -34,7 +44,22 @@ export {
   apiLinkCalendarTodo,
   apiUnlinkCalendarTodo,
   apiSearchTags,
+  apiListTags,
+  apiUpdateTag,
+  apiDeleteTag,
+  apiReorderTags,
+  apiBatchUpdateTodos,
+  apiQueryTodos,
+  revertPatchFrom,
+  type TodoBatchOperation,
+  type TodoBatchResult,
 } from "./todos";
+export {
+  apiListUserCalendars,
+  apiCreateUserCalendar,
+  apiUpdateUserCalendar,
+  apiDeleteUserCalendar,
+} from "./userCalendars";
 export {
   apiGetCalendarConnection,
   apiConnectCalendar,
@@ -61,8 +86,9 @@ export {
 export type { FolderContents } from "./folders";
 export {
   apiGetSettings,
-  apiUpdateSettings,
+  apiPatchSettings,
   apiSetPushTarget,
+  apiUnsubscribeEmailDigest,
   apiGetCountryTimezones,
   apiUpdateCountry,
   apiUpdateTimezone,
@@ -106,7 +132,12 @@ export {
   apiResetTemplate,
   apiSetActiveTemplate,
 } from "./templates";
-export { apiGlobalSearch, type GlobalSearchResult } from "./search";
+export {
+  apiGlobalSearch,
+  type GlobalSearchResult,
+  type TopicSearchHit,
+  type SearchScope,
+} from "./search";
 export {
   apiGetConnection,
   apiListAvailableRepos,
@@ -134,3 +165,22 @@ export {
   getTopicLimitFromError,
   type TopicDigestStreamHandlers,
 } from "./topics";
+export {
+  apiListTrash,
+  apiRestoreTrashItem,
+  apiPurgeTrashItem,
+  apiEmptyTrash,
+  type TrashItem,
+  type TrashKind,
+  type TrashPage,
+} from "./trash";
+export {
+  apiStartExport,
+  apiGetExport,
+  resolveDownloadUrl,
+  type ExportJob,
+  type ExportScope,
+  type ExportFormat,
+  type ExportStatus,
+} from "./exports";
+export * from "./ai";

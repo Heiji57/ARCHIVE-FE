@@ -83,7 +83,7 @@ function RetroCardImpl({
 
       <div className="retro-card-meta">
         <span className="retro-card-date">
-          {formatEntryDateRange(entry.retroType, entry.dateKey, locale)}
+          {formatEntryDateRange(entry.retroType, entry.dateKey, locale, entry.periodEnd)}
         </span>
         {folderPath !== undefined ? (
           <span

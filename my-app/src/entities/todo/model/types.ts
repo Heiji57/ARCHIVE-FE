@@ -62,6 +62,16 @@ export interface Todo {
   tags: string[];
   /** 마감일 (로컬 "YYYY-MM-DD"). null = 미설정. dateKey 이후여야 한다. */
   dueDate?: string | null;
+  /** 소속 사용자 캘린더 id (GET /calendars). null = 기본 캘린더. mock 데이터는 생략 가능. */
+  calendarId?: string | null;
+}
+
+/** 태그 관리 목록 항목 (GET /todos/tags). color 는 c1~c8 또는 null(이름 해시 색). */
+export interface TagInfo {
+  name: string;
+  count: number;
+  color: string | null;
+  sortOrder: number | null;
 }
 
 /** 할 일당 최대 태그 개수 (api.yaml TodoCreateRequest/TodoUpdateRequest.tags.maxItems 와 동일). */

@@ -1,3 +1,4 @@
+import { useWeekStart } from "@/shared/lib/weekStart";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -11,8 +12,9 @@ import {
 } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
 
-/** Day-of-week single-letter labels for the popover calendar header (Monday-first). */
-const DOW_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
+/** Day-of-week single-letter labels (Monday-first). 일요일 시작이면 돌려서 쓴다. */
+const DOW_LABELS_MON = ["M", "T", "W", "T", "F", "S", "S"];
+const DOW_LABELS_SUN = ["S", "M", "T", "W", "T", "F", "S"];
 
 export interface DatePickerPopoverProps {
   value: string;
@@ -40,7 +42,9 @@ export function DatePickerPopover({
   const seedDate = value ? fromDateKey(value) : today;
   const [cursor, setCursor] = useState(startOfMonth(seedDate));
 
-  const monthDays = useMemo(() => getMonthGrid(cursor), [cursor]);
+  const weekStart = useWeekStart();
+  const monthDays = useMemo(() => getMonthGrid(cursor, weekStart), [cursor, weekStart]);
+  const DOW_LABELS = weekStart === "sun" ? DOW_LABELS_SUN : DOW_LABELS_MON;
   const monthLabel = formatYearMonth(cursor);
 
   const quickOptions = [

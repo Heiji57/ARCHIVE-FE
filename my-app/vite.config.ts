@@ -54,6 +54,13 @@ export default defineConfig({
           });
         },
       },
+      // 개발(로컬 저장)에서 백엔드가 주는 프로필 사진 주소 /static/avatars/… 를 백엔드로 넘긴다.
+      // (운영은 CDN 절대 주소라 해당 없음)
+      "/static": {
+        target: API_PROXY_TARGET,
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 });

@@ -138,13 +138,13 @@ export function CalendarCard() {
         {isLinked && calendarAutoDeleteTodo ? (
           <p className="toggle-row-warn">
             <TriangleAlert size={12} aria-hidden="true" />
-            {t("settings.calendar.autoDeleteTodoOn")}
+            {t("settings.calendar.autoDeleteTodoOnTrash")}
           </p>
         ) : null}
         {isLinked && autoDeleteConfirmOpen && !calendarAutoDeleteTodo ? (
           <div className="toggle-row-confirm" role="group" aria-labelledby="calendar-auto-delete-confirm">
             <span id="calendar-auto-delete-confirm">
-              {t("settings.calendar.autoDeleteTodoConfirmMsg")}
+              {t("settings.calendar.autoDeleteTodoConfirmMsgTrash")}
             </span>
             <span className="toggle-row-confirm-actions">
               <button

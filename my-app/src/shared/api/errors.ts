@@ -4,9 +4,20 @@
  */
 import type { TranslationKey } from "@/shared/lib/i18n";
 
+/**
+ * 에러 details 항목. 대부분 `{field, message}` 지만 코드마다 모양이 다르다(api.yaml):
+ *  - TODO_BATCH_FAILED            `[{ id, code }]`
+ *  - AI_USAGE_LIMIT_EXCEEDED      `[{ scope: "day"|"month", used, limit }]`
+ *  - AI_SUGGESTION_STALE          `[{ todoId }]`
+ *  - AI_PROPOSAL_STALE            `[{ key, todoId }]`
+ *  - AI_PROPOSAL_CONFIRM_REQUIRED `[{ sources, flagged }]`
+ *  - TOPIC_LIMIT_REACHED          `[{ limit }]`
+ * 코드별 모양은 아래 detailsOf* 헬퍼에서 한 번만 좁힌다.
+ */
 export interface ApiErrorDetail {
-  field: string;
-  message: string;
+  field?: string;
+  message?: string;
+  [key: string]: unknown;
 }
 
 export class ApiError extends Error {
@@ -84,4 +95,97 @@ export function integrationErrorMessageKey(
     default:
       return null;
   }
+}
+
+// ─── 백엔드 리디자인(2026-12-10) 에러 코드 → i18n 키 ───────────────────────────
+const MAPPED_CODES = [
+  "AUTH_REAUTH_REQUIRED",
+  "AUTH_DELETE_CONFIRM_MISMATCH",
+  "AVATAR_TOO_LARGE",
+  "AVATAR_UNSUPPORTED_TYPE",
+  "CALENDAR_NAME_DUPLICATE",
+  "CALENDAR_LIMIT_EXCEEDED",
+  "CALENDAR_DEFAULT_UNDELETABLE",
+  "CALENDAR_NOT_FOUND",
+  "TAG_NOT_FOUND",
+  "TODO_BATCH_FAILED",
+  "TODO_QUERY_CONFLICT",
+  "TRASH_ITEM_NOT_FOUND",
+  "TRASH_KIND_INVALID",
+  "EXPORT_IN_PROGRESS",
+  "EXPORT_DAILY_LIMIT",
+  "EXPORT_EXPIRED",
+  "EXPORT_NOT_FOUND",
+  "STORAGE_UNAVAILABLE",
+  "GITHUB_RANGE_TOO_LONG",
+  "GITHUB_COMMIT_QUERY_INVALID",
+  "SETTINGS_UI_PREFS_TOO_LARGE",
+  "VALIDATION_ERROR",
+  "AI_USAGE_LIMIT_EXCEEDED",
+  "AI_LLM_UNAVAILABLE",
+  "AI_CONVERSATION_NOT_FOUND",
+  "AI_SUGGESTION_NOT_FOUND",
+  "AI_SUGGESTION_ACTION_INVALID",
+  "AI_SUGGESTION_STALE",
+  "AI_PROPOSAL_NOT_FOUND",
+  "AI_PROPOSAL_ALREADY_APPLIED",
+  "AI_PROPOSAL_STALE",
+  "AI_PROPOSAL_STATE_INVALID",
+  "AI_PROPOSAL_ITEMS_INVALID",
+  "AI_PROPOSAL_CONFIRM_REQUIRED",
+  "AI_MEMORY_LIMIT_EXCEEDED",
+  "AI_MEMORY_NOT_FOUND",
+  "AI_SCHEDULE_LIMIT_EXCEEDED",
+  "AI_SCHEDULE_NOT_FOUND",
+  "JOURNAL_ENTRY_ALREADY_EXISTS",
+  "TIMEOUT",
+  "INTERNAL_ERROR",
+] as const;
+type MappedCode = (typeof MAPPED_CODES)[number];
+const MAPPED = new Set<string>(MAPPED_CODES);
+
+/** 에러 code → 안내 문구 i18n 키. 매핑이 없으면 null(호출측이 generic 안내). */
+export function apiErrorMessageKey(code: string): TranslationKey | null {
+  return MAPPED.has(code) ? (`error.${code as MappedCode}` as const) : null;
+}
+
+/** 안내 문구 interpolation 변수(예: AI_USAGE_LIMIT_EXCEEDED 의 used/limit). */
+export function apiErrorMessageVars(e: ApiError): Record<string, string | number> | undefined {
+  if (e.code === "AI_USAGE_LIMIT_EXCEEDED") {
+    const d = usageLimitDetail(e);
+    if (d) return { used: d.used, limit: d.limit };
+    return { used: "?", limit: "?" };
+  }
+  return undefined;
+}
+
+/** TODO_BATCH_FAILED — 실패한 할 일 id 와 그 사유 코드. */
+export function batchFailures(e: ApiError): Array<{ id: string; code: string }> {
+  if (e.code !== "TODO_BATCH_FAILED") return [];
+  return e.details.flatMap((d) =>
+    typeof d["id"] === "string" ? [{ id: d["id"], code: String(d["code"] ?? "") }] : [],
+  );
+}
+
+/** AI_USAGE_LIMIT_EXCEEDED — `details[0]` 의 `{scope, used, limit}`. */
+export function usageLimitDetail(
+  e: ApiError,
+): { scope: string; used: number; limit: number } | null {
+  if (e.code !== "AI_USAGE_LIMIT_EXCEEDED") return null;
+  const d = e.details[0];
+  if (!d || typeof d["used"] !== "number" || typeof d["limit"] !== "number") return null;
+  return { scope: String(d["scope"] ?? ""), used: d["used"], limit: d["limit"] };
+}
+
+/** AI_PROPOSAL_CONFIRM_REQUIRED — `details[0]` 의 `{sources, flagged}`. */
+export function confirmRequiredDetail(
+  e: ApiError,
+): { sources: string[]; flagged: number } | null {
+  if (e.code !== "AI_PROPOSAL_CONFIRM_REQUIRED") return null;
+  const d = e.details[0];
+  if (!d) return { sources: [], flagged: 0 };
+  return {
+    sources: Array.isArray(d["sources"]) ? d["sources"].map(String) : [],
+    flagged: typeof d["flagged"] === "number" ? d["flagged"] : 0,
+  };
 }

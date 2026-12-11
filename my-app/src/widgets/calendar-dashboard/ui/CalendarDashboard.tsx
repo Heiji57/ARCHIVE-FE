@@ -1,3 +1,4 @@
+import { useUserCalendars } from "@/app/providers/useUserCalendars";
 import { Minimize2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
@@ -7,10 +8,10 @@ import type { Todo } from "@/entities/todo/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import {
   addDays,
-  endOfISOWeek,
+  endOfWeekFor,
   endOfMonth,
   fromDateKey,
-  startOfISOWeek,
+  startOfWeekFor,
   startOfMonth,
   toDateKey,
 } from "@/shared/lib/date";
@@ -39,7 +40,9 @@ export function CalendarDashboard() {
     clearFocus,
     clearTodoIdReplacement,
   } = useArchiveApp();
+  const userCalendars = useUserCalendars();
   const { t } = useTranslation();
+  const weekStart = state.settings.weekStart;
   // "오늘" = user.timezone 기준 (데모는 앵커 날짜). useTodayKey 가 분기 처리.
   const todayCellKey = useTodayKey();
   const anchorDate = useMemo(
@@ -98,12 +101,15 @@ export function CalendarDashboard() {
       return { from, to };
     }
     if (view === "week") {
-      // WeekGrid 는 월요일 시작(ISO) 주를 그리므로 조회 범위도 동일 기준이어야
-      // 일요일(마지막 칸)이 조회 범위에서 빠지지 않는다.
-      return { from: toDateKey(startOfISOWeek(cursor)), to: toDateKey(endOfISOWeek(cursor)) };
+      // WeekGrid 는 사용자 weekStart 기준 주를 그리므로 조회 범위도 동일 기준이어야
+      // 마지막 칸이 조회 범위에서 빠지지 않는다.
+      return {
+        from: toDateKey(startOfWeekFor(cursor, weekStart)),
+        to: toDateKey(endOfWeekFor(cursor, weekStart)),
+      };
     }
     return { from: toDateKey(startOfMonth(cursor)), to: toDateKey(endOfMonth(cursor)) };
-  }, [view, cursor]);
+  }, [view, cursor, weekStart]);
 
   // view 또는 cursor 가 바뀌면 해당 범위의 할 일 + 캘린더 이벤트를 재조회한다.
   // 서버 62일 제한에 맞게 뷰 단위로 요청한다.
@@ -212,6 +218,7 @@ export function CalendarDashboard() {
         ) : view === "week" ? (
           <WeekGrid
             cursor={cursor}
+            weekStart={weekStart}
             byDate={byDate}
             spanningTodos={spanningTodos}
             todayKey={todayCellKey}
@@ -226,6 +233,7 @@ export function CalendarDashboard() {
         ) : (
           <MonthGrid
             cursor={cursor}
+            weekStart={weekStart}
             byDate={byDate}
             spanningTodos={spanningTodos}
             todayKey={todayCellKey}
@@ -256,6 +264,7 @@ export function CalendarDashboard() {
             recentTags={recentTags}
             onClose={() => setSelectedId(null)}
             onUpdate={(patch) => updateTodo(selectedTodo.id, patch)}
+            calendars={userCalendars}
             onUpdateFollowing={(patch) =>
               void followRecurrenceMutation(
                 () => updateTodoFollowing(selectedTodo.id, patch),

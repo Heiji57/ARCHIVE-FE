@@ -9,6 +9,8 @@ export interface RecurrenceScopeDialogProps {
   title: string;
   /** 표시할 범위 옵션(순서대로 렌더). */
   scopes: RecurrenceScope[];
+  /** 제목 아래 보조 문구(예: 삭제 범위별 휴지통 여부). */
+  message?: string;
   onChoose: (scope: RecurrenceScope) => void;
   onCancel: () => void;
 }
@@ -28,6 +30,7 @@ export function RecurrenceScopeDialog({
   open,
   title,
   scopes,
+  message,
   onChoose,
   onCancel,
 }: RecurrenceScopeDialogProps) {
@@ -91,6 +94,18 @@ export function RecurrenceScopeDialog({
         >
           {title}
         </h3>
+        {message ? (
+          <p
+            style={{
+              margin: "-6px 0 14px",
+              fontSize: 12,
+              lineHeight: 1.5,
+              color: "var(--color-body-muted)",
+            }}
+          >
+            {message}
+          </p>
+        ) : null}
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {scopes.map((scope) => (
             <button

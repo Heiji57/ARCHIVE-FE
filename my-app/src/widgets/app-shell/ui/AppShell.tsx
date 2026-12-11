@@ -7,12 +7,12 @@ import {
   ListTodo,
   LogOut,
   Settings,
+  Sparkles,
 } from "lucide-react"
 import type { AppRoute } from "@/app/model/types"
 import { useArchiveApp } from "@/app/providers/useArchiveApp"
 import { useTranslation } from "@/shared/lib/i18n"
 import type { TranslationKey } from "@/shared/lib/i18n"
-import { can } from "@/shared/lib/permissions"
 import { ArchiveLogo } from "@/shared/ui"
 import { GlobalSearch } from "@/widgets/global-search"
 import { NotificationPanel } from "@/widgets/notifications"
@@ -32,6 +32,7 @@ const NAV_ITEMS: Array<{
   { route: "calendar", labelKey: "nav.calendar", icon: Calendar },
   { route: "todos", labelKey: "nav.todos", icon: ListTodo },
   { route: "retrospectives", labelKey: "nav.retrospectives", icon: BookOpen },
+  { route: "ai", labelKey: "nav.ai", icon: Sparkles },
   { route: "settings", labelKey: "nav.settings", icon: Settings },
 ]
 
@@ -44,7 +45,8 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
 
   const isGithubConnected = state.github.status === "connected"
   const commitCount = state.github.linkedRepositories.length
-  const showGithubChip = can(state.settings.accountType, "github")
+  // GitHub 기능 노출은 "GitHub 연결 여부"로 판단한다(accountType 삭제).
+  const showGithubChip = isGithubConnected
 
   const unreadCount = state.notifications.filter((n) => !n.read).length
 
@@ -112,7 +114,11 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
 
             {currentUser ? (
               <span className="user-chip" title={currentUser.email}>
-                <span className="user-avatar">{initial}</span>
+                {currentUser.avatarUrl ? (
+                  <img className="user-avatar-img" src={currentUser.avatarUrl} alt="" />
+                ) : (
+                  <span className="user-avatar">{initial}</span>
+                )}
                 <span>{currentUser.displayName}</span>
                 <button
                   type="button"
@@ -132,7 +138,12 @@ export function AppShell({ route, children, onNavigate }: AppShellProps) {
       <main className="app-shell-main">{children}</main>
 
       {/* Notification panel */}
-      <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+      <NotificationPanel
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        route={route}
+        onNavigate={onNavigate}
+      />
     </div>
   )
 }

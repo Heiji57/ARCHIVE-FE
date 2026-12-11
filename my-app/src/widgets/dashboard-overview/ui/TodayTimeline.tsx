@@ -2,7 +2,7 @@ import { StatusIcon } from "@/entities/todo/ui/StatusIcon";
 import type { TaskStatus, Todo } from "@/entities/todo/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import type { TranslationKey } from "@/shared/lib/i18n";
-import { tagColor } from "@/entities/todo/lib/tagColor";
+import { useTagColor } from "@/entities/todo/lib/tagColor";
 
 interface TodayTimelineProps {
   todos: Todo[];
@@ -19,6 +19,8 @@ const STATUS_LABEL: Record<TaskStatus, TranslationKey> = {
 
 /** 오늘의 타임라인 — 시간순 할 일 리스트(우측 컬럼). */
 export function TodayTimeline({ todos, doneCount, total, onSelect }: TodayTimelineProps) {
+  // 서버에 지정한 태그 색(설정 > 태그) 우선, 없으면 이름 해시 색.
+  const tagColor = useTagColor();
   const { t } = useTranslation();
 
   return (

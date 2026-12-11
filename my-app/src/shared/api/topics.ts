@@ -33,6 +33,16 @@ function toTopic(api: TopicResponse): Topic {
     entryCount: api.entry_count ?? null,
     todoCount: api.todo_count ?? null,
     digestWatermarkDateKey: api.digest_watermark_date_key ?? null,
+    digestStatus: api.digest_status ?? null,
+    digestSummary: api.digest_summary ?? null,
+    periodStartDateKey: api.period_start_date_key ?? null,
+    periodEndDateKey: api.period_end_date_key ?? null,
+    unreflectedEntryCount: api.unreflected_entry_count ?? null,
+    recentItems: (api.recent_items ?? []).map((x) => ({
+      dateKey: x.date_key,
+      text: x.text,
+      themeKey: x.theme_key,
+    })),
   };
 }
 
@@ -45,6 +55,21 @@ function toDigest(api: TopicDigestResponse): TopicDigest {
     watermarkDateKey: api.watermark_date_key ?? null,
     createdAt: api.created_at,
     updatedAt: api.updated_at ?? null,
+    structured: api.structured ?? null,
+    sources: api.sources
+      ? Object.fromEntries(
+          Object.entries(api.sources).map(([id, v]) => [
+            id,
+            {
+              kind: v.kind,
+              title: v.title,
+              dateKey: v.date_key,
+              retroType: v.retro_type ?? null,
+              status: v.status ?? null,
+            },
+          ]),
+        )
+      : null,
   };
 }
 
@@ -79,12 +104,14 @@ function toTopicSource(api: TopicSourceResponse): TopicSource {
  */
 export function getTopicLimitFromError(error: ApiError): number | undefined {
   if (error.code !== "TOPIC_LIMIT_REACHED") return undefined;
-  const detail = error.details[0] as unknown as { limit?: number } | undefined;
+  const detail = error.details[0] as { limit?: number } | undefined;
   return detail?.limit;
 }
 
-export async function apiListTopics(): Promise<Topic[]> {
-  const list = await request<TopicResponse[] | null | undefined>("/topics");
+export async function apiListTopics(opts: { includeRecent?: boolean } = {}): Promise<Topic[]> {
+  const list = await request<TopicResponse[] | null | undefined>("/topics", {
+    query: opts.includeRecent ? { include: "recent" } : undefined,
+  });
   if (!Array.isArray(list)) return [];
   return list.map(toTopic);
 }

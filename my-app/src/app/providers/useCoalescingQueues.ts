@@ -9,7 +9,8 @@ import { isDemoMode } from "@/app/config/demo";
 import {
   USE_API,
   apiUpdateProfile,
-  apiUpdateSettings,
+  apiPatchSettings,
+  apiGetSettings,
   apiUpdateSummaryContent,
   apiUpdateTemplate,
   apiUpdateTodo,
@@ -19,13 +20,17 @@ import { COALESCE_MS, createCoalescingQueue } from "@/shared/lib/coalesce";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 
 export type TodoQueuePatch = Partial<
-  Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate">
+  Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate" | "calendarId">
 > & { startTime?: string | null; endTime?: string | null; timezone?: string | null };
 export type EntryQueuePatch = Partial<
   Pick<JournalEntry, "title" | "content" | "retroType">
 >;
 /** AI 요약(isSummary) 편집 — PATCH /summaries/{id}. contentMarkdown 만 지원. */
 export type SummaryQueuePatch = { contentMarkdown?: string | null };
+/** 설정 실패 재동기화: 큐가 비기를 기다리는 간격·최대 횟수(약 10초). */
+const RESYNC_WAIT_MS = 300;
+const RESYNC_MAX_TRIES = 33;
+
 export type ProfileQueuePatch = Partial<Pick<User, "displayName" | "avatarUrl">>;
 export type TemplateQueuePatch = { name?: string | null; content?: string | null };
 
@@ -48,10 +53,13 @@ export interface CoalescingQueues {
  */
 export function useCoalescingQueues(
   state: AppState,
-  reportApiError: () => void,
+  reportApiError: (e?: unknown) => void,
   dispatch: Dispatch<AppAction>,
+  /** 설정 PATCH 가 서버에 반영된 뒤(성공) 보낸 patch 와 함께 불린다. */
+  onSettingsSaved?: (patch: Partial<AppSettings>) => void,
 ): CoalescingQueues {
   const reportApiErrorRef = useLatestRef(reportApiError);
+  const onSettingsSavedRef = useLatestRef(onSettingsSaved);
   const latestRef = useLatestRef({
     settings: state.settings,
     entries: state.entries,
@@ -61,7 +69,8 @@ export function useCoalescingQueues(
   // latest-ref 들은 비동기 send/onError 콜백에서만 읽지만, 린터가 초기화 클로저
   // 전체를 렌더 단계로 보아 오탐하므로 예외 처리한다.
   // eslint-disable-next-line react-hooks/refs
-  const [queues] = useState<CoalescingQueues>(() => ({
+  const [queues] = useState<CoalescingQueues>(() => {
+    const q: CoalescingQueues = {
     todoQueue: createCoalescingQueue<TodoQueuePatch>({
       delayMs: COALESCE_MS,
       // 반복 시리즈의 가상 인스턴스를 수정하면 서버가 예외 row 를 실체화해 새 id 를
@@ -95,17 +104,41 @@ export function useCoalescingQueues(
     }),
     settingsQueue: createCoalescingQueue<Partial<AppSettings>>({
       delayMs: COALESCE_MS,
-      // settings 는 전체 교체(PUT) — 누적 patch 를 send 시점의 최신 settings 에 합쳐 보낸다.
+      // settings 는 섹션별 PATCH — 누적된 필드만 해당 섹션에 보낸다(다른 섹션은 그대로).
+      // autoSummary 처럼 묶음 필드는 send 시점의 최신 값으로 채워 보낸다.
       send: (_key, merged) => {
         const cur = latestRef.current.settings;
-        const full: AppSettings = {
-          ...cur,
-          ...merged,
-          autoSummary: { ...cur.autoSummary, ...(merged.autoSummary ?? {}) },
-        };
-        return apiUpdateSettings(full);
+        const patch: Partial<AppSettings> = { ...merged };
+        if (merged.autoSummary)
+          patch.autoSummary = { ...cur.autoSummary, ...merged.autoSummary };
+        return apiPatchSettings(patch).then((res) => {
+          onSettingsSavedRef.current?.(patch);
+          return res;
+        });
       },
-      onError: () => reportApiErrorRef.current(),
+      // 실패하면 낙관적으로 바꾼 값을 서버 값으로 되맞춘다(검증 오류 등).
+      // 큐는 실패 직후 그사이 쌓인 변경을 곧바로 다시 보내므로, 대기·전송 중인 변경이 모두 끝난 뒤
+      // (isPending=false) 다시 읽어야 그 변경이 서버 값에 반영된 채로 맞춰진다.
+      onError: (_key, err) => {
+        reportApiErrorRef.current(err);
+        const resync = (tries: number) => {
+          if (q.settingsQueue.isPending("settings") && tries < RESYNC_MAX_TRIES) {
+            window.setTimeout(() => resync(tries + 1), RESYNC_WAIT_MS);
+            return;
+          }
+          apiGetSettings()
+            .then((settings) => {
+              dispatch({ type: "hydrate/settings", payload: { settings } });
+              // 조회하는 사이 새로 쌓인(아직 안 보낸) 변경은 서버 값 위에 다시 얹는다.
+              const pending = q.settingsQueue.peek("settings");
+              if (pending) dispatch({ type: "settings/patch", payload: { patch: pending } });
+            })
+            .catch(() => {
+              /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
+            });
+        };
+        resync(0);
+      },
     }),
     profileQueue: createCoalescingQueue<ProfileQueuePatch>({
       delayMs: COALESCE_MS,
@@ -117,7 +150,9 @@ export function useCoalescingQueues(
       send: (id, merged) => apiUpdateTemplate(id, merged),
       onError: () => reportApiErrorRef.current(),
     }),
-  }));
+    };
+    return q;
+  });
 
   // 페이지 이탈/탭 숨김 시 대기 중 변경을 즉시 전송해 유실 창을 최소화.
   // 데모는 서버 큐에 아무것도 쌓이지 않으므로 리스너를 걸지 않는다.

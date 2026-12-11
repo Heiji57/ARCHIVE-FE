@@ -223,21 +223,14 @@ export async function apiLogout(): Promise<void> {
 }
 
 export async function apiUpdateProfile(
-  patch: Partial<Pick<User, "displayName" | "avatarUrl" | "accountType">>,
+  patch: Partial<Pick<User, "displayName">>,
 ): Promise<void> {
-  const body: Record<string, unknown> = {};
-  if (patch.displayName !== undefined) body.display_name = patch.displayName;
-  if (patch.accountType !== undefined) body.accountType = patch.accountType;
+  const body: components["schemas"]["UpdateProfileRequest"] = {};
+  if (patch.displayName !== undefined) body.displayName = patch.displayName;
   if (Object.keys(body).length === 0) return;
-  // 에러는 호출 측(profileQueue.onError / setAccountType)에서 토스트로 표면화한다.
-  // 여기서 삼키면 DB 미반영을 진단할 수 없다.
-  const res = await request<UpdateProfileResponse>("/auth/me", {
-    method: "PATCH",
-    body,
-  });
-  // accountType 변경 시 서버가 새 access token 을 발급한다(JWT 의 accountType
-  // 클레임 갱신). non-null 이면 즉시 교체해야 이후 요청이 새 권한으로 인가된다.
-  if (res?.accessToken) setAccessToken(res.accessToken);
+  // 에러는 호출 측(profileQueue.onError)에서 토스트로 표면화한다.
+  // 응답은 { user } 만 — 예전처럼 accessToken 을 갈아끼우지 않는다.
+  await request<UpdateProfileResponse>("/auth/me", { method: "PATCH", body });
 }
 
 /** 앱 시작 시 refresh 쿠키로 세션 복원. 성공하면 User, 실패하면 null. */
@@ -430,4 +423,49 @@ export async function apiLinkOAuth(
       if (popup.closed) finish({ ok: false, error: "popup-closed" });
     }, 500);
   });
+}
+
+// ─── 프로필 사진 · 계정 삭제 ───────────────────────────────────────────────────
+
+/** 프로필 사진 허용 형식·크기 (api.yaml POST /auth/me/avatar). */
+export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * POST /auth/me/avatar — multipart 필드 이름 `file`.
+ * 413 은 인증 확인·봉투 응답보다 먼저(프록시 등에서) 나올 수 있어, 봉투 없는 413 도 AVATAR_TOO_LARGE 로 본다.
+ */
+export async function apiUploadAvatar(file: File): Promise<User> {
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await request<UserResponse>("/auth/me/avatar", { method: "POST", body: form });
+    return toUser(res);
+  } catch (e) {
+    if (e instanceof ApiError && e.httpStatus === 413 && e.code !== "AVATAR_TOO_LARGE") {
+      throw new ApiError("AVATAR_TOO_LARGE", 413);
+    }
+    throw e;
+  }
+}
+
+/** DELETE /auth/me/avatar — 사진 지우기. */
+export async function apiDeleteAvatar(): Promise<User> {
+  const res = await request<UserResponse>("/auth/me/avatar", { method: "DELETE" });
+  return toUser(res);
+}
+
+/**
+ * DELETE /auth/me `{ confirm }` — 표시 이름(그대로) 또는 이메일(대소문자 무시).
+ *  - 400 AUTH_DELETE_CONFIRM_MISMATCH / 403 AUTH_REAUTH_REQUIRED(최근 10분 안 실제 로그인 필요)
+ *  - 403 은 자동 refresh 대상이 아니다(client 는 401 AUTH_TOKEN_EXPIRED 만 refresh — 그건 그대로 탄다).
+ *  - 성공 204 + refresh 쿠키 삭제 → 호출측이 로그아웃 처리.
+ */
+export async function apiDeleteAccount(confirm: string): Promise<void> {
+  await request<null>("/auth/me", {
+    method: "DELETE",
+    body: { confirm },
+    // 만료 토큰(401 AUTH_TOKEN_EXPIRED)이면 refresh 후 재시도해야 403 AUTH_REAUTH_REQUIRED 판정으로 이어진다.
+  });
+  setAccessToken(null);
 }

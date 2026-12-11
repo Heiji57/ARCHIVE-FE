@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { AlignLeft, CalendarDays, Repeat, Tag } from "lucide-react";
 import type { TaskStatus, Todo } from "@/entities/todo/model/types";
 import { isRecurringTodo } from "@/entities/todo/lib/selectors";
-import { tagColor } from "@/entities/todo/lib/tagColor";
+import { useTagColor } from "@/entities/todo/lib/tagColor";
 import { StatusIcon } from "@/entities/todo/ui/StatusIcon";
 import { TagEditor } from "@/entities/todo/ui/TagEditor";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -22,6 +22,8 @@ export interface TodoListRowProps {
 }
 
 function TodoListRowImpl({ todo, isSelected, allTags, recentTags, onUpdate, onSelect }: TodoListRowProps) {
+  // 서버에 지정한 태그 색(설정 > 태그) 우선, 없으면 이름 해시 색.
+  const tagColor = useTagColor();
   const { t } = useTranslation();
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
   const isDone = todo.status === "done";

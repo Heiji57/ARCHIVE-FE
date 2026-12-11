@@ -11,14 +11,14 @@
 import type { SummaryKind } from "@/entities/summary/model/types";
 import {
   addDays,
-  endOfISOWeek,
   endOfMonth,
+  endOfWeekFor,
   endOfYear,
-  getISOWeek,
-  startOfISOWeek,
   startOfMonth,
+  startOfWeekFor,
   startOfYear,
   toDateKey,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 
 export interface PeriodOption {
@@ -46,13 +46,15 @@ const YEARLY_COUNT = 5;
 export function buildPeriodOptions(
   kind: SummaryKind,
   today: Date,
+  /** 사용자 주 시작 요일 — 서버 주간 요약 기간과 같은 기준. */
+  weekStart: WeekStartDay = "mon",
 ): PeriodOption[] {
   switch (kind) {
     case "weekly": {
-      const thisMonday = startOfISOWeek(today);
+      const thisWeekStart = startOfWeekFor(today, weekStart);
       return Array.from({ length: WEEKLY_COUNT }, (_, i) => {
-        const start = addDays(thisMonday, -7 * i);
-        const end = endOfISOWeek(start);
+        const start = addDays(thisWeekStart, -7 * i);
+        const end = endOfWeekFor(start, weekStart);
         return {
           periodStart: toDateKey(start),
           periodEnd: toDateKey(end),
@@ -95,7 +97,3 @@ export function buildPeriodOptions(
   }
 }
 
-/** weekly 옵션의 ISO 주차 (라벨 "n주차" 표기에 사용). */
-export function isoWeekOf(date: Date): number {
-  return getISOWeek(date);
-}

@@ -828,19 +828,7 @@ export const ru: Dict = {
   "integration.error.calendarResponseInvalid": "Не удалось обработать ответ Google Календаря. Попробуйте позже.",
   "auth.header.logout": "Выйти",
 
-  "onboarding.accountType.title": "Как вы будете использовать ARCHIVE?",
-  "onboarding.accountType.subtitle": "Мы настроим интерфейс под ваш стиль работы. Это можно изменить в любой момент в настройках.",
-  "onboarding.accountType.developer": "Разработчик",
-  "onboarding.accountType.developerDesc": "Включает историю коммитов GitHub, синхронизацию ретроспектив и функции для разработчиков.",
-  "onboarding.accountType.user": "Обычный пользователь",
-  "onboarding.accountType.userDesc": "Простой интерфейс вокруг календаря, задач и ретроспектив.",
-  "onboarding.accountType.continue": "Начать",
-  "onboarding.accountType.skip": "Пропустить (начать как обычный пользователь)",
 
-  "settings.accountType.title": "Тип аккаунта",
-  "settings.accountType.hint": "Аккаунты разработчиков включают интеграцию с GitHub и историю коммитов.",
-  "settings.accountType.developer": "Разработчик",
-  "settings.accountType.user": "Обычный пользователь",
 
   "landing.nav.login": "Войти",
   "landing.nav.start": "Начать",

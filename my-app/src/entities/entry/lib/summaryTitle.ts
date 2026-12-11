@@ -1,6 +1,6 @@
 import type { Locale } from "@/app/model/settings";
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
-import { fromDateKey, getISOWeek } from "@/shared/lib/date";
+import { fromDateKey, weekNumberFor, weekStartOfDate } from "@/shared/lib/date";
 import { translate } from "@/shared/lib/i18n";
 
 /**
@@ -20,10 +20,12 @@ export function formatSummaryTitle(
   const [y, m] = dateKey.split("-");
   switch (retroType) {
     case "weekly": {
-      const w = getISOWeek(fromDateKey(dateKey));
+      // 주 번호는 현재 설정이 아니라 요약 시작일(dateKey = period_start)의 요일에서 되읽은 주 시작 기준.
+      const start = fromDateKey(dateKey);
+      const { year, week } = weekNumberFor(start, weekStartOfDate(start));
       return translate(locale, "retro.summaryTitle.weekly", {
-        year: y,
-        week: String(w).padStart(2, "0"),
+        year: String(year),
+        week: String(week).padStart(2, "0"),
       });
     }
     case "monthly":

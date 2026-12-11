@@ -848,19 +848,7 @@ export const zh: Dict = {
 
   "auth.header.logout": "退出登录",
 
-  "onboarding.accountType.title": "您打算如何使用 ARCHIVE？",
-  "onboarding.accountType.subtitle": "我们将根据您的工作方式定制体验。您可以随时在设置中更改。",
-  "onboarding.accountType.developer": "开发者",
-  "onboarding.accountType.developerDesc": "包含 GitHub 提交记录、回顾同步等开发者专属功能。",
-  "onboarding.accountType.user": "普通用户",
-  "onboarding.accountType.userDesc": "以日历、待办事项和回顾为中心的基础体验。",
-  "onboarding.accountType.continue": "开始使用",
-  "onboarding.accountType.skip": "跳过（以普通用户身份开始）",
 
-  "settings.accountType.title": "账户类型",
-  "settings.accountType.hint": "开发者账户包含 GitHub 集成和提交记录功能。",
-  "settings.accountType.developer": "开发者",
-  "settings.accountType.user": "普通用户",
 
   "landing.nav.login": "登录",
   "landing.nav.start": "开始使用",

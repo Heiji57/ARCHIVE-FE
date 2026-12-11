@@ -2,13 +2,16 @@ import { useMemo, useState } from "react";
 import { getEntriesByRetroType } from "@/entities/entry/lib/selectors";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import {
-  dateOfISOWeek,
-  endOfISOWeek,
   endOfMonth,
+  endOfWeekFor,
   fromDateKey,
-  getISOWeek,
+  startOfWeekNumber,
   toDateKey,
+  weekNumberFor,
+  weekStartOfDate,
+  type WeekStartDay,
 } from "@/shared/lib/date";
+import { useWeekStart } from "@/shared/lib/weekStart";
 import { PAGE_SIZE, type RetroTab } from "./constants";
 
 /** GET /entries/paginated 의 from/to 로 그대로 보낼 수 있는 기간(YYYY-MM-DD, 양끝 포함). */
@@ -48,7 +51,17 @@ export interface UseRetroFilterResult {
  * Manages the retrospective sidebar's filter + pagination state.
  * Returns memoized derived lists (filteredEntries, pageEntries, years, weeks).
  */
+/**
+ * 회고의 주 번호. 요약은 만든 뒤 주 시작 설정이 바뀌어도 다시 계산되지 않으므로
+ * 요약 시작일(dateKey)의 요일에서 되읽은 주 시작을, 그 외는 현재 설정을 쓴다.
+ */
+function entryWeek(e: JournalEntry, weekStart: WeekStartDay): number {
+  const d = fromDateKey(e.dateKey);
+  return weekNumberFor(d, e.isSummary ? weekStartOfDate(d) : weekStart).week;
+}
+
 export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
+  const weekStart = useWeekStart();
   const [retroFilter, setRetroFilterRaw] = useState<RetroTab>("daily");
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilterRaw] = useState("all");
@@ -103,7 +116,7 @@ export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
     }
     if (weekFilter !== "all") {
       list = list.filter((e) => {
-        const w = getISOWeek(fromDateKey(e.dateKey));
+        const w = entryWeek(e, weekStart);
         return String(w) === weekFilter;
       });
     }
@@ -116,7 +129,7 @@ export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
       );
     }
     return [...list].sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-  }, [allOfType, search, yearFilter, monthFilter, weekFilter]);
+  }, [allOfType, search, yearFilter, monthFilter, weekFilter, weekStart]);
 
   const years = useMemo(() => {
     const s = new Set(allOfType.map((e) => e.dateKey.slice(0, 4)));
@@ -128,25 +141,25 @@ export function useRetroFilter(entries: JournalEntry[]): UseRetroFilterResult {
     if (yearFilter === "all") return [];
     const inYear = allOfType.filter((e) => e.dateKey.startsWith(`${yearFilter}-`));
     const s = new Set(
-      inYear.map((e) => String(getISOWeek(fromDateKey(e.dateKey)))),
+      inYear.map((e) => String(entryWeek(e, weekStart))),
     );
     return Array.from(s).sort((a, b) => Number(a) - Number(b));
-  }, [allOfType, yearFilter]);
+  }, [allOfType, yearFilter, weekStart]);
 
   // 서버 필터(from/to)용 단일 range — 주 > 월 > 연 우선순위로 가장 구체적인 선택을 range 화한다.
   const dateRange = useMemo<DateRange | null>(() => {
     if (yearFilter === "all") return null;
     const year = Number(yearFilter);
     if (weekFilter !== "all") {
-      const monday = dateOfISOWeek(year, Number(weekFilter));
-      return { from: toDateKey(monday), to: toDateKey(endOfISOWeek(monday)) };
+      const first = startOfWeekNumber(year, Number(weekFilter), weekStart);
+      return { from: toDateKey(first), to: toDateKey(endOfWeekFor(first, weekStart)) };
     }
     if (monthFilter !== "all") {
       const start = new Date(year, Number(monthFilter) - 1, 1, 12);
       return { from: toDateKey(start), to: toDateKey(endOfMonth(start)) };
     }
     return { from: `${yearFilter}-01-01`, to: `${yearFilter}-12-31` };
-  }, [yearFilter, monthFilter, weekFilter]);
+  }, [yearFilter, monthFilter, weekFilter, weekStart]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
   const pageStart = page * PAGE_SIZE;

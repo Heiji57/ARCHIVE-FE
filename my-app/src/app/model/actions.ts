@@ -14,7 +14,7 @@ import type {
 import type { RetroTemplate } from "@/entities/template";
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
 import type { User } from "@/entities/user/model/types";
-import type { AccountType, AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
+import type { AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
 
 export type AppAction =
   | {
@@ -71,6 +71,13 @@ export type AppAction =
   | { type: "entries/merge"; payload: { entries: JournalEntry[] } }
   | { type: "hydrate/notifications"; payload: { notifications: NotificationItem[] } }
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
+  | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
+  | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
+  /** 이 날짜들의 일간 회고를 서버 응답으로 맞춘다 — 응답에 없는 로컬 일간 회고는 지운다(휴지통으로 간 것). */
+  | { type: "entries/replaceDailyDates"; payload: { dateKeys: string[]; entries: JournalEntry[] } }
+  /** 태그 이름 변경(to) 또는 삭제(to=null)를 로컬 할 일 태그에도 반영. */
+  | { type: "todo/renameTag"; payload: { from: string; to: string | null } }
+  | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[]; keepIds?: string[] } }
   | { type: "hydrate/templates"; payload: { templates: RetroTemplate[]; activeTemplateIds: Record<string, string> } }
   | {
       type: "entry/update";
@@ -87,8 +94,9 @@ export type AppAction =
   | { type: "entry/upsert"; payload: { entry: JournalEntry } }
   // 폴더 캐시 upsert-many(id 기준) — GET /folders/contents 병합 + 데모/mock 저장소.
   | { type: "folder/merge"; payload: { folders: Folder[] } }
-  // 폴더 삭제 + cascade orphan(하위 폴더 parentFolderId, 안의 회고록 folderId → null).
-  | { type: "folder/remove"; payload: { id: string } }
+  // 폴더 삭제 + 하위 폴더 orphan. 안의 회고록은 entriesToTrash(기본 true, 서버 모드)면 목록에서 빼고
+  // (서버가 휴지통으로 보냄), false(mock·데모)면 folderId → null.
+  | { type: "folder/remove"; payload: { id: string; entriesToTrash?: boolean } }
   /** POST 응답 서버 ID 로 낙관적 로컬 ID 를 교체한다. */
   | { type: "entry/replaceId"; payload: { localId: string; serverEntry: JournalEntry } }
   /** POST 응답 서버 ID 로 낙관적 로컬 ID 를 교체한다. */
@@ -139,7 +147,6 @@ export type AppAction =
   | { type: "settings/calendarAutoPushTodo"; payload: { value: boolean } }
   | { type: "settings/calendarAutoDeleteTodo"; payload: { value: boolean } }
   | { type: "settings/scheduleCheck"; payload: { timestamp: string } }
-  | { type: "settings/accountType"; payload: { accountType: AccountType } }
   | {
       type: "summary/start";
       payload: { kind: SummaryKind; targetDateKey: string };
@@ -179,7 +186,7 @@ export type AppAction =
       type: "auth/updateUser";
       payload: {
         patch: Partial<
-          Pick<User, "country" | "region" | "timezone" | "accountType">
+          Pick<User, "country" | "region" | "timezone">
         >;
       };
     };

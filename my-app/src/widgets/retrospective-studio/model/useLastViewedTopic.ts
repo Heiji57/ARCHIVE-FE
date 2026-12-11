@@ -18,6 +18,11 @@ function read(): string | null {
   }
 }
 
+/** 훅 바깥(전역 검색·알림 링크로 주제 열기)에서 다음에 열 주제를 지정한다. */
+export function writeLastViewedTopic(id: string | null): void {
+  write(id);
+}
+
 function write(id: string | null): void {
   try {
     if (id === null) localStorage.removeItem(KEY);

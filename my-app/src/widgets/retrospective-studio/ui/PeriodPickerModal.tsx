@@ -1,9 +1,11 @@
+import { weekNumberFor } from "@/shared/lib/date";
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SummaryKind } from "@/entities/summary/model/types";
 import { formatMonthLabel } from "@/shared/lib/date";
 import { useTranslation } from "@/shared/lib/i18n";
-import { buildPeriodOptions, isoWeekOf, type PeriodOption } from "../model/periods";
+import { buildPeriodOptions, type PeriodOption } from "../model/periods";
 
 export interface PeriodPickerModalProps {
   /** 열린 요약 종류. (부모가 key 로 조건부 마운트하므로 항상 non-null) */
@@ -32,11 +34,13 @@ export function PeriodPickerModal({
   onCancel,
 }: PeriodPickerModalProps) {
   const { t, locale } = useTranslation();
+  const { state } = useArchiveApp();
+  const weekStart = state.settings.weekStart;
   const [selected, setSelected] = useState(0);
 
   const options = useMemo<PeriodOption[]>(
-    () => buildPeriodOptions(kind, today),
-    [kind, today],
+    () => buildPeriodOptions(kind, today, weekStart),
+    [kind, today, weekStart],
   );
 
   useEffect(() => {
@@ -54,11 +58,10 @@ export function PeriodPickerModal({
 
   const labelFor = (opt: PeriodOption): string => {
     switch (kind) {
-      case "weekly":
-        return t("retro.period.weekLabel", {
-          year: opt.startDate.getFullYear(),
-          week: isoWeekOf(opt.startDate),
-        });
+      case "weekly": {
+        const { year, week } = weekNumberFor(opt.startDate, weekStart);
+        return t("retro.period.weekLabel", { year, week });
+      }
       case "monthly":
         return formatMonthLabel(opt.startDate, locale);
       case "yearly":

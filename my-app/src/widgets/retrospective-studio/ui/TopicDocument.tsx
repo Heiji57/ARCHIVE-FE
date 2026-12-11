@@ -6,7 +6,9 @@ import { EmptyState } from "@/shared/ui/empty-state/EmptyState";
 import { EditorErrorBoundary } from "@/shared/ui/rich-editor";
 import { ConfirmModal } from "@/shared/ui/confirm-modal/ConfirmModal";
 import { formatMonthDayFromDateKey } from "@/shared/lib/date";
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTopicDigest } from "../model/useTopicDigest";
+import { StructuredDigestView } from "./StructuredDigestView";
 import { useTopicStats } from "../model/useTopicStats";
 import { TopicSourceListModal } from "./TopicSourceListModal";
 import type { Topic } from "@/entities/topic/model/types";
@@ -33,6 +35,7 @@ export function TopicDocument({
   onDeleted,
   requireLoginInDemo,
 }: TopicDocumentProps) {
+  const { requestFocus } = useArchiveApp();
   const { t } = useTranslation();
   const { digest, loading, loadError, generating, progress, generateError, generate, refetch } =
     useTopicDigest(topic.id);
@@ -324,13 +327,22 @@ export function TopicDocument({
             <span className="topic-doc-hint">{t("topic.doc.emptyHint")}</span>
           </div>
         ) : (
-          <EditorErrorBoundary
-            fallback={(error) => <div className="topic-doc-error">{error.message}</div>}
-          >
-            <Suspense fallback={<EmptyState message={t("topic.source.loading")} minHeight={220} />}>
-              <RichEditor value={digest?.content ?? ""} editable={false} />
-            </Suspense>
-          </EditorErrorBoundary>
+          digest?.structured ? (
+            <StructuredDigestView
+              structured={digest.structured}
+              sources={digest.sources}
+              onOpenEntry={(id) => requestFocus({ kind: "entry", entryId: id })}
+            />
+          ) : (
+            // 구조화 도입 전 정리(content 만 있음) — 기존처럼 읽기 전용 에디터로 보여 준다.
+            <EditorErrorBoundary
+              fallback={(error) => <div className="topic-doc-error">{error.message}</div>}
+            >
+              <Suspense fallback={<EmptyState message={t("topic.source.loading")} minHeight={220} />}>
+                <RichEditor value={digest?.content ?? ""} editable={false} />
+              </Suspense>
+            </EditorErrorBoundary>
+          )
         )}
       </div>
 

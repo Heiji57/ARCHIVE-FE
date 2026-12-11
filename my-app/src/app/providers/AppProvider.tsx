@@ -17,6 +17,8 @@ import {
   mockRequestPasswordReset,
   mockVerifyEmailCode,
 } from "@/app/lib/mockAuth";
+import { deleteUser as deleteMockUser } from "@/app/lib/authStorage";
+import { TODO_DELETED_EVENT } from "@/shared/lib/appEvents";
 import { detectOverdueSchedules } from "@/app/lib/scheduleSummary";
 import {
   buildSummaryEntry,
@@ -60,12 +62,12 @@ import {
   addDays,
   computeAutoTodoTime,
   endOfMonth,
-  endOfWeek,
+  endOfWeekFor,
   endOfYear,
   fromDateKey,
   localTimeToUtcISO,
   startOfMonth,
-  startOfWeek,
+  startOfWeekFor,
   startOfYear,
   todayKey,
   todayKeyInTz,
@@ -80,6 +82,8 @@ import {
   USE_API,
   ApiError,
   integrationErrorMessageKey,
+  apiErrorMessageKey,
+  apiErrorMessageVars,
   apiClearNotifications,
   apiCompleteOnboarding,
   apiCompleteSignup,
@@ -132,7 +136,6 @@ import {
   apiSyncAllRepos,
   apiUnlinkAllRepos,
   apiUnlinkRepo,
-  apiUpdateProfile,
   apiUpdateRepo,
   apiVerifyEmailCode,
   apiListTemplates,
@@ -155,6 +158,11 @@ import {
   apiGetDigest,
   apiGetTopicStats,
   apiGetTopicSources,
+  apiUploadAvatar,
+  apiDeleteAvatar,
+  apiDeleteAccount,
+  AVATAR_TYPES,
+  AVATAR_MAX_BYTES,
 } from "@/shared/api";
 import {
   MOCK_AVAILABLE_REPOS,
@@ -284,6 +292,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const events = detectOverdueSchedules(
       state.settings.lastScheduleCheckAt,
       state.settings.autoSummary,
+      new Date(),
+      state.settings.weekStart,
     );
     const now = new Date().toISOString();
     dispatch({ type: "settings/scheduleCheck", payload: { timestamp: now } });
@@ -310,8 +320,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let rangeEnd: Date;
       switch (kind) {
         case "weekly":
-          rangeStart = startOfWeek(target);
-          rangeEnd = endOfWeek(target);
+          // mock 주간 요약도 사용자 weekStart 기준 주.
+          rangeStart = startOfWeekFor(target, state.settings.weekStart);
+          rangeEnd = endOfWeekFor(target, state.settings.weekStart);
           break;
         case "monthly":
           rangeStart = startOfMonth(target);
@@ -351,7 +362,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         { category: "summary" },
       );
     },
-    [state.todos, state.entries, state.settings.locale, pushNotification],
+    [state.todos, state.entries, state.settings.locale, state.settings.weekStart, pushNotification],
   );
 
   const startSummaryInternal = useCallback(
@@ -510,8 +521,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void apiRestoreSession().then((user) => {
       if (user) {
         dispatch({ type: "auth/login", payload: { user, rememberMe: true } });
-        // API 모드: 서버에 저장된 accountType을 settings에 반영하고 온보딩 화면을 건너뜀.
-        dispatch({ type: "settings/accountType", payload: { accountType: user.accountType } });
       } else {
         dispatch({ type: "auth/logout" });
       }
@@ -551,9 +560,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
        
       .catch((e) => console.error("[hydrate/entries] 로드 실패:", e));
     void apiGetSettings()
-      .then((settings) =>
-        dispatch({ type: "hydrate/settings", payload: { settings } }),
-      )
+      .then((settings) => {
+        dispatch({ type: "hydrate/settings", payload: { settings } });
+        setServerWeekStart(settings.weekStart);
+      })
       .catch(() => {});
     void apiListNotifications()
       .then((notifications) =>
@@ -601,9 +611,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 실패 시 일시적 토스트로 알린다 (네트워크 오류 메시지 재사용).
   // GitHub/Calendar v2 의 세분화 코드(권한 부족·rate limit·응답 이상)는 전용 문구로 안내하고,
   // 권한 부족은 설정(GitHub 재연결)으로 가는 액션을 붙인다. 그 외 코드는 기존 generic 문구.
+  const [serverWeekStart, setServerWeekStart] = useState(state.settings.weekStart);
   const reportApiError = (e?: unknown) => {
     const locale = state.settings.locale;
     const key = e instanceof ApiError ? integrationErrorMessageKey(e.code) : null;
+    const codeKey = e instanceof ApiError ? apiErrorMessageKey(e.code) : null;
+    if (!key && codeKey && e instanceof ApiError) {
+      pushNotification("warning", translate(locale, codeKey, apiErrorMessageVars(e)), "", {
+        transient: true,
+      });
+      return;
+    }
     if (key) {
       pushNotification("warning", translate(locale, key), "", {
         transient: true,
@@ -630,9 +648,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     settingsQueue,
     profileQueue,
     templateQueue,
-  } = useCoalescingQueues(state, reportApiError, dispatch);
+  } = useCoalescingQueues(state, reportApiError, dispatch, (saved) => {
+    if (saved.weekStart) setServerWeekStart(saved.weekStart);
+  });
 
-  // 설정은 전체 교체(PUT)이므로 현재 settings 에 patch 를 합쳐 전송.
+  // 설정은 섹션별 PATCH — 큐가 바뀐 필드만 모아 해당 섹션에만 보낸다.
   const syncSettings = (patch: Partial<AppSettings>) => {
     settingsQueue.enqueue("settings", patch);
   };
@@ -1066,7 +1086,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // 대기 중 수정 큐를 취소하고 삭제 요청.
         // 연동된 Google Calendar 이벤트는 백엔드가 비동기(best-effort)로 자동 삭제한다.
         todoQueue.cancel(id);
-        void apiDeleteTodo(id, scope).catch(() => reportApiError());
+        // 휴지통으로 가는 건 일반 할 일과 반복 시리즈 "전체" 삭제뿐이다.
+        // 반복의 "이번 회차만/이후" 삭제는 휴지통을 거치지 않는다(되살릴 수 없음).
+        const standalone = !!todo && !todo.seriesId && !todo.isVirtual && !todo.recurrenceRule;
+        const toTrash = scope === "all" || (standalone && (!scope || scope === "this"));
+        void apiDeleteTodo(id, scope)
+          .then(() => {
+            window.dispatchEvent(new CustomEvent(TODO_DELETED_EVENT, { detail: id }));
+            if (toTrash)
+              pushNotification("info", translate(state.settings.locale, "todo.movedToTrash"), "", {
+                transient: true,
+              });
+          })
+          .catch(() => reportApiError());
       }
     },
     updateTodoRecurrence: async (id, rule) => {
@@ -1396,7 +1428,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (requireLoginInDemo()) return;
       dispatch({ type: "github/setPushTarget", payload: { repositoryId } });
       if (USE_API) {
-        void apiSetPushTarget(state.settings, repositoryId).catch(() => {
+        void apiSetPushTarget(repositoryId).catch(() => {
           // 롤백
           dispatch({
             type: "github/setPushTarget",
@@ -1591,7 +1623,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     deleteFolder: async (folderId) => {
-      dispatch({ type: "folder/remove", payload: { id: folderId } });
+      dispatch({ type: "folder/remove", payload: { id: folderId, entriesToTrash: apiActive } });
       if (!apiActive) return true;
       try {
         await apiDeleteFolder(folderId);
@@ -1673,25 +1705,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "settings/spellCheck", payload: { value } });
       writeSpellCheckPref(value);
     },
-    setAccountType: (accountType) => {
-      dispatch({ type: "settings/accountType", payload: { accountType } });
-      // accountType 은 서버 User 속성 → currentUser 도 낙관적으로 동기화해
-      // 다음 하이드레이션/복원 전까지 로컬 일관성을 유지한다.
-      dispatch({ type: "auth/updateUser", payload: { patch: { accountType } } });
-      // 서버 영속화. 실패 시 조용히 넘기지 않고 토스트로 알린다 (DB 미반영 진단).
+    patchSettings: (patch) => {
+      dispatch({ type: "settings/patch", payload: { patch } });
       if (apiActive) {
-        void apiUpdateProfile({ accountType })
-          .then(() => {
-            // 프로필 PATCH 가 새 access token(developer 클레임)을 교체한 뒤에야
-            // GitHub 연결을 재프로브한다. GET /github/connection 은 developer 토큰이
-            // 아니면 403 → 모드 전환 직후엔 연결이 not-connected 로 고정되어 회고
-            // 커밋 섹션이 안 뜨므로, 변경 완료 시점에 한 번 다시 조회한다.
-            githubProbedRef.current = null;
-            runGitHubRefresh();
-          })
-          .catch(() => reportApiError());
+        void syncSettings(patch);
+        // 주 시작은 서버 통계(/todos/stats)의 '이번 주' 기준 — 기다리지 않고 바로 보낸다.
+        if (patch.weekStart !== undefined) settingsQueue.flush("settings");
       }
     },
+    serverWeekStart,
     checkSummaryReadiness: async (kind, periodStart) => {
       // weekly 는 readiness 미지원 → null (바로 생성)
       if (kind === "weekly") return null;
@@ -1838,9 +1860,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockLogin(email, password);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },
@@ -1869,9 +1888,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockCompleteSignup(input);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: input.rememberMe } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },
@@ -1881,9 +1897,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockOAuthLogin(provider);
       if (result.kind === "success") {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: true } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       // onboarding-required / error 는 호출 측(OAuthButtons)이 라우팅 처리
       return result;
@@ -1894,9 +1907,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : await mockCompleteOnboarding(input);
       if (result.ok) {
         dispatch({ type: "auth/login", payload: { user: result.user, rememberMe: true } });
-        if (USE_API) {
-          dispatch({ type: "settings/accountType", payload: { accountType: result.user.accountType } });
-        }
       }
       return result;
     },
@@ -1911,6 +1921,117 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "auth/updateProfile", payload: { patch } }); // 낙관적
       // 디바운스 코얼레싱 — displayName 타이핑을 idle 후 1회 PATCH 로 합침.
       if (apiActive) profileQueue.enqueue("profile", patch);
+    },
+    refreshTodos: async ({ dateKeys = [], todoIds = [] }) => {
+      if (!apiActive) return;
+      const keys = new Set(dateKeys.filter(Boolean));
+      for (const id of todoIds) {
+        const local = state.todos.find((x) => x.id === id);
+        if (local) keys.add(local.dateKey);
+      }
+      if (keys.size === 0) return;
+      const results = await Promise.all(
+        [...keys].map((k) =>
+          apiListTodos({ dateKey: k })
+            .then((todos) => ({ k, todos }))
+            .catch(() => null),
+        ),
+      );
+      const ok = results.filter((r): r is { k: string; todos: Todo[] } => r !== null);
+      if (ok.length === 0) return;
+      const todos = ok.flatMap((r) => r.todos);
+      dispatch({
+        type: "todo/replaceDates",
+        payload: {
+          dateKeys: ok.map((r) => r.k),
+          todos,
+          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.isPending(id)),
+        },
+      });
+    },
+    refreshDailyEntries: async (dateKeys) => {
+      if (!apiActive) return;
+      const keys = [...new Set(dateKeys.filter(Boolean))];
+      const results = await Promise.all(
+        keys.map((k) =>
+          apiListEntries({ retroType: "daily", from: k, to: k })
+            .then((entries) => ({ k, entries }))
+            .catch(() => null),
+        ),
+      );
+      // 읽기에 성공한 날짜만 맞춘다 — 응답에 없는 로컬 일간 회고(초안 되돌리기로 휴지통에 간 것)는 지운다.
+      const ok = results.filter((r): r is { k: string; entries: JournalEntry[] } => r !== null);
+      if (ok.length === 0) return;
+      dispatch({
+        type: "entries/replaceDailyDates",
+        payload: { dateKeys: ok.map((r) => r.k), entries: ok.flatMap((r) => r.entries) },
+      });
+    },
+    applyTagChange: (from, to) => {
+      dispatch({ type: "todo/renameTag", payload: { from, to } });
+    },
+    applyServerTodos: (todos) => {
+      if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });
+    },
+    uploadAvatar: async (file) => {
+      if (!(AVATAR_TYPES as readonly string[]).includes(file.type))
+        return { ok: false, code: "AVATAR_UNSUPPORTED_TYPE" };
+      if (file.size > AVATAR_MAX_BYTES) return { ok: false, code: "AVATAR_TOO_LARGE" };
+      if (!apiActive) {
+        // mock/데모: 서버가 없으므로 data URL 로 로컬에만 반영한다.
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        }).catch(() => null);
+        if (!dataUrl) return { ok: false, code: "INTERNAL_ERROR" };
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: dataUrl } } });
+        return { ok: true };
+      }
+      try {
+        const user = await apiUploadAvatar(file);
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: user.avatarUrl } } });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
+    },
+    removeAvatar: async () => {
+      if (!apiActive) {
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: null } } });
+        return { ok: true };
+      }
+      try {
+        const user = await apiDeleteAvatar();
+        dispatch({ type: "auth/updateProfile", payload: { patch: { avatarUrl: user.avatarUrl } } });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
+    },
+    deleteAccount: async (confirm) => {
+      const me = state.currentUser;
+      if (!me) return { ok: false, code: "USER_NOT_FOUND" };
+      if (!apiActive) {
+        // mock: 서버 규칙(표시 이름 그대로 또는 이메일 대소문자 무시)만 흉내 내고 로그아웃한다.
+        const okConfirm =
+          confirm === me.displayName ||
+          confirm.trim().toLowerCase() === me.email.toLowerCase();
+        if (!okConfirm) return { ok: false, code: "AUTH_DELETE_CONFIRM_MISMATCH" };
+        // mock 유저 DB 에서도 지워 같은 계정으로 다시 로그인되지 않게 한다(데모는 저장소를 건드리지 않음).
+        if (!isDemo) deleteMockUser(me.email);
+        dispatch({ type: "auth/logout" });
+        return { ok: true };
+      }
+      try {
+        // 대기 중 변경은 지워질 계정에 보낼 필요가 없다 — 큐를 비우지 않고 바로 삭제.
+        await apiDeleteAccount(confirm);
+        dispatch({ type: "auth/logout" });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };
+      }
     },
     // ─── 지역/시간대 ────────────────────────────────────────────────────────
     /**

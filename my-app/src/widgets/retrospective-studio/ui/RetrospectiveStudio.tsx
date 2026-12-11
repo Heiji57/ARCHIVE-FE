@@ -1,3 +1,4 @@
+import { USE_API } from "@/shared/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { RetroRouteParams } from "@/app/router/navigation";
@@ -10,7 +11,6 @@ import type {
   SummaryReadiness,
 } from "@/entities/summary/model/types";
 import { fromDateKey } from "@/shared/lib/date";
-import { can } from "@/shared/lib/permissions";
 import { ConfirmModal } from "@/shared/ui/confirm-modal/ConfirmModal";
 import { TextField } from "@/shared/ui/text-field/TextField";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -26,6 +26,7 @@ import { PeriodPickerModal } from "./PeriodPickerModal";
 import { RetroEditor } from "./RetroEditor";
 import { RetroGallery } from "./RetroGallery";
 import { TopicsPane } from "./TopicsPane";
+import { writeLastViewedTopic } from "../model/useLastViewedTopic";
 
 export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroParams?: RetroRouteParams; onRetroNavigate?: (params: RetroRouteParams) => void }) {
   const {
@@ -277,7 +278,18 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
 
   // 전역 검색에서 특정 회고로 이동 요청 → 해당 회고 종류로 필터를 맞추고 선택.
   const { setRetroFilter } = filterState;
+  const [topicFocusNonce, setTopicFocusNonce] = useState(0);
   useEffect(() => {
+    if (focusTarget?.kind === "topic") {
+      // TopicsPane 은 마운트 시 마지막으로 본 주제를 연다 — 그 값을 바꿔 두고 주제 보기로 전환.
+      writeLastViewedTopic(focusTarget.topicId);
+      // 이미 주제 보기가 열려 있어도 새 주제가 열리도록 TopicsPane 을 다시 마운트한다.
+      setTopicFocusNonce((n) => n + 1);
+      setView("gallery");
+      setRetroFilter("topics");
+      clearFocus();
+      return;
+    }
     if (focusTarget?.kind !== "entry") return;
     const target = state.entries.find((e) => e.id === focusTarget.entryId);
     if (target) {
@@ -460,6 +472,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
         />
       ) : filterState.retroFilter === "topics" ? (
         <TopicsPane
+          key={topicFocusNonce}
           retroFilter={filterState.retroFilter}
           setRetroFilter={filterState.setRetroFilter}
           requireLoginInDemo={requireLoginInDemo}
@@ -471,7 +484,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           onSelect={openEntry}
           onSummarize={handleSummarize}
           onNewDaily={handleNewDaily}
-          showSyncBadge={can(state.settings.accountType, "github")}
+          showSyncBadge={state.github.status === "connected"}
           listEntries={listEntries}
           currentPage={currentPage}
           totalPages={totalPages}
@@ -596,7 +609,8 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           title={t("folder.deleteTitle")}
           message={
             <span style={{ whiteSpace: "pre-line" }}>
-              {t("folder.deleteMessage")}
+              {/* mock·데모에는 휴지통이 없다 — 예전 문구(최상위로 이동) */}
+              {t(USE_API && !isDemo ? "folder.deleteMessageTrash" : "folder.deleteMessage")}
             </span>
           }
           confirmLabel={t("common.delete")}

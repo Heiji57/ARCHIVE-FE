@@ -5,10 +5,12 @@
  */
 import type { SummaryKind } from "@/entities/summary/model/types";
 import {
+  addDays,
   endOfMonth,
-  endOfWeek,
   endOfYear,
+  startOfWeekFor,
   toDateKey,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 
 export interface ScheduleEvent {
@@ -22,6 +24,8 @@ export function detectOverdueSchedules(
   lastCheckIso: string | null,
   enabled: { weekly: boolean; monthly: boolean; yearly: boolean },
   now = new Date(),
+  /** 사용자 주 시작 요일(mock 주간 요약 경계). */
+  weekStart: WeekStartDay = "mon",
 ): ScheduleEvent[] {
   const events: ScheduleEvent[] = [];
   const last = lastCheckIso ? new Date(lastCheckIso) : null;
@@ -33,28 +37,24 @@ export function detectOverdueSchedules(
     return boundary.getTime() > last.getTime();
   };
 
-  // Weekly: end of last completed week (Sunday end -> Monday boundary at 00:00)
+  // Weekly: 이번 주 첫날 00:00 = 지난주(사용자 weekStart 기준)가 끝난 경계.
+  // (예전 구현은 다가오는 주말을 경계로 잡아 항상 "미래"라 발화하지 않았고, 일요일 시작으로 고정돼 있었다.)
   if (enabled.weekly) {
-    // Use the most recent Sunday <= now
-    const ref = new Date(now);
-    const sun = endOfWeek(ref); // Saturday actually — we want Sunday
-    // endOfWeek returns Saturday (since startOfWeek treats Sunday as first day).
-    // We want the Sunday at 23:59 boundary.
-    const sunday = new Date(
-      sun.getFullYear(),
-      sun.getMonth(),
-      sun.getDate() + 1,
+    const thisWeekStart = startOfWeekFor(now, weekStart);
+    const boundary = new Date(
+      thisWeekStart.getFullYear(),
+      thisWeekStart.getMonth(),
+      thisWeekStart.getDate(),
       0,
       0,
       0,
     );
-    if (crossed(sunday)) {
+    if (crossed(boundary)) {
       events.push({
         kind: "weekly",
-        targetDateKey: toDateKey(
-          new Date(sunday.getTime() - 24 * 60 * 60 * 1000),
-        ),
-        boundaryAt: sunday.toISOString(),
+        // 지난주 마지막 날 — completeSummaryFor 가 이 날짜가 속한 주(weekStart 기준)를 요약한다.
+        targetDateKey: toDateKey(addDays(thisWeekStart, -1)),
+        boundaryAt: boundary.toISOString(),
       });
     }
   }

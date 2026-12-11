@@ -828,19 +828,7 @@ export const pt: Dict = {
   "integration.error.calendarResponseInvalid": "Não foi possível processar a resposta do Google Agenda. Tente mais tarde.",
   "auth.header.logout": "Sair",
 
-  "onboarding.accountType.title": "Como você vai usar o ARCHIVE?",
-  "onboarding.accountType.subtitle": "Vamos adaptar a experiência ao seu jeito de trabalhar. Você pode mudar isso a qualquer momento nas Configurações.",
-  "onboarding.accountType.developer": "Desenvolvedor",
-  "onboarding.accountType.developerDesc": "Inclui histórico de commits do GitHub, sincronização de retrospectivas e recursos para desenvolvedores.",
-  "onboarding.accountType.user": "Usuário comum",
-  "onboarding.accountType.userDesc": "Uma experiência focada em calendário, tarefas e retrospectivas.",
-  "onboarding.accountType.continue": "Começar",
-  "onboarding.accountType.skip": "Pular (começar como usuário comum)",
 
-  "settings.accountType.title": "Tipo de conta",
-  "settings.accountType.hint": "Contas de desenvolvedor incluem integração com o GitHub e histórico de commits.",
-  "settings.accountType.developer": "Desenvolvedor",
-  "settings.accountType.user": "Usuário comum",
 
   "landing.nav.login": "Entrar",
   "landing.nav.start": "Começar",

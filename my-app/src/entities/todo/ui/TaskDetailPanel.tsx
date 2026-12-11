@@ -23,8 +23,15 @@ import { RecurrenceScopeDialog } from "./RecurrenceScopeDialog";
 import { TagEditor } from "./TagEditor";
 
 export type TodoPatch = Partial<
-  Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate">
+  Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate" | "calendarId">
 >;
+
+/** 캘린더 선택 칸에 보여 줄 사용자 캘린더(GET /calendars). */
+export interface CalendarOption {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
 
 function sameTags(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((tag, i) => tag === b[i]);
@@ -76,6 +83,8 @@ export interface TaskDetailPanelProps {
   onToggleCalendarLink?: () => void;
   /** needsReauth=true 이면 토글을 비활성화하고 재연결 안내를 보인다. */
   calendarNeedsReauth?: boolean;
+  /** 사용자 캘린더 목록. 비어 있으면 캘린더 선택 칸을 숨긴다(mock/데모). */
+  calendars?: CalendarOption[];
 }
 
 type DetailTab = "content" | "schedule";
@@ -112,6 +121,7 @@ export function TaskDetailPanel({
   onConvertToRecurring,
   onToggleCalendarLink,
   calendarNeedsReauth = false,
+  calendars = [],
 }: TaskDetailPanelProps) {
   const [tab, setTab] = useState<DetailTab>("content");
   const [statusOpen, setStatusOpen] = useState(false);
@@ -276,8 +286,8 @@ export function TaskDetailPanel({
             <button
               type="button"
               className="btn-icon detail-delete-btn"
-              aria-label={t("calendar.taskDetail.delete")}
-              title={t("calendar.taskDetail.delete")}
+              aria-label={t("todo.moveToTrash")}
+              title={t("todo.moveToTrash")}
               onClick={requestDelete}
             >
               <Trash2 size={16} />
@@ -705,6 +715,30 @@ export function TaskDetailPanel({
               </p>
             </div>
 
+            {/* 사용자 캘린더(calendar_id) — null = 기본 캘린더 */}
+            {calendars.length > 0 && (
+              <div>
+                <p className="t-eyebrow" style={eyebrowStyle}>
+                  {t("calendars.field")}
+                </p>
+                <select
+                  className="archive-input"
+                  aria-label={t("calendars.field")}
+                  value={todo.calendarId ?? calendars.find((c) => c.isDefault)?.id ?? ""}
+                  onChange={(e) => {
+                    const picked = calendars.find((c) => c.id === e.target.value);
+                    onUpdate({ calendarId: !picked || picked.isDefault ? null : picked.id });
+                  }}
+                >
+                  {calendars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.isDefault ? t("calendars.defaultName") : c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Google Calendar 연동 섹션 — "일정" 탭으로 이동 */}
             {onToggleCalendarLink !== undefined && (
               <div>
@@ -773,6 +807,7 @@ export function TaskDetailPanel({
       <RecurrenceScopeDialog
         open={deleteScopeOpen}
         title={t("todo.recurrence.deleteTitle")}
+        message={t("todo.recurrence.deleteTrashNote")}
         scopes={["this", "following", "all"]}
         onChoose={(scope) => {
           setDeleteScopeOpen(false);

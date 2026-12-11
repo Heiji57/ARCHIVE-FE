@@ -22,7 +22,13 @@ import type { RecurrenceRule, RecurrenceScope, TaskStatus, Todo } from "@/entiti
 import type { OAuthProvider, User } from "@/entities/user/model/types";
 import type { AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
 
-export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "settings";
+export type AppRoute =
+  | "dashboard"
+  | "calendar"
+  | "todos"
+  | "retrospectives"
+  | "ai"
+  | "settings";
 
 /**
  * 전역 검색 등에서 특정 대상으로 "이동 + 포커스"를 요청하는 일회성 인텐트.
@@ -32,7 +38,9 @@ export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "
  */
 export type AppFocusTarget =
   | { kind: "todo"; todoId: string; dateKey: string }
-  | { kind: "entry"; entryId: string };
+  | { kind: "entry"; entryId: string }
+  /** 주제 보기로 이동해 그 주제를 연다(검색 결과·알림 링크). */
+  | { kind: "topic"; topicId: string };
 
 export interface PersistedAppState {
   todos: Todo[];
@@ -79,6 +87,8 @@ export interface ArchiveAppContextValue {
   state: AppState;
   /** 게스트 데모 모드 여부 (?demo=true). 데모에서는 할 일 외 변경이 차단된다. */
   isDemo: boolean;
+  /** 서버에 저장된 것이 확인된 주 시작 요일(설정 조회·PATCH 성공 뒤 갱신). 서버 통계 재조회 기준. */
+  serverWeekStart: import("@/app/model/settings").WeekStart;
   /**
    * 전역 검색 등에서 요청한 이동/포커스 인텐트 (없으면 null).
    * 소비 측 위젯(CalendarDashboard/RetrospectiveStudio)이 마운트 후 처리하고
@@ -112,7 +122,9 @@ export interface ArchiveAppContextValue {
   toggleTodoCalendarLink: (id: string) => void;
   updateTodo: (
     id: string,
-    patch: Partial<Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate">>,
+    patch: Partial<
+      Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate" | "calendarId">
+    >,
   ) => void;
   moveTodo: (id: string, dateKey: string) => void;
   /**
@@ -375,7 +387,8 @@ export interface ArchiveAppContextValue {
   setTodoBoardRange: (range: TodoBoardRange) => void;
   /** 리치 에디터 맞춤법 검사 표시 여부. FE 전용 — localStorage 에만 저장. */
   setSpellCheck: (value: boolean) => void;
-  setAccountType: (accountType: import("@/app/model/settings").AccountType) => void;
+  /** 서버 설정 필드 일부를 바꾼다 — 바뀐 필드가 속한 섹션만 PATCH 된다(다른 섹션은 그대로). */
+  patchSettings: (patch: Partial<AppSettings>) => void;
   /**
    * monthly/annual 요약 생성 전 데이터 밀도 점검.
    * - weekly·mock·오류 시 null (다이얼로그 없이 바로 생성하면 됨).
@@ -479,6 +492,26 @@ export interface ArchiveAppContextValue {
   updateProfile: (
     patch: Partial<Pick<User, "displayName" | "avatarUrl">>,
   ) => void;
+  /**
+   * AI 제안·추천 적용/되돌리기처럼 서버가 할 일을 바꾼 뒤, 관련 날짜(와 그 할 일들이 지금 있는 날짜)를
+   * GET /todos?dateKey= 로 다시 읽어 로컬 state 를 맞춘다. mock/데모에서는 아무것도 하지 않는다.
+   */
+  refreshTodos: (target: { dateKeys?: string[]; todoIds?: string[] }) => Promise<void>;
+  /** AI 회고 초안 적용 뒤처럼 서버가 회고를 바꾼 날짜의 일간 회고를 다시 읽어 합친다. mock/데모는 무시. */
+  refreshDailyEntries: (dateKeys: string[]) => Promise<void>;
+  /** 설정에서 태그 이름을 바꾸거나(to) 지운(null) 뒤 로컬 할 일 태그에 반영. 서버 호출 없음. */
+  applyTagChange: (from: string, to: string | null) => void;
+  /** 서버가 돌려준 할 일(묶음 수정·되돌리기 결과)을 로컬 state 에 반영한다. 서버 호출 없음. */
+  applyServerTodos: (todos: Todo[]) => void;
+  /** 프로필 사진 올리기 (png/jpeg/webp, 2MB 이하). 실패 시 에러 code. */
+  uploadAvatar: (file: File) => Promise<AccountActionResult>;
+  /** 프로필 사진 지우기. */
+  removeAvatar: () => Promise<AccountActionResult>;
+  /**
+   * 계정 삭제. confirm = 표시 이름(그대로) 또는 이메일.
+   * 성공하면 로그아웃된다. AUTH_REAUTH_REQUIRED 면 다시 로그인한 뒤 재시도해야 한다.
+   */
+  deleteAccount: (confirm: string) => Promise<AccountActionResult>;
   // ─── 지역/시간대 (settings) ────────────────────────────────────────────────
   /**
    * 국가 변경.
@@ -572,3 +605,6 @@ export type ResetPasswordResult =
 export type PushRetrospectiveResult =
   | { ok: true; commitSha: string; htmlUrl: string; path: string }
   | { ok: false; error: string };
+
+/** 계정(사진·삭제) 동작 결과. code 는 api.yaml 에러 코드(또는 NETWORK). */
+export type AccountActionResult = { ok: true } | { ok: false; code: string };

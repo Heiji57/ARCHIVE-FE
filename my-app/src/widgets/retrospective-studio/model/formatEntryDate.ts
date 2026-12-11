@@ -1,11 +1,12 @@
 import type { RetrospectiveType } from "@/entities/entry/model/types";
 import type { Locale } from "@/app/model/settings";
 import {
-  endOfISOWeek,
+  endOfWeekFor,
   formatMonthLabel,
   LOCALE_TAG,
   fromDateKey,
-  startOfISOWeek,
+  startOfWeekFor,
+  weekStartOfDate,
 } from "@/shared/lib/date";
 
 /**
@@ -22,14 +23,17 @@ export function formatEntryDateRange(
   retroType: RetrospectiveType,
   dateKey: string,
   locale: Locale,
+  /** 요약의 서버 기간 끝(period_end). 있으면 그대로 쓴다(주 시작 변경 직후 주는 6~13일일 수 있다). */
+  periodEnd?: string | null,
 ): string {
   const tag = LOCALE_TAG[locale];
   const date = fromDateKey(dateKey);
 
   switch (retroType) {
     case "weekly": {
-      const start = startOfISOWeek(date);
-      const end = endOfISOWeek(date);
+      // 기간은 현재 설정이 아니라 요약 자신의 시작일(dateKey)과 서버 period_end 로 정한다.
+      const start = startOfWeekFor(date, weekStartOfDate(date));
+      const end = periodEnd ? fromDateKey(periodEnd) : endOfWeekFor(start, weekStartOfDate(date));
       const startLabel = new Intl.DateTimeFormat(tag, {
         month: "short",
         day: "numeric",
