@@ -6,7 +6,8 @@
  *  - 동기화 실패: GET /todos?calendarPushStatus=failed (Google 로 보내지 못한 할 일)
  * 서버 전용 — mock/데모에서는 그리지 않는다.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { TODO_DELETED_EVENT, onAppEvent } from "@/shared/lib/appEvents";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useServerFeature } from "@/app/providers/useServerFeature";
@@ -75,14 +76,9 @@ function AttentionTrayInner() {
     load();
   }, [load, todayKey]);
 
-  // 보드에서 할 일을 지우면(로컬 할 일 수가 줄면) 목록을 다시 읽는다 — 이 목록의 항목은
-  // 보드에 안 보이는 날짜일 수 있어 로컬 목록에 없는 것만으로는 삭제를 알 수 없다.
-  const todoCount = state.todos.length;
-  const prevCount = useRef(todoCount);
-  useEffect(() => {
-    if (todoCount < prevCount.current) load();
-    prevCount.current = todoCount;
-  }, [todoCount, load]);
+  // 보드에서 할 일을 지우면 서버 DELETE 가 끝난 뒤 목록을 다시 읽는다(삭제 직후 읽으면 지운 항목이
+  // 아직 응답에 남는 경합이 있다). 이 목록은 보드에 안 보이는 날짜도 담아 로컬 목록만으로는 판단할 수 없다.
+  useEffect(() => onAppEvent(TODO_DELETED_EVENT, () => load()), [load]);
 
   // 보드에서 방금 끝낸(또는 지운) 할 일은 다음 조회 전에도 목록에서 뺀다.
   const localStatus = new Map(state.todos.map((x) => [x.id, x.status]));

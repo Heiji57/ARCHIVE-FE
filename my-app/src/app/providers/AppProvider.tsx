@@ -18,6 +18,7 @@ import {
   mockVerifyEmailCode,
 } from "@/app/lib/mockAuth";
 import { deleteUser as deleteMockUser } from "@/app/lib/authStorage";
+import { TODO_DELETED_EVENT } from "@/shared/lib/appEvents";
 import { detectOverdueSchedules } from "@/app/lib/scheduleSummary";
 import {
   buildSummaryEntry,
@@ -1091,6 +1092,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const toTrash = scope === "all" || (standalone && (!scope || scope === "this"));
         void apiDeleteTodo(id, scope)
           .then(() => {
+            window.dispatchEvent(new CustomEvent(TODO_DELETED_EVENT, { detail: id }));
             if (toTrash)
               pushNotification("info", translate(state.settings.locale, "todo.movedToTrash"), "", {
                 transient: true,

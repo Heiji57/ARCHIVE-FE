@@ -5,6 +5,8 @@
 export const OPEN_EXPORT_EVENT = "archive:open-export";
 export const OPEN_CONVERSATION_EVENT = "archive:open-conversation";
 export const OPEN_TRASH_EVENT = "archive:open-trash";
+/** 할 일 DELETE 가 서버에서 끝났다(detail = 할 일 id). 서버 목록을 다시 읽어도 안전한 시점. */
+export const TODO_DELETED_EVENT = "archive:todo-deleted";
 
 export function onAppEvent(name: string, handler: (id: string) => void): () => void {
   const listener = (e: Event) => {
