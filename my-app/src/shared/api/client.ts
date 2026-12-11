@@ -7,6 +7,7 @@
  */
 import { API_BASE_URL } from "./config";
 import { ApiError, type ApiErrorDetail } from "./errors";
+import { createSSEParser } from "./sseParser";
 import { getAccessToken, setAccessToken } from "./tokenStore";
 
 interface Envelope<T> {
@@ -192,23 +193,20 @@ export function streamSSE(
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    const parser = createSSEParser((data) => {
+      try {
+        onData(JSON.parse(data));
+      } catch {
+        /* malformed event 무시 */
+      }
+    });
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const chunks = buffer.split("\n\n");
-      buffer = chunks.pop() ?? "";
-      for (const chunk of chunks) {
-        const line = chunk.split("\n").find((l) => l.startsWith("data:"));
-        if (!line) continue;
-        try {
-          onData(JSON.parse(line.slice(5).trim()));
-        } catch {
-          /* malformed event 무시 */
-        }
-      }
+      parser.push(decoder.decode(value, { stream: true }));
     }
+    parser.push(decoder.decode());
+    parser.end();
   };
 
   void open(false)
