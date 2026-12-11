@@ -458,14 +458,14 @@ export async function apiDeleteAvatar(): Promise<User> {
 /**
  * DELETE /auth/me `{ confirm }` — 표시 이름(그대로) 또는 이메일(대소문자 무시).
  *  - 400 AUTH_DELETE_CONFIRM_MISMATCH / 403 AUTH_REAUTH_REQUIRED(최근 10분 안 실제 로그인 필요)
- *  - 403 은 자동 refresh 대상이 아니다(client 는 401 AUTH_TOKEN_EXPIRED 만 refresh).
+ *  - 403 은 자동 refresh 대상이 아니다(client 는 401 AUTH_TOKEN_EXPIRED 만 refresh — 그건 그대로 탄다).
  *  - 성공 204 + refresh 쿠키 삭제 → 호출측이 로그아웃 처리.
  */
 export async function apiDeleteAccount(confirm: string): Promise<void> {
   await request<null>("/auth/me", {
     method: "DELETE",
     body: { confirm },
-    retryOn401: false,
+    // 만료 토큰(401 AUTH_TOKEN_EXPIRED)이면 refresh 후 재시도해야 403 AUTH_REAUTH_REQUIRED 판정으로 이어진다.
   });
   setAccessToken(null);
 }
