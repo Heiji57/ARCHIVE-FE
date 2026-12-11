@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "gen:api": "openapi-typescript api.yaml -o src/shared/api/schema.d.ts"
+    "gen:api": "openapi-typescript api.yaml -o src/shared/api/schema.d.ts",
+    "check:sse": "node --experimental-strip-types scripts/sse-parser.check.ts"
   },
   "dependencies": {
     "@tiptap/core": "^3.23.6",
