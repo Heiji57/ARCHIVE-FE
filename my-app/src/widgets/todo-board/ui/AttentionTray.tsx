@@ -1,6 +1,6 @@
 /**
  * "챙길 일" 트레이 — 할 일 화면 위쪽.
- *  - 지난 마감: GET /todos?overdue=true (반복 가상 회차는 포함되지 않음)
+ *  - 지난 마감: GET /todos?overdue=true — 끝나지 않았고 coalesce(마감일, 날짜) < 오늘 (반복 가상 회차 제외)
  *    → 고른 할 일을 POST /todos/batch 로 한 번에 오늘로 옮기고, 응답 previous 로 되돌리기.
  *    하나라도 실패하면 아무것도 바뀌지 않고(TODO_BATCH_FAILED) 실패한 항목을 표시한다.
  *  - 동기화 실패: GET /todos?calendarPushStatus=failed (Google 로 보내지 못한 할 일)
@@ -24,6 +24,9 @@ import { useTranslation } from "@/shared/lib/i18n";
 
 type Tab = "overdue" | "syncFailed";
 
+/** 한 번에 불러오는 최대 건수. 더 있으면 "더 있음" 안내(보드에서 정리하면 다음 조회에 이어서 보인다). */
+const PAGE_SIZE = 100;
+
 export function AttentionTray() {
   const enabled = useServerFeature();
   if (!enabled) return null;
@@ -32,7 +35,7 @@ export function AttentionTray() {
 
 function AttentionTrayInner() {
   const { t } = useTranslation();
-  const { applyServerTodos, pushNotification } = useArchiveApp();
+  const { state, applyServerTodos, pushNotification } = useArchiveApp();
   const todayKey = useTodayKey();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("overdue");
@@ -45,10 +48,10 @@ function AttentionTrayInner() {
   const [undo, setUndo] = useState<Todo[] | null>(null);
 
   const load = useCallback(() => {
-    void apiQueryTodos({ overdue: true, size: 100 })
+    void apiQueryTodos({ overdue: true, size: PAGE_SIZE })
       .then(setOverdue)
       .catch(() => setOverdue([]));
-    void apiQueryTodos({ calendarPushStatus: "failed", size: 100 })
+    void apiQueryTodos({ calendarPushStatus: "failed", size: PAGE_SIZE })
       .then(setSyncFailed)
       .catch(() => setSyncFailed([]));
   }, []);
@@ -57,7 +60,10 @@ function AttentionTrayInner() {
     load();
   }, [load, todayKey]);
 
-  const total = overdue.length + syncFailed.length;
+  // 보드에서 방금 끝낸(또는 지운) 할 일은 다음 조회 전에도 목록에서 뺀다.
+  const localStatus = new Map(state.todos.map((x) => [x.id, x.status]));
+  const overdueOpen = overdue.filter((x) => localStatus.get(x.id) !== "done");
+  const total = overdueOpen.length + syncFailed.length;
   if (total === 0 && !undo) return null;
 
   const toggle = (id: string) =>
@@ -73,15 +79,28 @@ function AttentionTrayInner() {
     return key ? t(key) : t("auth.error.network");
   };
 
+  const failureText = (code: string) => {
+    const key = apiErrorMessageKey(code);
+    return key ? t(key) : code;
+  };
+
   const moveToToday = async () => {
-    const ids = overdue.filter((x) => selected.has(x.id)).map((x) => x.id);
-    if (ids.length === 0) return;
+    const targets = overdueOpen.filter((x) => selected.has(x.id));
+    if (targets.length === 0) return;
     setBusy(true);
     setError(null);
     setFailed(new Map());
     try {
       const res = await apiBatchUpdateTodos(
-        ids.map((id) => ({ id, patch: { recurrence_scope: "this", date_key: todayKey } })),
+        // 마감일이 있는 할 일은 마감일도 오늘로(백엔드 추천 to_today 와 같은 방식). 되돌리기는 previous 로 복원.
+        targets.map((x) => ({
+          id: x.id,
+          patch: {
+            recurrence_scope: "this",
+            date_key: todayKey,
+            ...(x.dueDate ? { due_date_key: todayKey } : {}),
+          },
+        })),
       );
       applyServerTodos(res.todos);
       setUndo(res.previous);
@@ -95,6 +114,7 @@ function AttentionTrayInner() {
       const failures = isApiError(e) ? batchFailures(e) : [];
       setFailed(new Map(failures.map((f) => [f.id, f.code])));
       setError(errorText(e));
+      load(); // 그사이 바뀐 항목이 있을 수 있으니 목록을 다시 맞춘다.
     } finally {
       setBusy(false);
     }
@@ -118,7 +138,8 @@ function AttentionTrayInner() {
     }
   };
 
-  const list = tab === "overdue" ? overdue : syncFailed;
+  const list = tab === "overdue" ? overdueOpen : syncFailed;
+  const hasMore = (tab === "overdue" ? overdue : syncFailed).length >= PAGE_SIZE;
 
   return (
     <section className="attention-tray" aria-label={t("attention.title")}>
@@ -152,7 +173,7 @@ function AttentionTrayInner() {
               aria-selected={tab === "overdue"}
               onClick={() => setTab("overdue")}
             >
-              {t("attention.tab.overdue", { n: overdue.length })}
+              {t("attention.tab.overdue", { n: overdueOpen.length })}
             </button>
             <button
               type="button"
@@ -181,22 +202,23 @@ function AttentionTrayInner() {
                 {tab === "overdue" ? t("attention.due", { date: todo.dueDate ?? todo.dateKey }) : todo.dateKey}
               </span>
               {failed.has(todo.id) ? (
-                <span className="profile-error">{failed.get(todo.id)}</span>
+                <span className="profile-error">{failureText(failed.get(todo.id) ?? "")}</span>
               ) : null}
             </div>
           ))}
-          {tab === "overdue" && overdue.length > 0 ? (
+          {hasMore ? <p className="manage-meta">{t("attention.more", { n: PAGE_SIZE })}</p> : null}
+          {tab === "overdue" && overdueOpen.length > 0 ? (
             <div className="manage-row">
               <button
                 type="button"
                 className="btn btn-utility"
                 onClick={() =>
                   setSelected(
-                    selected.size === overdue.length ? new Set() : new Set(overdue.map((x) => x.id)),
+                    selected.size === overdueOpen.length ? new Set() : new Set(overdueOpen.map((x) => x.id)),
                   )
                 }
               >
-                {selected.size === overdue.length ? t("attention.selectNone") : t("attention.selectAll")}
+                {selected.size === overdueOpen.length ? t("attention.selectNone") : t("attention.selectAll")}
               </button>
               <button
                 type="button"

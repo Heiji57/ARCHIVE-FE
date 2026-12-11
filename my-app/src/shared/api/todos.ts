@@ -257,8 +257,10 @@ export function revertPatchFrom(prev: Todo): TodoUpdateRequest {
  * 지난 마감·마감 조회는 반복 일정의 가상 회차를 펼치지 않는다(실제 할 일만).
  */
 export async function apiQueryTodos(params: {
+  /** 지난 마감 = 끝나지 않았고 coalesce(due_date_key, date_key) < 오늘(사용자 tz). */
   overdue?: boolean;
-  due?: string;
+  /** 마감 범위 `YYYY-MM-DD..YYYY-MM-DD` (양끝 포함). */
+  due?: `${string}..${string}`;
   calendarPushStatus?: "failed";
   calendarIds?: string[];
   page?: number;

@@ -261,4 +261,5 @@ export type IntegrationKey =
   | "unsubscribe.confirm"
   | "unsubscribe.done"
   | "unsubscribe.invalid"
-  | "unsubscribe.home";
+  | "unsubscribe.home"
+  | "attention.more";
