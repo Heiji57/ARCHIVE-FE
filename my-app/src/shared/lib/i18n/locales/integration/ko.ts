@@ -268,4 +268,5 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "palette.c6": "주황",
   "palette.c7": "파랑",
   "palette.c8": "자홍",
+  "ai.provenance.sourcesUnknown": "읽은 데이터: 다른 사람이 쓴 내용이나 지시문처럼 보이는 내용이 포함된 외부 데이터",
 };

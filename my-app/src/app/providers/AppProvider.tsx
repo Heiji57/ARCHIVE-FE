@@ -1909,6 +1909,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 디바운스 코얼레싱 — displayName 타이핑을 idle 후 1회 PATCH 로 합침.
       if (apiActive) profileQueue.enqueue("profile", patch);
     },
+    refreshTodos: async ({ dateKeys = [], todoIds = [] }) => {
+      if (!apiActive) return;
+      const keys = new Set(dateKeys.filter(Boolean));
+      for (const id of todoIds) {
+        const local = state.todos.find((x) => x.id === id);
+        if (local) keys.add(local.dateKey);
+      }
+      if (keys.size === 0) return;
+      const results = await Promise.all(
+        [...keys].map((k) =>
+          apiListTodos({ dateKey: k })
+            .then((todos) => ({ k, todos }))
+            .catch(() => null),
+        ),
+      );
+      const ok = results.filter((r): r is { k: string; todos: Todo[] } => r !== null);
+      if (ok.length === 0) return;
+      dispatch({
+        type: "todo/replaceDates",
+        payload: { dateKeys: ok.map((r) => r.k), todos: ok.flatMap((r) => r.todos) },
+      });
+    },
     applyServerTodos: (todos) => {
       if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });
     },

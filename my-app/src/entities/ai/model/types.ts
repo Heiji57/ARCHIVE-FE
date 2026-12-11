@@ -13,6 +13,8 @@ export interface AiSuggestionAction {
   /** 학습으로 순서가 바뀔 수 있다 — 위치가 아니라 code 로 적용한다. */
   code: AiSuggestionActionCode;
   label: string;
+  /** 이 동작이 할 일에 적용할 변경(PATCH 본문 모양, 예: date_key). */
+  patch: Record<string, unknown>;
 }
 
 export interface AiSuggestion {

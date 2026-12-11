@@ -6,6 +6,7 @@
  *  - 409 AI_PROPOSAL_STALE → 다시 만들기 안내, 되돌리기 응답 skipped 표시
  *  - 모든 AI 글(summary·title·회고 초안)은 일반 텍스트
  */
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import type { AiProposal, AiProposalItem } from "@/entities/ai/model/types";
@@ -79,6 +80,20 @@ function ItemRow({
   );
 }
 
+/** 적용·되돌리기로 바뀌었을 수 있는 날짜·할 일 — 화면의 할 일 상태를 다시 맞출 범위. */
+function affected(p: AiProposal): { dateKeys: string[]; todoIds: string[] } {
+  const dateKeys = new Set<string>();
+  const todoIds = new Set<string>();
+  for (const it of p.items) {
+    for (const obj of [it.before, it.after]) {
+      const d = obj?.["date_key"] ?? obj?.["dateKey"];
+      if (typeof d === "string") dateKeys.add(d);
+    }
+    if (it.todoId) todoIds.add(it.todoId);
+  }
+  return { dateKeys: [...dateKeys], todoIds: [...todoIds] };
+}
+
 export function ProposalCard({
   proposal,
   onChange,
@@ -90,6 +105,7 @@ export function ProposalCard({
   onStartNew: () => void;
 }) {
   const { t } = useTranslation();
+  const { refreshTodos } = useArchiveApp();
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(proposal.items.map((i) => i.key)),
   );
@@ -119,6 +135,7 @@ export function ProposalCard({
         confirmUntrusted,
       });
       onChange(next);
+      void refreshTodos(affected(next));
     } catch (e) {
       const detail = isApiError(e) ? confirmRequiredDetail(e) : null;
       if (detail) {
@@ -149,6 +166,7 @@ export function ProposalCard({
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);
+      void refreshTodos(affected(res.proposal));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -168,6 +186,17 @@ export function ProposalCard({
     }
   };
 
+  /**
+   * 출처 문구. sources 는 google_invite/github/ai_tainted/history 4가지, unattended 는 별도 boolean.
+   * tainted 인데 출처가 비어 있으면 일반 문구로 안내한다(경고·확인 여부는 tainted 만으로 판단).
+   */
+  const describeSources = (sources: string[]) => {
+    const all = p.unattended && !sources.includes("unattended") ? [...sources, "unattended"] : sources;
+    return all.length > 0
+      ? t("ai.provenance.sources", { sources: sourceLabels(all) })
+      : t("ai.provenance.sourcesUnknown");
+  };
+
   const sourceLabels = (sources: string[]) =>
     sources.map((s) => (SOURCE_KEY[s] ? t(SOURCE_KEY[s]) : s)).join(", ");
 
@@ -185,13 +214,7 @@ export function ProposalCard({
           <ShieldAlert size={16} aria-hidden="true" />
           <div>
             <p>{t("ai.provenance.tainted")}</p>
-            {p.sources.length > 0 ? (
-              <p className="manage-meta">
-                {t("ai.provenance.sources", {
-                  sources: sourceLabels(p.unattended ? [...p.sources, "unattended"] : p.sources),
-                })}
-              </p>
-            ) : null}
+            <p className="manage-meta">{describeSources(p.sources)}</p>
           </div>
         </div>
       ) : null}
@@ -266,9 +289,7 @@ export function ProposalCard({
         message={
           <div className="profile-delete-body">
             <p style={{ margin: 0 }}>{t("ai.provenance.tainted")}</p>
-            {confirm && confirm.sources.length > 0 ? (
-              <p style={{ margin: 0 }}>{t("ai.provenance.sources", { sources: sourceLabels(confirm.sources) })}</p>
-            ) : null}
+            {confirm ? <p style={{ margin: 0 }}>{describeSources(confirm.sources)}</p> : null}
             {confirm && confirm.flagged > 0 ? (
               <p style={{ margin: 0 }}>{t("ai.provenance.flagged", { n: confirm.flagged })}</p>
             ) : null}

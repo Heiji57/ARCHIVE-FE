@@ -36,7 +36,11 @@ function toSuggestion(api: Schemas["AiSuggestionResponse"]): AiSuggestion {
     reasonCode: api.reasonCode,
     learned: api.learned,
     slot: api.slot?.start && api.slot?.end ? { start: api.slot.start, end: api.slot.end } : null,
-    actions: api.actions.map((a) => ({ code: a.code, label: a.label })),
+    actions: api.actions.map((a) => ({
+      code: a.code,
+      label: a.label,
+      patch: (a.patch as Record<string, unknown> | undefined) ?? {},
+    })),
     status: api.status,
   };
 }

@@ -266,6 +266,15 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, todos: [...kept, ...added] };
     }
 
+    case "todo/replaceDates": {
+      // 몇 날짜만 서버 값으로 다시 맞춘다 — 그 날짜의 로컬 항목은 지우고(옮겨지거나 지워진 것 포함) 응답으로 채운다.
+      const keys = new Set(action.payload.dateKeys);
+      const fresh = dedupeTodosById(action.payload.todos);
+      const freshIds = new Set(fresh.map((t) => t.id));
+      const kept = state.todos.filter((t) => !keys.has(t.dateKey) && !freshIds.has(t.id));
+      return { ...state, todos: [...kept, ...fresh] };
+    }
+
     case "todo/clearIdReplacement":
       return { ...state, lastTodoIdReplacement: null };
 

@@ -5,6 +5,7 @@
  *  - 되돌리기 409 AI_SUGGESTION_STALE → "이미 바뀐 할 일이라 되돌리지 않았어요"(추천은 applied 로 남음).
  *  - 넘기기 사유(not_now / not_needed / wrong_time) 선택 가능.
  */
+import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useTodayKey } from "@/app/providers/useToday";
@@ -34,11 +35,18 @@ function SuggestionRow({
   const [message, setMessage] = useState<string | null>(null);
   const [dismissOpen, setDismissOpen] = useState(false);
 
-  const run = async (fn: () => Promise<AiSuggestion>) => {
+  const { refreshTodos } = useArchiveApp();
+  // 적용·되돌리기 뒤 그 할 일이 있던/옮겨 간 날짜를 다시 읽어 보드·캘린더 상태를 맞춘다.
+  const dateKeys = suggestion.actions.flatMap((a) => {
+    const d = a.patch["date_key"];
+    return typeof d === "string" ? [d] : [];
+  });
+  const run = async (fn: () => Promise<AiSuggestion>, touchesTodo = true) => {
     setBusy(true);
     setMessage(null);
     try {
       onChange(await fn());
+      if (touchesTodo) void refreshTodos({ dateKeys, todoIds: [suggestion.todoId] });
     } catch (e) {
       const key = isApiError(e) ? apiErrorMessageKey(e.code) : null;
       setMessage(key ? t(key) : t("auth.error.network"));
@@ -86,7 +94,7 @@ function SuggestionRow({
               type="button"
               className="btn btn-utility"
               disabled={busy}
-              onClick={() => void run(() => apiDismissAiSuggestion(suggestion.id, r))}
+              onClick={() => void run(() => apiDismissAiSuggestion(suggestion.id, r), false)}
             >
               {t(`ai.suggestion.reason.${r}`)}
             </button>
