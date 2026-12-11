@@ -259,4 +259,13 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "attention.more": "Showing the first {n}. More appear as you clear these.",
   "settings.account.delete.messageEmail": "To confirm, type your email ({email}).",
   "settings.quietHours.same": "Start and end are the same, so it wasn't saved.",
+  "calendars.defaultName": "Default calendar",
+  "palette.c1": "Lavender",
+  "palette.c2": "Green",
+  "palette.c3": "Teal",
+  "palette.c4": "Purple",
+  "palette.c5": "Amber",
+  "palette.c6": "Terracotta",
+  "palette.c7": "Steel blue",
+  "palette.c8": "Magenta",
 };

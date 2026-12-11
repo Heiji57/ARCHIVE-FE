@@ -1,3 +1,4 @@
+import { CalendarDot } from "@/entities/calendar/ui/CalendarDot";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Todo } from "@/entities/todo/model/types";
@@ -597,6 +598,7 @@ export function MonthGrid({
                           : "var(--color-ink)",
                     }}
                   >
+                    <CalendarDot calendarId={todo.calendarId} />
                     {todo.title}
                   </span>
                   <TagDots tags={todo.tags} />

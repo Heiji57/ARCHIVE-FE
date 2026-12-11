@@ -1,3 +1,4 @@
+import { CalendarDot } from "@/entities/calendar/ui/CalendarDot";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Todo } from "@/entities/todo/model/types";
 import { TagDots } from "@/entities/todo/ui/TagDots";
@@ -40,7 +41,7 @@ const WeekChip = memo(function WeekChipImpl({
       {todo.startTime ? (
         <p className="week-chip-time">{todo.startTime.slice(0, 5)}</p>
       ) : null}
-      <p className="week-chip-title" style={{ paddingRight: 12 }}>{todo.title}</p>
+      <p className="week-chip-title" style={{ paddingRight: 12 }}><CalendarDot calendarId={todo.calendarId} />{todo.title}</p>
       {todo.tags.length > 0 ? (
         <p className="week-chip-tags">
           <TagDots tags={todo.tags} />

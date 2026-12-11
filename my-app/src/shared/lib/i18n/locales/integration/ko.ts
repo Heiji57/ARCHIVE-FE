@@ -259,4 +259,13 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "attention.more": "먼저 {n}개만 보여요. 정리하면 나머지가 이어서 보여요.",
   "settings.account.delete.messageEmail": "확인을 위해 이메일({email})을 입력해 주세요.",
   "settings.quietHours.same": "시작과 끝 시각이 같아 저장하지 않았어요.",
+  "calendars.defaultName": "기본 캘린더",
+  "palette.c1": "라벤더",
+  "palette.c2": "초록",
+  "palette.c3": "청록",
+  "palette.c4": "보라",
+  "palette.c5": "호박색",
+  "palette.c6": "주황",
+  "palette.c7": "파랑",
+  "palette.c8": "자홍",
 };

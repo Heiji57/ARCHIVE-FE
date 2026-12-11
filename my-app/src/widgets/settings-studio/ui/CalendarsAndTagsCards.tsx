@@ -3,7 +3,7 @@
  * 태그 관리(GET /todos/tags, PATCH/DELETE /todos/tags/{name}, PUT /todos/tags/order).
  * 서버 전용 기능 — mock/데모 모드에서는 안내만 보여 준다.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useServerFeature } from "@/app/providers/useServerFeature";
 import {
@@ -26,7 +26,11 @@ import {
   isApiError,
 } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
+import { useUserColors } from "@/shared/lib/userColors";
 import { ConfirmModal, ServerOnlyNotice } from "@/shared/ui";
+
+/** api.yaml 캘린더 이름 최대 길이. */
+const CALENDAR_NAME_MAX = 50;
 
 function useErrorText() {
   const { t } = useTranslation();
@@ -48,6 +52,7 @@ function ColorPicker({
   onChange: (c: PaletteColor) => void;
   label: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="palette-picker" role="radiogroup" aria-label={label}>
       {PALETTE_COLORS.map((c) => (
@@ -56,7 +61,8 @@ function ColorPicker({
           type="button"
           role="radio"
           aria-checked={value === c}
-          aria-label={c}
+          aria-label={t(`palette.${c}`)}
+          title={t(`palette.${c}`)}
           className="palette-swatch"
           data-active={value === c}
           style={{ background: paletteColor(c) ?? undefined }}
@@ -83,6 +89,8 @@ function UserCalendarsInner() {
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [pendingDelete, setPendingDelete] = useState<UserCalendar | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { refresh: refreshColors } = useUserColors();
 
   const load = useCallback(() => {
     apiListUserCalendars()
@@ -96,11 +104,15 @@ function UserCalendarsInner() {
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
+    setBusy(true);
     try {
       await fn();
       load();
+      refreshColors(); // 캘린더 뷰의 색 점·할 일 상세의 캘린더 선택도 갱신
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -110,17 +122,22 @@ function UserCalendarsInner() {
       {items?.map((cal) => (
         <div key={cal.id} className="manage-row">
           <span className="manage-dot" style={{ background: paletteColor(cal.color) ?? undefined }} />
-          <input
-            className="archive-input manage-name"
-            defaultValue={cal.name}
-            aria-label={t("calendars.name")}
-            maxLength={40}
-            onBlur={(e) => {
-              const name = e.target.value.trim();
-              if (name && name !== cal.name) void run(() => apiUpdateUserCalendar(cal.id, { name }));
-              else e.target.value = cal.name;
-            }}
-          />
+          {cal.isDefault ? (
+            // 기본 캘린더는 서버 이름("default") 대신 번역된 이름을 보여 주고 이름은 바꾸지 않는다.
+            <span className="manage-title">{t("calendars.defaultName")}</span>
+          ) : (
+            <input
+              className="archive-input manage-name"
+              defaultValue={cal.name}
+              aria-label={t("calendars.name")}
+              maxLength={CALENDAR_NAME_MAX}
+              onBlur={(e) => {
+                const name = e.target.value.trim();
+                if (name && name !== cal.name) void run(() => apiUpdateUserCalendar(cal.id, { name }));
+                else e.target.value = cal.name;
+              }}
+            />
+          )}
           {cal.isDefault ? <span className="manage-badge">{t("calendars.default")}</span> : null}
           <ColorPicker
             label={t("calendars.color")}
@@ -165,10 +182,10 @@ function UserCalendarsInner() {
           className="archive-input manage-name"
           placeholder={t("calendars.addPlaceholder")}
           value={newName}
-          maxLength={40}
+          maxLength={CALENDAR_NAME_MAX}
           onChange={(e) => setNewName(e.target.value)}
         />
-        <button type="submit" className="btn btn-utility" disabled={!newName.trim()}>
+        <button type="submit" className="btn btn-utility" disabled={busy || !newName.trim()}>
           {t("calendars.add")}
         </button>
       </form>
@@ -210,6 +227,9 @@ function TagsInner() {
   const [items, setItems] = useState<TagInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<TagInfo | null>(null);
+  const { refresh: refreshColors } = useUserColors();
+  /** 순서 저장 요청을 하나씩 보내기 위한 꼬리(연속 클릭 시 뒤 요청이 앞 요청을 앞지르지 않게). */
+  const reorderChain = useRef<Promise<unknown>>(Promise.resolve());
 
   const load = useCallback(() => {
     apiListTags()
@@ -226,6 +246,7 @@ function TagsInner() {
     try {
       await fn();
       load();
+      refreshColors(); // 태그 점·칩·대시보드 색도 갱신
     } catch (e) {
       setError(errorText(e));
     }
@@ -233,12 +254,20 @@ function TagsInner() {
 
   const move = (index: number, delta: number) => {
     if (!items) return;
+    const prev = items;
     const next = [...items];
     const target = index + delta;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
-    setItems(next);
-    void run(() => apiReorderTags(next.map((x) => x.name)));
+    setItems(next); // 낙관적
+    const names = next.map((x) => x.name);
+    reorderChain.current = reorderChain.current
+      .then(() => apiReorderTags(names))
+      .catch((e: unknown) => {
+        setItems(prev); // 실패하면 되돌리고 서버 순서로 다시 맞춘다
+        setError(errorText(e));
+        load();
+      });
   };
 
   return (

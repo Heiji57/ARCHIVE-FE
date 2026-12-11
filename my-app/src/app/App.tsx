@@ -22,6 +22,8 @@ import { I18nProvider, useTranslation } from "@/shared/lib/i18n";
 import { AppShell } from "@/widgets/app-shell";
 import { hasPendingAccountDelete } from "@/app/lib/pendingAccountDelete";
 import { WeekStartProvider } from "@/shared/lib/weekStart";
+import { useUserColorsLoader } from "@/app/providers/useUserColorsLoader";
+import { UserColorsProvider } from "@/shared/lib/userColors";
 import { ToastViewport } from "@/widgets/notifications";
 import { SummaryFloatingChip, SummaryOverlay } from "@/widgets/summary";
 
@@ -154,9 +156,11 @@ function LocalizedShell({
   navigateAuth: (route: AuthRoute) => void;
 }) {
   const { state } = useArchiveApp();
+  const userColors = useUserColorsLoader();
   return (
     <I18nProvider locale={state.settings.locale}>
       <WeekStartProvider value={state.settings.weekStart}>
+      <UserColorsProvider value={userColors}>
       <DndProvider>
         <TodoDragGhost />
         <RetroDragGhost />
@@ -171,6 +175,7 @@ function LocalizedShell({
           />
         </Suspense>
       </DndProvider>
+      </UserColorsProvider>
       </WeekStartProvider>
     </I18nProvider>
   );

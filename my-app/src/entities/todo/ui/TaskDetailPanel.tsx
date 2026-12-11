@@ -732,7 +732,7 @@ export function TaskDetailPanel({
                 >
                   {calendars.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {c.isDefault ? t("calendars.defaultName") : c.name}
                     </option>
                   ))}
                 </select>

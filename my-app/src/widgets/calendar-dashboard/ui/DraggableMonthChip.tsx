@@ -1,3 +1,4 @@
+import { CalendarDot } from "@/entities/calendar/ui/CalendarDot";
 import { memo } from "react";
 import type { Todo } from "@/entities/todo/model/types";
 import { TagDots } from "@/entities/todo/ui/TagDots";
@@ -28,6 +29,7 @@ function DraggableMonthChipImpl({
       className="todo-month-chip"
       {...dragHandlers}
     >
+      <CalendarDot calendarId={todo.calendarId} />
       <span className="todo-month-chip-title" style={{ paddingRight: 8 }}>{todo.title}</span>
       <TagDots tags={todo.tags} />
       <div

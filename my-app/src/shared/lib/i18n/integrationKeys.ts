@@ -264,4 +264,13 @@ export type IntegrationKey =
   | "unsubscribe.home"
   | "attention.more"
   | "settings.account.delete.messageEmail"
-  | "settings.quietHours.same";
+  | "settings.quietHours.same"
+  | "calendars.defaultName"
+  | "palette.c1"
+  | "palette.c2"
+  | "palette.c3"
+  | "palette.c4"
+  | "palette.c5"
+  | "palette.c6"
+  | "palette.c7"
+  | "palette.c8";
