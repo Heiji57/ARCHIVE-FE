@@ -27,6 +27,10 @@ export type EntryQueuePatch = Partial<
 >;
 /** AI 요약(isSummary) 편집 — PATCH /summaries/{id}. contentMarkdown 만 지원. */
 export type SummaryQueuePatch = { contentMarkdown?: string | null };
+/** 설정 실패 재동기화: 큐가 비기를 기다리는 간격·최대 횟수(약 10초). */
+const RESYNC_WAIT_MS = 300;
+const RESYNC_MAX_TRIES = 33;
+
 export type ProfileQueuePatch = Partial<Pick<User, "displayName" | "avatarUrl">>;
 export type TemplateQueuePatch = { name?: string | null; content?: string | null };
 
@@ -113,18 +117,27 @@ export function useCoalescingQueues(
         });
       },
       // 실패하면 낙관적으로 바꾼 값을 서버 값으로 되맞춘다(검증 오류 등).
+      // 큐는 실패 직후 그사이 쌓인 변경을 곧바로 다시 보내므로, 대기·전송 중인 변경이 모두 끝난 뒤
+      // (isPending=false) 다시 읽어야 그 변경이 서버 값에 반영된 채로 맞춰진다.
       onError: (_key, err) => {
         reportApiErrorRef.current(err);
-        apiGetSettings()
-          .then((settings) => {
-            dispatch({ type: "hydrate/settings", payload: { settings } });
-            // 그사이 쌓인(아직 안 보낸) 변경은 서버 값 위에 다시 얹는다 — 곧 그 값으로 PATCH 된다.
-            const pending = q.settingsQueue.peek("settings");
-            if (pending) dispatch({ type: "settings/patch", payload: { patch: pending } });
-          })
-          .catch(() => {
-            /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
-          });
+        const resync = (tries: number) => {
+          if (q.settingsQueue.isPending("settings") && tries < RESYNC_MAX_TRIES) {
+            window.setTimeout(() => resync(tries + 1), RESYNC_WAIT_MS);
+            return;
+          }
+          apiGetSettings()
+            .then((settings) => {
+              dispatch({ type: "hydrate/settings", payload: { settings } });
+              // 조회하는 사이 새로 쌓인(아직 안 보낸) 변경은 서버 값 위에 다시 얹는다.
+              const pending = q.settingsQueue.peek("settings");
+              if (pending) dispatch({ type: "settings/patch", payload: { patch: pending } });
+            })
+            .catch(() => {
+              /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
+            });
+        };
+        resync(0);
       },
     }),
     profileQueue: createCoalescingQueue<ProfileQueuePatch>({
