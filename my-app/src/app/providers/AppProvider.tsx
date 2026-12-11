@@ -1931,6 +1931,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         payload: { dateKeys: ok.map((r) => r.k), todos: ok.flatMap((r) => r.todos) },
       });
     },
+    refreshDailyEntries: async (dateKeys) => {
+      if (!apiActive) return;
+      const keys = [...new Set(dateKeys.filter(Boolean))];
+      const lists = await Promise.all(
+        keys.map((k) =>
+          apiListEntries({ retroType: "daily", from: k, to: k }).catch(() => [] as JournalEntry[]),
+        ),
+      );
+      const entries = lists.flat();
+      if (entries.length > 0) dispatch({ type: "entries/merge", payload: { entries } });
+    },
     applyServerTodos: (todos) => {
       if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });
     },

@@ -495,6 +495,8 @@ export interface ArchiveAppContextValue {
    * GET /todos?dateKey= 로 다시 읽어 로컬 state 를 맞춘다. mock/데모에서는 아무것도 하지 않는다.
    */
   refreshTodos: (target: { dateKeys?: string[]; todoIds?: string[] }) => Promise<void>;
+  /** AI 회고 초안 적용 뒤처럼 서버가 회고를 바꾼 날짜의 일간 회고를 다시 읽어 합친다. mock/데모는 무시. */
+  refreshDailyEntries: (dateKeys: string[]) => Promise<void>;
   /** 서버가 돌려준 할 일(묶음 수정·되돌리기 결과)을 로컬 state 에 반영한다. 서버 호출 없음. */
   applyServerTodos: (todos: Todo[]) => void;
   /** 프로필 사진 올리기 (png/jpeg/webp, 2MB 이하). 실패 시 에러 code. */

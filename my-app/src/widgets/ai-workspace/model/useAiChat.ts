@@ -32,6 +32,12 @@ export interface AiTurn {
   errorCode: string | null;
 }
 
+/**
+ * 전송이 중단됨(대화를 만드는 사이 다른 대화로 옮김·화면 이탈). 실패와 구분해 입력 글만 되돌린다.
+ * 메시지가 이미 서버에 갔을 수도 있다(그 대화로 돌아가면 보인다).
+ */
+export const ABORTED = "ABORTED";
+
 export interface SendFailure {
   code: string;
   details?: { used: number; limit: number } | null;
@@ -141,7 +147,7 @@ export function useAiChat(initialConversationId: string | null) {
         if (!conversationId) {
           const conv = await apiCreateAiConversation();
           // 만드는 사이 화면을 떠났거나 다른 대화를 골랐으면 여기서 멈춘다.
-          if (!mountedRef.current || activeRef.current !== null) return null;
+          if (!mountedRef.current || activeRef.current !== null) return { code: ABORTED };
           conversationId = conv.id;
           activeRef.current = conv.id;
           setActiveId(conv.id);
@@ -151,7 +157,7 @@ export function useAiChat(initialConversationId: string | null) {
         const convId = conversationId;
         // 보내는 사이 언마운트·대화 전환이면 상태 갱신·스트림 열기를 하지 않는다
         // (그 대화로 돌아오면 메시지 목록을 다시 읽어 답이 보인다).
-        if (!mountedRef.current || activeRef.current !== convId) return null;
+        if (!mountedRef.current || activeRef.current !== convId) return { code: ABORTED };
         setMessages((cur) => [...cur, userMsg]);
         setTurns((cur) => [
           ...cur,

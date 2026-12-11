@@ -105,7 +105,7 @@ export function ProposalCard({
   onStartNew: () => void;
 }) {
   const { t } = useTranslation();
-  const { refreshTodos } = useArchiveApp();
+  const { refreshTodos, refreshDailyEntries } = useArchiveApp();
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(proposal.items.map((i) => i.key)),
   );
@@ -136,6 +136,8 @@ export function ProposalCard({
       });
       onChange(next);
       void refreshTodos(affected(next));
+      // 회고 초안은 그 날짜의 일간 회고를 만들거나 바꾼다 — 회고 상태도 다시 읽는다.
+      if (next.kind === "retro_draft") void refreshDailyEntries(affected(next).dateKeys);
     } catch (e) {
       const detail = isApiError(e) ? confirmRequiredDetail(e) : null;
       if (detail) {
@@ -167,6 +169,7 @@ export function ProposalCard({
       setSkipped(res.skipped);
       onChange(res.proposal);
       void refreshTodos(affected(res.proposal));
+      if (res.proposal.kind === "retro_draft") void refreshDailyEntries(affected(res.proposal).dateKeys);
     } catch (e) {
       setError(errorText(e));
     } finally {
