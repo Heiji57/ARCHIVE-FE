@@ -6,7 +6,7 @@
  *  - 동기화 실패: GET /todos?calendarPushStatus=failed (Google 로 보내지 못한 할 일)
  * 서버 전용 — mock/데모에서는 그리지 않는다.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useServerFeature } from "@/app/providers/useServerFeature";
@@ -47,18 +47,42 @@ function AttentionTrayInner() {
   const [busy, setBusy] = useState(false);
   const [undo, setUndo] = useState<Todo[] | null>(null);
 
+  const [more, setMore] = useState({ overdue: false, syncFailed: false });
+
   const load = useCallback(() => {
+    // 101번째 항목(page=101, size=1)이 있는지로 "더 있음"을 판단한다.
+    const probe = (q: { overdue?: boolean; calendarPushStatus?: "failed" }) =>
+      apiQueryTodos({ ...q, page: PAGE_SIZE + 1, size: 1 })
+        .then((x) => x.length > 0)
+        .catch(() => false);
     void apiQueryTodos({ overdue: true, size: PAGE_SIZE })
-      .then(setOverdue)
+      .then(async (list) => {
+        setOverdue(list);
+        const has = list.length >= PAGE_SIZE ? await probe({ overdue: true }) : false;
+        setMore((m) => ({ ...m, overdue: has }));
+      })
       .catch(() => setOverdue([]));
     void apiQueryTodos({ calendarPushStatus: "failed", size: PAGE_SIZE })
-      .then(setSyncFailed)
+      .then(async (list) => {
+        setSyncFailed(list);
+        const has = list.length >= PAGE_SIZE ? await probe({ calendarPushStatus: "failed" }) : false;
+        setMore((m) => ({ ...m, syncFailed: has }));
+      })
       .catch(() => setSyncFailed([]));
   }, []);
 
   useEffect(() => {
     load();
   }, [load, todayKey]);
+
+  // 보드에서 할 일을 지우면(로컬 할 일 수가 줄면) 목록을 다시 읽는다 — 이 목록의 항목은
+  // 보드에 안 보이는 날짜일 수 있어 로컬 목록에 없는 것만으로는 삭제를 알 수 없다.
+  const todoCount = state.todos.length;
+  const prevCount = useRef(todoCount);
+  useEffect(() => {
+    if (todoCount < prevCount.current) load();
+    prevCount.current = todoCount;
+  }, [todoCount, load]);
 
   // 보드에서 방금 끝낸(또는 지운) 할 일은 다음 조회 전에도 목록에서 뺀다.
   const localStatus = new Map(state.todos.map((x) => [x.id, x.status]));
@@ -139,7 +163,7 @@ function AttentionTrayInner() {
   };
 
   const list = tab === "overdue" ? overdueOpen : syncFailed;
-  const hasMore = (tab === "overdue" ? overdue : syncFailed).length >= PAGE_SIZE;
+  const hasMore = tab === "overdue" ? more.overdue : more.syncFailed;
 
   return (
     <section className="attention-tray" aria-label={t("attention.title")}>
