@@ -97,6 +97,8 @@
 ### 2.6 내보내기
 - `POST /exports` `{scopes: ["retro"|"todo"|"ai"...], format: "md"|"json"}` → 202.
 - `GET /exports/{id}` 로 상태 폴링: `pending` → `ready`(`downloadUrl`, `expiresAt`) | `failed`.
+  - `downloadUrl` 은 **24시간** 서명 URL — 다시 조회하면 새 URL 을 준다(오래 열어 둔 화면은 누를 때 다시 조회).
+    `expiresAt` 은 **파일을 지우는 시각**(완료 + 7일) — 그 뒤 조회·다운로드는 `410 EXPORT_EXPIRED`.
   - 1시간 넘게 `pending` 이던 작업은 `failed` 로 보인다.
 - 다운로드는 `downloadUrl` 로 **브라우저 이동(`<a href>` / `window.location`)** — 로그인 헤더 불필요.
   운영에서는 서버가 저장소 서명 URL 로 **307 리다이렉트**한다. `fetch` 로 받아야 한다면 리다이렉트를
@@ -119,7 +121,8 @@
 - 새 파라미터: `overdue=true`(지난 마감), `due=<YYYY-MM-DD>`, `calendarPushStatus=failed`(Google 동기화 실패),
   `calendarIds`, `page`, `size`.
 - 이 필터들과 `dateKey`/`from`/`to` 를 섞으면 `422 TODO_QUERY_CONFLICT`.
-- 지난 마감·마감 조회는 반복 일정의 가상 회차를 펼치지 않는다(실제 할 일만).
+- 지난 마감·마감 조회는 반복 일정의 가상 회차를 펼치지 않는다(실제 할 일만). 기준 날짜는
+  `due_date_key` 가 있으면 그것, 없으면 `date_key`(= `coalesce(due_date_key, date_key)`), "오늘"은 사용자 시간대.
 
 ### 3.3 기타
 - 검색 `GET /search?scope=all|todo|retro|topic` — 응답에 `topics` 추가.
@@ -154,7 +157,7 @@
 ### 5.1 흐름
 1. `POST /ai/conversations` → 대화 생성. 목록 `GET /ai/conversations`, 삭제 `DELETE /ai/conversations/{id}`.
 2. `POST /ai/conversations/{id}/messages {text, context?}` → **202**, 응답 `data.id` = 보낸 사용자 메시지 id.
-   - 사용량 초과면 `429 AI_USAGE_LIMIT_EXCEEDED`(`details: {scope, used, limit}`). 요청 수는 보낼 때 세므로
+   - 사용량 초과면 `429 AI_USAGE_LIMIT_EXCEEDED`(`details: [{scope, used, limit}]` — 배열의 첫 항목). 요청 수는 보낼 때 세므로
      실패한 차례도 1회로 남는다.
 3. **`GET /ai/conversations/{id}/stream?after={보낸 메시지 id}`** 로 SSE 구독 — `after` 를 꼭 넘겨라.
    (202 는 서버 커밋 전에 나가므로, `after` 없이 열면 이전 차례의 답으로 바로 닫힐 수 있다.)
@@ -212,8 +215,9 @@ AI 는 다른 사람이 쓴 데이터(Google 초대 일정 제목, 커밋 메시
 2. **제안 카드의 `provenance` 를 표시한다.**
    - `provenance = {tainted, sources, flagged, unattended}`.
    - `tainted: true` 면 카드에 경고를 띄운다. 예: "다른 사람이 만든 일정/외부 데이터를 읽고 만든 제안이에요.
-     항목을 확인한 뒤 적용하세요." `sources` 의 `google_invite`(초대 일정), `github`(커밋), `ai_tainted`
-     (이전 AI 제안으로 만든 할 일), `history`(이 대화의 앞부분이 외부 데이터를 읽음), `unattended`(예약 실행).
+     항목을 확인한 뒤 적용하세요." `sources` 배열 값: `google_invite`(초대 일정), `github`(커밋), `ai_tainted`
+     (이전 AI 제안으로 만든 할 일), `history`(이 대화의 앞부분이 외부 데이터를 읽음). 예약 실행은 `sources` 가
+     아니라 별도 boolean `unattended: true` 로 온다("예약 실행으로 만든 제안" 문구).
    - `flagged > 0` 이면 "지시문처럼 보이는 내용이 있어 AI 에게 숨겼어요" 같은 보조 문구.
 3. **`tainted` 제안의 적용은 확인을 한 번 더 받는다.**
    - `confirmUntrusted` 없이 적용하면 서버가 **`409 AI_PROPOSAL_CONFIRM_REQUIRED`**(`details: [{sources,
