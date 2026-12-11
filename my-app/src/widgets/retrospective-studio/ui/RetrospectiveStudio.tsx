@@ -277,10 +277,13 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
 
   // 전역 검색에서 특정 회고로 이동 요청 → 해당 회고 종류로 필터를 맞추고 선택.
   const { setRetroFilter } = filterState;
+  const [topicFocusNonce, setTopicFocusNonce] = useState(0);
   useEffect(() => {
     if (focusTarget?.kind === "topic") {
       // TopicsPane 은 마운트 시 마지막으로 본 주제를 연다 — 그 값을 바꿔 두고 주제 보기로 전환.
       writeLastViewedTopic(focusTarget.topicId);
+      // 이미 주제 보기가 열려 있어도 새 주제가 열리도록 TopicsPane 을 다시 마운트한다.
+      setTopicFocusNonce((n) => n + 1);
       setView("gallery");
       setRetroFilter("topics");
       clearFocus();
@@ -468,6 +471,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
         />
       ) : filterState.retroFilter === "topics" ? (
         <TopicsPane
+          key={topicFocusNonce}
           retroFilter={filterState.retroFilter}
           setRetroFilter={filterState.setRetroFilter}
           requireLoginInDemo={requireLoginInDemo}
