@@ -19,7 +19,10 @@ export function loadAppState(fallback: PersistedAppState): PersistedAppState {
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
 
     return {
-      todos: Array.isArray(parsed.todos) ? parsed.todos : fallback.todos,
+      // 예전 버전이 저장한 할 일에는 tags 가 없을 수 있다 — 빈 배열로 맞춘다.
+      todos: Array.isArray(parsed.todos)
+        ? parsed.todos.map((t) => ({ ...t, tags: Array.isArray(t.tags) ? t.tags : [] }))
+        : fallback.todos,
       entries: Array.isArray(parsed.entries)
         ? parsed.entries
         : fallback.entries,
