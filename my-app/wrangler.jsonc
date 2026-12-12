@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "archive-fe",
+  // `/api/*` 를 백엔드로 전달하는 Worker (worker/index.ts)
+  "main": "worker/index.ts",
   "compatibility_date": "2026-05-27",
   "observability": {
     "enabled": true
@@ -12,7 +14,13 @@
     // 404-page 모드: 매칭되는 파일이 없으면 dist/404.html 을 서빙.
     // vite.config.ts 에서 빌드 후 index.html → 404.html 로 복사하므로
     // 모든 클라이언트 라우트에서 React 앱이 정상 로드됨.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // 이 경로만 Worker 를 먼저 거친다. 그 밖의 요청은 정적 파일로 바로 응답한다.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // 백엔드 주소. 바꾸면 다시 배포해야 한다.
+    "API_ORIGIN": "https://archive-api.heijionline.com"
   },
   "compatibility_flags": [
     "nodejs_compat"
