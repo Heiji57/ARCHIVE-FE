@@ -68,3 +68,10 @@ export function updatePassword(email: string, newPassword: string): boolean {
   writeMap(map);
   return true;
 }
+
+/** mock 계정 삭제 — 등록된 유저 레코드를 지운다. */
+export function deleteUser(email: string): void {
+  const map = readMap();
+  delete map[email.toLowerCase()];
+  writeMap(map);
+}

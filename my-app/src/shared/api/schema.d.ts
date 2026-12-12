@@ -553,10 +553,54 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * 계정 삭제 (soft delete)
+         * @description `users.deleted_at` 을 채워 계정을 막는다 — 사용자 쪽 되살리기는 없다. 같은 트랜잭션에서
+         *     OAuth·Google Calendar 연결 삭제(같은 GitHub·Google 계정·이메일로 다시 가입 가능). 삭제가 커밋된 것을
+         *     작업이 확인한 뒤 모든 refresh 세션 폐기·프로필 사진 파일 삭제·GitHub·Google 토큰 철회
+         *     (`worker.finish_account_deletion` → `worker.revoke_account_tokens`).
+         *     남은 access token 은 Redis 표식으로 바로 401, 지운 계정의 refresh 는 401.
+         *     데이터는 30일 뒤 `worker.purge_deleted_accounts` 가 완전히 지운다(Google 에 보낸 일정은 남는다).
+         *
+         *     **최근 로그인 필요**: 토큰의 `auth_time`(로그인·가입·OAuth 로 자격 증명을 확인한 시각 — refresh 로는
+         *     바뀌지 않는다)이 10분 안이어야 한다. 아니면 403 `AUTH_REAUTH_REQUIRED` → FE 는 다시 로그인시킨 뒤 재시도.
+         *     응답 204 와 함께 refresh 쿠키를 지운다.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description 표시 이름(그대로) 또는 이메일(대소문자 무시) */
+                        confirm: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 삭제됨 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest_400"];
+                401: components["responses"]["Unauthorized_401"];
+                403: components["responses"]["Forbidden_403"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
         options?: never;
         head?: never;
-        /** 프로필 수정 */
+        /**
+         * 프로필 수정 (이름)
+         * @description 생략한 필드는 그대로. `displayName` 은 앞뒤 공백을 빼고 1~50자, `null` 이면 지움.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -568,7 +612,7 @@ export interface paths {
                 content: {
                     /**
                      * @example {
-                     *       "display_name": "변경된 이름"
+                     *       "displayName": "변경된 이름"
                      *     }
                      */
                     "application/json": components["schemas"]["UpdateProfileRequest"];
@@ -586,8 +630,99 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized_401"];
                 404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
             };
         };
+        trace?: never;
+    };
+    "/auth/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 프로필 사진 올리기
+         * @description png/jpeg/webp, 2MB 이하. 서버가 256px 정사각형 webp 로 줄여 저장한다. 키는 사용자 id 가 드러나지 않는 임의 값.
+         *     `avatarUrl` 은 운영에서 사진 CDN 의 절대 주소(`https://…`), 개발(로컬 저장)에서는 `/static/avatars/…` 상대 경로다 — 그대로 `<img src>` 에 쓴다.
+         *     요청 본문 전체(멀티파트 포함)가 2MB+64KB 를 넘으면 본문을 파싱하기 전에(인증 확인보다도 먼저)
+         *     `413 AVATAR_TOO_LARGE` — Content-Length 가 넘으면 바로, chunked 전송이면 받은 양이 넘는 순간.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK — 바뀐 사용자(`avatarUrl`) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseUser"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                /** @description `AVATAR_TOO_LARGE` */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description `AVATAR_UNSUPPORTED_TYPE` — png/jpeg/webp 가 아니거나 이미지로 읽을 수 없음 */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        /** 프로필 사진 지우기 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK — 바뀐 사용자(avatarUrl 은 null) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseUser"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/auth/oauth/{provider}/authorize": {
@@ -774,6 +909,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/auth/email/verify/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [v2] 이메일 인증 코드 발송
+         * @description v1 `POST /auth/email/verify/send` 와 동일. 실패 코드만 세분화:
+         *     - 재발송 쿨다운 → `429 AUTH_EMAIL_SEND_COOLDOWN` (v1: `401 AUTH_TOKEN_INVALID`)
+         *     - 메일 서버 발송 실패 → `503 EMAIL_DELIVERY_FAILED` (v1: `500 INTERNAL_ERROR`)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendVerificationRequest"];
+                };
+            };
+            responses: {
+                /** @description 코드 발송 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                422: components["responses"]["ValidationError_422"];
+                429: components["responses"]["RateLimited_429"];
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/auth/email/verify/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [v2] 이메일 인증 코드 확인
+         * @description v1 `POST /auth/email/verify/confirm` 와 동일. v1 에서 전부 `401 AUTH_TOKEN_INVALID` 이던 실패를 구분:
+         *     - 코드 불일치 → `400 AUTH_EMAIL_CODE_INVALID` (남은 시도 안에서 재입력)
+         *     - 코드 만료/미발급 → `400 AUTH_EMAIL_CODE_EXPIRED` (새 코드 요청)
+         *     - 오입력 한도 초과 → `429 AUTH_EMAIL_CODE_ATTEMPTS_EXCEEDED` (코드 폐기, 새 코드 요청)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VerifyCodeRequest"];
+                };
+            };
+            responses: {
+                /** @description 인증 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                400: components["responses"]["BadRequest_400"];
+                422: components["responses"]["ValidationError_422"];
+                429: components["responses"]["RateLimited_429"];
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/auth/oauth/{provider}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * [v2] OAuth 인증 시작 (로그인용 리다이렉트)
+         * @description v1 `GET /auth/oauth/{provider}/authorize` 와 동일한 302 Redirect.
+         *     callback URL 은 provider 에 등록된 redirect_uri 라 **v1 경로(`/api/v1/auth/oauth/{provider}/callback`) 그대로**다.
+         *     v2 로 시작한 흐름은 state 에 버전이 기록되어, callback 의 `oauth_error.error` 가 아래 세분화된 코드로 온다
+         *     (v1 흐름에서는 괄호 안 기존 코드):
+         *     - `AUTH_OAUTH_CODE_INVALID` — 인가 코드 만료·재사용 (v1: `AUTH_OAUTH_STATE_INVALID`)
+         *     - `AUTH_OAUTH_EMAIL_NOT_VERIFIED` — provider 계정에 인증된 이메일 없음 (v1: `AUTH_OAUTH_STATE_INVALID`)
+         *     - `AUTH_OAUTH_PROVIDER_UNAVAILABLE` — provider 네트워크 오류·타임아웃·5xx, 잠시 후 재시도 (v1: `INTERNAL_ERROR`)
+         *     - `AUTH_OAUTH_PROVIDER_RESPONSE_INVALID` — provider 응답 형식 이상·요청 거부 (v1: `INTERNAL_ERROR`)
+         *     - 그 외 기존 코드(`AUTH_OAUTH_STATE_INVALID`, `AUTH_OAUTH_*_ALREADY_LINKED`, `INTERNAL_ERROR`)는 동일.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: components["parameters"]["OAuthProviderPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OAuth provider로 리다이렉트 */
+                302: {
+                    headers: {
+                        /** @description provider의 authorize URL */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/auth/oauth/{provider}/link/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [v2] OAuth 계정 연결 시작 (Bearer 인증 필수)
+         * @description v1 `POST /auth/oauth/{provider}/link/init` 와 동일. 반환된 authorizeUrl 로 시작한 흐름의
+         *     callback 에러 코드는 `[v2] OAuth 인증 시작` 과 같은 세분화 규칙을 따른다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: components["parameters"]["OAuthProviderPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description authorize URL 반환 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseOAuthLinkInit"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth/onboarding": {
         parameters: {
             query?: never;
@@ -837,10 +1162,19 @@ export interface paths {
         };
         /**
          * 할 일 목록 조회
-         * @description 쿼리 파라미터에 따라 모드가 결정된다:
+         * @description 쿼리 파라미터에 따라 모드가 결정된다 (모드는 하나만 — 섞으면 `422 TODO_QUERY_CONFLICT`):
          *     - `dateKey` 단독 → 해당 일자의 할 일
-         *     - `from` + `to` → 기간 범위 조회 (최대 62일, 초과 시 422)
-         *     - 둘 다 없으면 빈 배열 반환
+         *     - `from` + `to` → 기간 범위 조회 (최대 366일, 초과 시 422)
+         *     - `overdue=true` → 지난 마감: 끝내지 않았고(`done`/`cancelled` 아님) 마감(`due_date_key`,
+         *       없으면 `date_key`)이 사용자 tz 기준 오늘보다 이전
+         *     - `due=YYYY-MM-DD..YYYY-MM-DD` → `due_date_key` 가 그 기간(포함)에 있는 할 일 (최대 366일)
+         *     - `calendarPushStatus=failed` → Google Calendar 보내기 실패
+         *     - 모두 없으면 빈 배열 반환
+         *
+         *     `overdue`/`due`/`calendarPushStatus` 는 **실제 row(일반 할 일 + 사용자가 손댄 반복 회차)만**
+         *     본다 — 가상 반복 회차는 펼치지 않는다(끝나지 않은 매일 반복의 지난 회차가 쏟아지는 것 방지).
+         *     시리즈 base·취소 회차는 제외. 정렬은 마감(없으면 `date_key`) 오래된 순, `page`/`size`
+         *     (기본 50, 최대 100)로 나눠 받는다. 마지막 페이지는 `size` 보다 적게 온다.
          *
          *     Google Calendar 를 연결한 사용자의 경우, Google 에서 직접 만든 이벤트도
          *     pull-sync 시 수정 가능한 Todo 로 승격되어(`calendarLinked: true`) 이 목록에
@@ -859,6 +1193,20 @@ export interface paths {
                     dateKey?: string;
                     from?: string;
                     to?: string;
+                    overdue?: boolean;
+                    /** @example 2026-11-16..2026-11-22 */
+                    due?: string;
+                    calendarPushStatus?: "failed";
+                    /** @description overdue/due/calendarPushStatus 모드에서만 사용 */
+                    page?: number;
+                    /** @description overdue/due/calendarPushStatus 모드에서만 사용 */
+                    size?: number;
+                    /**
+                     * @description 이 캘린더들의 할 일만(쉼표 구분, 모든 모드에 적용). calendar_id 가 null 인 할 일은
+                     *     기본 캘린더 소속으로 본다. 화면에서 캘린더를 끄는 것은 FE 로컬 설정이다.
+                     * @example cal_a,cal_b
+                     */
+                    calendarIds?: string;
                 };
                 header?: never;
                 path?: never;
@@ -921,6 +1269,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/todos/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 할 일 묶음 수정 (전부 아니면 전무)
+         * @description 여러 할 일을 한 트랜잭션에서 수정한다. 하루 닫기·내일로 이월, "모두 하기", 되돌리기,
+         *     AI 제안 적용이 쓴다.
+         *
+         *     - `patch` 는 `PATCH /todos/{todo_id}` 본문과 같은 규칙이다(반복 할 일은 `recurrence_scope`).
+         *     - 하나라도 실패하면 전부 롤백하고 `400 TODO_BATCH_FAILED`. `details` 에 건별
+         *       `[{ id, code }]` (예: `TODO_NOT_FOUND`, use case 검증 실패는 `VALIDATION_ERROR`).
+         *     - 한 번에 1~100개, 같은 id 중복 불가(422 `VALIDATION_ERROR`).
+         *     - 응답 `previous` 는 변경 전 값(operations 순서). FE 되돌리기가 이 값으로 다시 묶음 수정을 보낸다.
+         *     - Google Calendar 보내기·임베딩 갱신은 건별 수정과 같게 예약된다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "operations": [
+                     *         {
+                     *           "id": "todo_3f8a9c1b2d4e",
+                     *           "patch": {
+                     *             "date_key": "2026-11-17",
+                     *             "status": "not-start"
+                     *           }
+                     *         },
+                     *         {
+                     *           "id": "todo_base1::2026-11-16",
+                     *           "patch": {
+                     *             "status": "done",
+                     *             "recurrence_scope": "this"
+                     *           }
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TodoBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseTodoBatch"];
+                    };
+                };
+                400: components["responses"]["BadRequest_400"];
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/todos/stats": {
         parameters: {
             query?: never;
@@ -930,13 +1352,13 @@ export interface paths {
         };
         /**
          * 대시보드 통계 조회
-         * @description 지정 범위의 Todo 상태 카운트·완료율·태그 분포 + 항상 이번 ISO주 7일 trend + 전체 이력 기반 회고 개수(retro_count)를 한 번에 반환한다. FE 대시보드 전용.
+         * @description 지정 범위의 Todo 상태 카운트·완료율·태그 분포 + 항상 이번 주 7일 trend + 전체 이력 기반 회고 개수(retro_count)를 한 번에 반환한다. FE 대시보드 전용. "이번 주"는 사용자 설정 주 시작 요일(`week_start` — 월 또는 일) 기준 7일이다 (ISO주 고정 아님).
          */
         get: {
             parameters: {
                 query?: {
-                    /** @description 집계 범위. today = 오늘, week = 이번 ISO주(월~일), month = 이번 달. */
-                    range?: "today" | "week" | "month";
+                    /** @description 집계 범위. today = 오늘, week = 이번 주(사용자 `week_start` 기준 7일 — 월~일 또는 일~토), month = 이번 달, all = 전체 기간(2000-01-01 ~ 오늘). all 은 "이미 쌓인" 개수이므로 상한이 오늘이며, 아직 오지 않은 미래의 반복 Todo 발생은 세지 않는다. */
+                    range?: "today" | "week" | "month" | "all";
                     /**
                      * @description IANA timezone (예: Asia/Seoul). 로컬 day 경계 계산에 사용. 생략 시 사용자 계정 timezone 자동 사용.
                      * @example Asia/Seoul
@@ -970,6 +1392,1939 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/todos/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 태그 목록 (사용 수·색·순서)
+         * @description 사용 중인 태그와 색·순서만 저장된 태그. `count` 는 그 태그가 붙은 할 일 수(반복 시리즈는
+         *     base 한 건, 취소 회차 제외). `color` 가 null 이면 FE 가 이름 해시 색을 쓴다.
+         *     정렬: sortOrder(있으면) → count 내림차순 → 이름.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["TagResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/todos/tags/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 태그 순서 저장
+         * @description `names` 순서대로 sortOrder 0, 1, 2… 목록에 없는 태그는 순서를 비운다. 응답은 전체 목록.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["TagResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/todos/tags/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 태그 삭제 (모든 할 일에서 뺌) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * 태그 이름·색·순서 수정
+         * @description 보낸 필드만 바뀐다. 이름을 바꾸면 그 사용자의 모든 할 일 tags 를 한 트랜잭션에서 함께 바꾸고,
+         *     이미 있는 이름이면 **합친다**(중복 없음, 대상 쪽 색·순서 우선). 태그가 바뀐 할 일은 임베딩을
+         *     다시 만든다(주제 매칭).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /**
+                         * @description null = 해시 색
+                         * @enum {string|null}
+                         */
+                        color?: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8" | null;
+                        sortOrder?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["TagResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 캘린더 목록
+         * @description sortOrder 순. 기본 캘린더(`isDefault`)는 항상 하나 있다 — 없으면 이 조회에서 만든다.
+         *     기본 캘린더 이름은 고정 키 `default` 이고 표시 이름은 FE 가 locale 로 정한다.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["CalendarResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        /** 캘린더 만들기 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @default c1
+                         * @enum {string}
+                         */
+                        color?: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8";
+                    };
+                };
+            };
+            responses: {
+                /** @description 생성됨 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["CalendarResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                409: components["responses"]["Conflict_409"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 휴지통 목록
+         * @description 지운 할 일(시리즈는 base 한 건)과 회고. 지운 시각 내림차순. `purgeAt = deletedAt + 30일`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "todo" | "entry";
+                    page?: number;
+                    size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["TrashListResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * 휴지통 비우기
+         * @description 휴지통의 할 일·회고를 영구 삭제한다(임베딩·청크 포함).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 내보내기 요청
+         * @description `worker.build_export` 가 zip 을 만든다(휴지통 제외). 완료되면 알림(`category: system`, 링크 `{kind: export, id}`).
+         *     사용자당 동시에 하나(1시간 넘게 진행 중이면 실패로 보고 새 요청을 받는다), 최근 24시간 3번.
+         *
+         *     | 범위 | md | json |
+         *     |---|---|---|
+         *     | retro | 폴더 구조대로 회고 한 편당 파일(머리에 날짜·종류), 폴더 없으면 `미분류/` | `retro.json` |
+         *     | todo | 월별 파일 `todo/YYYY-MM.md` | `todo.json`(반복 규칙 포함) |
+         *     | ai | 대화별 파일 | `ai.json`(대화와 메시지) |
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        scopes: ("retro" | "todo" | "ai")[];
+                        /**
+                         * @default md
+                         * @enum {string}
+                         */
+                        format?: "md" | "json";
+                    };
+                };
+            };
+            responses: {
+                /** @description 접수됨 */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: {
+                                id?: string;
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                409: components["responses"]["Conflict_409"];
+                422: components["responses"]["ValidationError_422"];
+                /** @description `EXPORT_DAILY_LIMIT` — details[0] `{limit, windowSeconds}` */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 내보내기 상태
+         * @description `ready` 면 `downloadUrl`(서명 URL, 24시간 — 다시 조회하면 새로 준다). `expiresAt` 은 파일을 지우는 시각(완료 + 7일).
+         *     그 뒤에는 410 `EXPORT_EXPIRED`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    export_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["ExportResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                /** @description `EXPORT_EXPIRED` */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{export_id}/download": {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 내보내기 내려받기 (서명 URL)
+         * @description 로그인 헤더 없이 `downloadUrl` 의 서명 토큰으로 받는다. zip.
+         *     운영(객체 저장소)에서는 **307** 로 저장소의 5분짜리 서명 URL 로 보낸다(`Content-Disposition: attachment`) —
+         *     브라우저 이동(`<a href>`·`window.location`)으로 열면 그대로 받아진다. 개발(로컬 저장)에서는 200 으로 바로 보낸다.
+         */
+        get: {
+            parameters: {
+                query: {
+                    token: string;
+                };
+                header?: never;
+                path: {
+                    export_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description zip (로컬 저장) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                /** @description 객체 저장소의 서명 URL(5분)로 이동 */
+                307: {
+                    headers: {
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                /** @description `EXPORT_EXPIRED` */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trash/{kind}/{item_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "todo" | "entry";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 되살리기
+         * @description 할 일은 반복 시리즈면 함께 지운 예외 회차까지 되살린다. Google 의 원래 일정은 지울 때 지웠으므로
+         *     연동 흔적을 비우고, 자동 보내기 조건(`calendarAutoPushTodo` + 그 캘린더의 `pushToGoogle`)이면 새 일정으로 다시 보낸다.
+         *     회고는 폴더가 없어졌으면 미분류로 돌아오고, 같은 날·종류의 회고가 이미 있으면 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "todo" | "entry";
+                    item_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trash/{kind}/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "todo" | "entry";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 바로 영구 삭제 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "todo" | "entry";
+                    item_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 캘린더 삭제
+         * @description 그 캘린더의 할 일은 기본 캘린더로 옮겨진다(calendar_id → null). 기본 캘린더는 409.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    calendar_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** 캘린더 수정 */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    calendar_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        color?: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8";
+                        sortOrder?: number;
+                        /**
+                         * @description 이 캘린더의 할 일을 Google Calendar 로 자동으로 보낼지. 자동 보내기는
+                         *     `calendarAutoPushTodo` 설정 **그리고** 이 값이 켜졌을 때만. 보내는 Google 쪽 대상은
+                         *     지금처럼 기본(primary) 캘린더 하나다.
+                         */
+                        pushToGoogle?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["CalendarResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+            };
+        };
+        trace?: never;
+    };
+    "/ai/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI 추천 (규칙 기반)
+         * @description 그날의 추천을 계산해 저장하고 돌려준다. LLM 을 부르지 않아 사용량에 세지 않는다.
+         *     - `overdue`: 끝내지 않았고 마감(due, 없으면 date)이 오늘 이전 — 오늘로/내일로 (조회 날짜가 오늘일 때만)
+         *     - `free_slot`: 그날 시간 없는 할 일을 일하는 시간(`workSchedule`) 안 빈 칸(기본 길이
+         *       `defaultTodoMinutes`, 시간 있는 할 일·Google 일정과 겹치지 않게)에 — `slot` 이 캘린더 흐린 칸
+         *     - `commit_match`: 그날 본인 커밋 메시지와 제목이 겹치는 끝내지 않은 할 일 — 끝냄으로
+         *     같은 할 일에 여러 종류가 겹치면 지난 마감 > 빈 칸 > 커밋 순으로 하나만. 넘긴 추천은 다시 안 나온다.
+         *
+         *     **행동 학습**(`ai_settings.learningEnabled`, 기본 켬) — 사용자 한 명의 기록만 쓴다. 기록이 없거나
+         *     끄면 위 규칙 그대로.
+         *     - 빈 칸: 끝낸 시각·직접 정한 시작 시각으로 배운 "평소 하던 시간대"(증거 5건 이상)에 가까운 칸부터
+         *       (추천·제안 적용으로 정한 시각·길이와 그 시각 그대로 끝낸 것은 증거에서 뺀다 — 앱이 고른 칸이 "평소" 가 되지 않게),
+         *       길이는 태그별 실제 길이(`(n × 중앙값 + 3 × 기본값) / (n + 3)`, 15분 단위) — 전체 기록 3건 미만이거나
+         *       15분 단위로 맞춰 기본값과 같으면 기본값 그대로(긴 기본값은 240분으로 자르지 않는다).
+         *     - 지난 마감: 최근 30일 **직접** 2번 이상 뒤로 미룬 일은 `reasonCode: overdue_deferred` 와 맨 앞 `drop`(내려놓기).
+         *       추천·제안을 적용해 옮긴 것은 미룸으로 세지 않는다.
+         *     - 순서·노출: 추천 반응(추천마다 마지막 적용·넘김·되돌림 하나) 20건부터 종류·상황(평일/주말 × 오전/오후/저녁)별 받아들일
+         *       확률을 톰슨 샘플링으로 뽑아 `확률 × 급함` 순. 낮게 뽑히면 이번엔 빼지만 가끔 다시 보인다(탐색).
+         *       같은 날·같은 시간대(사용자 tz 0~12시·12~18시·18~24시) 안에서는 추천마다 뽑힌 값이 같다 — 반응은 다음 시간대부터
+         *       순위에 쓰므로 하나를 적용·넘겨도 남은 추천의 노출·순서는 그대로다. 버튼은 자주 누른 순
+         *       (`drop` 은 맨 앞 고정) — 적용은 `actionCode` 로. 보였다가 순위에서 숨긴 추천은 다시 보이기 전까지
+         *       '무시'(그날 반응 없음)로 세지 않는다.
+         *     - `learned: true` = 학습한 값이 순서·시각·길이·문구에 쓰였다(학습한 시간대로 칸을 고르면 `reasonCode` 가 `free_slot` 이어도 true).
+         */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiSuggestionResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/suggestions/{suggestion_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 추천 적용
+         * @description 고른 행동의 `patch` 를 `PATCH /todos/{id}` 와 같은 규칙으로 적용한다(반복 회차·Google push·임베딩 포함).
+         *     바뀐 필드의 이전 값을 저장해 `undo` 로 되돌릴 수 있다. 가상 반복 회차였으면 `todoId` 는 새 예외 row id.
+         *     `code: drop`(내려놓기)은 할 일을 휴지통으로 보낸다(`DELETE /todos/{id}` 규칙) — `undo` 는 휴지통에서 되살린다
+         *     (이미 휴지통에서 직접 되살렸으면 추천만 되돌리고, 영구 삭제됐으면 404 `AI_SUGGESTION_NOT_FOUND`). 학습을 켰으면 적용을 기록한다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    suggestion_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description 고를 행동의 `actions[].code`(권장). 학습으로 버튼 순서가 바뀔 수 있어(자주 누른 순, 미룬 일은 `drop` 이 맨 앞)
+                         *     위치보다 안전하다. 없는 code 면 422 `AI_SUGGESTION_ACTION_INVALID`.
+                         */
+                        actionCode?: string;
+                        /**
+                         * @description `actions` 위치. `actionCode` 와 같이 보내면 그 위치의 code 가 같아야 한다(다르면 422 — 오래된 화면).
+                         *     둘 다 없으면 첫 행동.
+                         */
+                        actionIndex?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: {
+                                suggestion: components["schemas"]["AiSuggestionResponse"];
+                                todoId: string;
+                                /** @description = suggestion id. POST /ai/suggestions/{id}/undo */
+                                undoToken: string;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest_400"];
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/suggestions/{suggestion_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 추천 적용 되돌리기
+         * @description 바뀐 필드를 이전 값으로 되돌리고 추천을 다시 보이게(`shown`) 한다.
+         *     적용 뒤 사용자가 그 할 일을 또 고쳤거나 지웠으면(바뀐 필드가 적용 직후 값과 다르면)
+         *     `409 AI_SUGGESTION_STALE`(details `[{todoId}]`) — 사용자 편집을 덮지 않고 추천은 `applied` 그대로(학습 기록도 그대로).
+         *     되돌리면 적용이 남긴 학습 기록(옮김·시간 정함·끝냄)도
+         *     지운다 — 되돌린 변경은 학습에 세지 않는다. 학습에서 적용은 없던 일이 되고(적용한 상황·버튼·끝냄 보너스 모두),
+         *     되돌림은 이유 없는 넘김만큼 가벼운 '안 받아들임' 으로 센다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    suggestion_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiSuggestionResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/suggestions/{suggestion_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 추천 넘기기
+         * @description 같은 날 같은 (종류, 할 일) 추천은 다시 나오지 않는다. 적용한 추천은 먼저 되돌려야 한다(422) — 단 `drop`(내려놓기)을
+         *     적용한 추천은 바로 닫을 수 있다(할 일이 영구 삭제돼 되돌릴 수 없을 때, 넘김으로 기록하지 않음).
+         *     이미 넘긴 추천은 그대로 돌려준다(기록은 한 번). 본문은 선택 — `reason` 은 학습 무게만 바꾼다
+         *     (`not_needed` 1, 이유 없음 0.5, `not_now`·`wrong_time` 0.25).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    suggestion_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        reason?: "not_now" | "not_needed" | "wrong_time" | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiSuggestionResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/learning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 행동 학습 기록 지우기
+         * @description 추천 반응·할 일 옮김/끝냄 기록과 거기서 계산한 통계를 모두 지운다. 학습 켜짐/꺼짐(`learningEnabled`)은
+         *     그대로 둔다. 기록은 따로 지우지 않아도 180일이 지나면 `worker.purge_ai_conversations`(하루)가 지운다.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI 사용량 + 추천 효과
+         * @description 하루·한 달 AI 요청 수(사용자 tz). 상한은 env `AI_DAILY_REQUEST_LIMIT`(50)·`AI_MONTHLY_REQUEST_LIMIT`(1000).
+         *     넘으면 대화 요청이 `429 AI_USAGE_LIMIT_EXCEEDED`. 규칙 기반 추천은 세지 않는다.
+         *     요청 수는 메시지를 보낼 때(`POST .../messages` 202) 센다 — 그 차례가 실패해도 한 번으로 남는다.
+         *     `learning` 은 최근 30일 추천 반응 수와 비율(분모 0 이면 null). 학습을 끄면 새 기록이 없어 0 으로 줄어든다.
+         *     반응은 추천마다 마지막 반응 하나로 센다 — 적용 → 되돌림이면 `undone` 만, 다시 적용하면 `applied` 만.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: {
+                                day: {
+                                    used?: number;
+                                    limit?: number;
+                                };
+                                month: {
+                                    used?: number;
+                                    limit?: number;
+                                };
+                                learning: {
+                                    enabled: boolean;
+                                    /** @description 순서·노출에 학습을 쓰기 시작했는지(추천 반응 20건 이상) */
+                                    ready: boolean;
+                                    /** @description 보이거나 반응한 추천 수 */
+                                    shown: number;
+                                    /** @description 적용하고 되돌리지 않은 추천 수 */
+                                    applied: number;
+                                    dismissed: number;
+                                    /** @description 마지막 반응이 되돌림인 추천 수 */
+                                    undone: number;
+                                    /** @description 적용한 그날 끝낸 수 */
+                                    doneAfterApply: number;
+                                    /** @description applied / shown */
+                                    acceptRate: number | null;
+                                    /** @description undone / (applied + undone) */
+                                    undoRate: number | null;
+                                    /** @description doneAfterApply / applied */
+                                    doneAfterApplyRate: number | null;
+                                };
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI 대화 목록 (최근순) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiConversationResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        /** AI 대화 만들기 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description 비우면 첫 메시지가 제목 */
+                        title?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 생성됨 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiConversationResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** AI 대화 지우기 (메시지 함께, 적용한 제안의 되돌리기 기록은 남음) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: unknown;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        /** 대화 메시지 (오래된 순) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiMessageResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        put?: never;
+        /**
+         * 메시지 보내기 (한 차례 실행, 202)
+         * @description 사용량 한 번을 원자적으로 센 뒤(넘으면 `429 AI_USAGE_LIMIT_EXCEEDED` — 동시에 보내도 상한을 넘지 않음)
+         *     사용자 메시지를 저장하고
+         *     `worker.run_ai_turn`(ai_tasks 큐)에 맡긴다. 진행은 `GET .../stream?after={응답 data.id}` SSE 로 받는다.
+         *     모델은 읽기 도구(`list_todos`, `list_events`, `list_commits`, `search_retros`, `get_settings`)를
+         *     바로 쓰고, 바꾸는 일은 제안(`propose_todos`, `propose_moves`, `propose_retro_draft`)으로만 한다 —
+         *     차례가 끝나도 데이터는 그대로다. 설정에서 끈 출처의 도구는 모델에게 넘기지 않는다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @description FE 화면 맥락(저장만 한다) */
+                        context?: Record<string, never> | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description 접수됨 */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiMessageResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                429: components["responses"]["RateLimited_429"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/conversations/{conversation_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 한 차례 진행 SSE
+         * @description `text/event-stream`. 각 `data` 는 JSON:
+         *     - `{type: step, text}` 진행 문장("내일 일정을 확인하고 있어요")
+         *     - `{type: proposal, proposal}` 제안 하나(AiProposalResponse 모양 — 다시 조회할 필요 없음, `provenance` 포함)
+         *     - `{type: delta, text}` 답 글자(조각) — 서버가 원격 이미지·HTML·숨긴 링크를 빼고 보낸다(외부 데이터를 읽은
+         *       차례는 URL 도 `[링크 숨김]`). **FE 는 답을 일반 텍스트로만 그린다**(마크다운 이미지·HTML 렌더 금지).
+         *     - `{type: done, messageId, proposalIds, replyTo}` 끝 — 답이 커밋된 뒤 보낸다
+         *     - `{type: error, code, replyTo}` 실패(`AI_LLM_UNAVAILABLE`, `INTERNAL_ERROR`, `TIMEOUT` …)
+         *     모든 이벤트의 `replyTo` 는 그 차례를 시작한 사용자 메시지 id(`TIMEOUT` 에는 없음).
+         *     먼저 구독한 뒤 상태를 본다 — 차례가 이미 끝났으면 `done`(실패한 차례면 그 `error`)을
+         *     한 번 보내고 닫는다. `proposal` 은 차례가 커밋된 뒤 `done` 직전에 모아 보낸다(유령 제안 방지).
+         *     놓친 제안은 `GET /ai/conversations/{id}/proposals` 로 다시 읽는다. 최대 420초.
+         *     **`after` 를 넘기는 것을 권장** — POST 의 202 는 요청 커밋 전에 나가므로, 곧바로 연 스트림은 새
+         *     메시지를 아직 못 보고 이전 차례의 답을 마지막으로 본다. `after`(POST 가 돌려준 사용자 메시지 `id`)를
+         *     주면 그 메시지에 대한 답(`replyTo` 가 같은 답)만 끝으로 보고, 다른 차례의 이벤트(진행·제안·끝)는 넘긴다 —
+         *     이전 차례가 끝나기 전에 다음 메시지를 보내 차례가 겹쳐도 이전 차례의 끝으로 닫히지 않는다. 없으면 예전처럼
+         *     마지막 메시지가 답이면 끝(하위 호환).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 방금 보낸 사용자 메시지 id(`POST .../messages` 응답 `data.id`) */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    conversation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SSE 스트림 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/conversations/{conversation_id}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 대화에서 나온 제안 (만든 순)
+         * @description 다시 열었을 때·SSE 를 놓쳤을 때 제안 카드를 되살린다.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiProposalResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        /** 제안 조회 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposal_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiProposalResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/proposals/{proposal_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 제안 적용 (고른 항목만, 한 트랜잭션)
+         * @description `itemKeys` 를 생략하면 전부. add = 새 할 일(POST /todos 규칙), move = 날짜·시간 바꾸기(PATCH 규칙),
+         *     retro_draft = 일간 회고(POST /entries 규칙). 하나라도 실패하면 전부 롤백.
+         *     move 는 적용 전에 대상이 제안이 본 값과 같은지 본다 — 다르면 `409 AI_PROPOSAL_STALE`(details `[{key, todoId}]`).
+         *     응답 `applied` 에 항목별 결과(`todo_id`/`entry_id`, 만들었는지, 이전 값). 1차는 항상 사용자 확인(자동 적용 없음).
+         *
+         *     **프롬프트 주입 방어**: 제안의 `provenance.tainted` 가 true 면(다른 사람이 쓴 데이터 — 초대 일정·커밋 —
+         *     를 읽은 뒤, 또는 지시문 같은 데이터를 본 뒤, 또는 예약 실행에서 만든 제안) `confirmUntrusted: true` 없이 보내면
+         *     `409 AI_PROPOSAL_CONFIRM_REQUIRED`(details `[{sources, flagged}]`). FE 는 경고("다른 사람이 만든 일정 내용을
+         *     읽고 만든 제안이에요")와 항목을 보여 준 뒤 사용자가 확인하면 `confirmUntrusted: true` 로 다시 보낸다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposal_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        itemKeys?: string[] | null;
+                        /**
+                         * @description `provenance.tainted` 제안을 사용자가 경고를 보고 적용함
+                         * @default false
+                         */
+                        confirmUntrusted?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiProposalResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/proposals/{proposal_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 제안 되돌리기 (적용한 것만)
+         * @description 만든 할 일·회고는 지우고, 바꾼 할 일은 이전 값으로. 적용 뒤 사용자가 그 할 일을 또 고쳤거나
+         *     지웠으면 그 항목은 건드리지 않고 `skipped` 에 key 를 넣는다. 상태는 `undone`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposal_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: {
+                                proposal: components["schemas"]["AiProposalResponse"];
+                                skipped: string[];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/proposals/{proposal_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 제안 넘기기 (pending 만) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposal_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiProposalResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI 비서 설정 (행이 없으면 기본값) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiSettingsResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * AI 비서 설정 수정 (보낸 필드만)
+         * @description `tools` 는 보낸 출처만 바뀐다. `confirmMode` 는 1차에 `always` 고정이라 받지 않는다.
+         *     `retentionDays` 0 = 보관 안 함(하루 지난 대화를 지움).
+         *     `learningEnabled` false 면 행동 학습 기록을 남기지 않고 추천에 쓰지 않는다(이미 쌓인 기록은 남는다 —
+         *     지우려면 `DELETE /ai/learning`).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        petEnabled?: boolean;
+                        tools?: {
+                            calendar?: boolean;
+                            todo?: boolean;
+                            retro?: boolean;
+                            github?: boolean;
+                        };
+                        /** @enum {string} */
+                        answerLength?: "short" | "normal" | "detail";
+                        deepSearch?: boolean;
+                        memoryEnabled?: boolean;
+                        /** @enum {integer} */
+                        retentionDays?: 0 | 30 | 90 | 365;
+                        learningEnabled?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiSettingsResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/ai/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 알려 둔 것 (대화마다 프롬프트 앞에 실림 — memoryEnabled 일 때) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiMemoryResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        /** 알려 두기 (최대 50개, 200자) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 생성됨 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiMemoryResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/memories/{memory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 알려 둔 것 지우기 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memory_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: unknown;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 예약한 일 목록 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiScheduleResponse"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        /**
+         * 예약하기 (최대 20개)
+         * @description `worker.dispatch_ai_schedules`(5분)가 시각(사용자 tz)이 된 예약을 대화로 한 차례 돌리고 결과를
+         *     `category: schedule` 알림(링크 `{kind: ai_conversation, id}`)으로 보낸다. 만들어진 제안은 사용자가
+         *     알림에서 열어 적용한다. 사용량 상한을 넘었으면 그날은 건너뛴다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AiScheduleInput"];
+                };
+            };
+            responses: {
+                /** @description 생성됨 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiScheduleResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/schedules/{schedule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 예약 지우기 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    schedule_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: unknown;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** 예약 수정 (보낸 필드만) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    schedule_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        prompt?: string;
+                        repeat?: components["schemas"]["AiScheduleRepeat"];
+                        enabled?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"] & {
+                            data?: components["schemas"]["AiScheduleResponse"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
         trace?: never;
     };
     "/todos/tags/search": {
@@ -1033,13 +3388,13 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * 할 일 삭제
-         * @description 연동돼 있던 Google Calendar 이벤트가 있으면 best-effort 로 함께 삭제된다 (백그라운드 task, 응답을 지연시키지 않음). 반복 시리즈의 경우 `recurrenceScope` 로 삭제 범위를 지정할 수 있다.
+         * 할 일 삭제 (휴지통으로)
+         * @description 일반 할 일과 반복 시리즈 전체(`recurrenceScope=all`)는 휴지통으로 간다 — 30일 안에 `POST /trash/todo/{id}/restore` 로 되살릴 수 있고, 모든 조회에서 빠진다. `this`·`following` 은 시리즈 규칙 변경이라 휴지통을 거치지 않는다. 연동돼 있던 Google Calendar 이벤트가 있으면 best-effort 로 함께 삭제된다 (백그라운드 task, 응답을 지연시키지 않음).
          */
         delete: {
             parameters: {
                 query?: {
-                    /** @description 반복 시리즈 삭제 범위. `this` = 해당 회차만 취소, `following` = 해당 회차부터 이후 모든 회차 삭제(시리즈 잘라내기), `all` = 시리즈 전체(베이스 + 모든 예외) 삭제. 비반복 todo 에는 무시된다. */
+                    /** @description 반복 시리즈 삭제 범위. `this` = 해당 회차만 취소, `following` = 해당 회차부터 이후 모든 회차 삭제(시리즈 잘라내기), `all` = 시리즈 전체(베이스 + 모든 예외) 삭제. 비반복 todo 에는 무시된다. `todo_id` 가 가상 인스턴스 합성 id(`{base_id}::{slot_date}`, `is_virtual: true`, DB row 없음)인 경우에도 `this` 는 404 가 아니라 해당 슬롯의 CANCELLED 예외 row 를 실체화하는 방식으로 정상 처리된다 — PATCH 의 `recurrence_scope: this`(예외 row 실체화/수정)와 동일한 패턴. */
                     recurrenceScope?: "this" | "following" | "all";
                 };
                 header?: never;
@@ -1408,7 +3763,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** 엔트리 삭제 */
+        /**
+         * 엔트리 삭제 (휴지통으로)
+         * @description 30일 안에 `POST /trash/entry/{id}/restore` 로 되살릴 수 있다. 목록·검색·요약·주제 근거에서 빠진다.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -1509,7 +3867,46 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 전체 폴더 목록 — id·이름·부모만
+         * @description 사용자의 모든 폴더를 평평한 배열로 반환한다. 페이지네이션 없음.
+         *
+         *     용도는 **id → 이름 → 조상 사슬 해결**이다. 검색 결과처럼 폴더를
+         *     가로지르는 목록에서 각 항목의 소속 폴더 경로("A › B › C")를 조립할 때,
+         *     FE 는 한 번도 열어본 적 없는 폴더의 이름이 필요하다. `GET
+         *     /folders/contents` 는 직계 하위만 주므로 조상을 알 수 없다.
+         *
+         *     폴더 카드 뱃지용 개수(`folderCount`/`entryCount`)는 담지 않는다 —
+         *     전체 폴더에 대해 집계를 걸게 되는데 이 응답의 소비처는 그 값을 쓰지
+         *     않는다. 뱃지는 `GET /folders/contents` 가 주는 값을 그대로 쓴다.
+         *
+         *     정렬은 `name ASC, id ASC` — `GET /folders/contents` 의 폴더 정렬과 동일.
+         *
+         *     최대 2000개까지만 반환한다 — 페이지네이션 대신 두는 안전장치로,
+         *     병리적인 폴더 수에서 응답이 무한정 커지는 것만 막는다. 잘리면
+         *     클라이언트의 경로 조립이 모르는 id 에서 멈추고 부분 경로만 보여준다.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 조회 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseFolderList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
         put?: never;
         /**
          * 폴더 생성
@@ -1571,9 +3968,24 @@ export interface paths {
          *       weekly/monthly/yearly=`retro_summaries`).
          *     - `retroType` 생략 → 4개 타입을 모두 합쳐 최신순으로 정렬한 "전체" 뷰.
          *
-         *     응답은 `folders`(직계 하위 폴더)와 `entries`(직계 회고록)로 분리되어
-         *     내려온다 — 폴더와 회고록은 서로 다른 리소스라 하나의 배열로 합치지 않는다
-         *     (`GET /search` 의 `{todos, entries}` 분리와 동일한 이유).
+         *     **페이지네이션은 폴더와 회고록을 합친 하나의 시퀀스에 적용된다.**
+         *
+         *         seq = [폴더: name ASC, id ASC] ++ [회고록: dateKey DESC, id DESC]
+         *
+         *     `page`/`size` 는 이 `seq` 의 오프셋이다. 폴더 블록이 먼저 소진된 뒤
+         *     회고록이 이어진다 — 폴더 25개·회고록 100건·size 20 이면 1페이지는
+         *     폴더 20개, 2페이지는 폴더 5개 + 회고록 15건, 3페이지부터 회고록 20건씩.
+         *
+         *     `id` tie-break 는 필수다. "전체" 뷰는 두 테이블을 합치므로 같은
+         *     `dateKey` 가 여러 건 나오고, 정렬이 비결정적이면 페이지 경계에서
+         *     항목이 누락되거나 중복된다.
+         *
+         *     `retroType` 필터는 회고록에만 걸린다 — 폴더 목록·개수는 타입과 무관하다.
+         *
+         *     응답은 `folders`(이 페이지 구간의 폴더 조각)와 `entries`(폴더가 쓰고 남은
+         *     칸에 채운 회고록 조각)로 분리되어 내려온다 — 폴더와 회고록은 서로 다른
+         *     리소스라 하나의 배열로 합치지 않는다(`GET /search` 의 `{todos, entries}`
+         *     분리와 동일한 이유).
          */
         get: {
             parameters: {
@@ -1627,8 +4039,8 @@ export interface paths {
         post?: never;
         /**
          * 폴더 삭제
-         * @description 폴더만 삭제되고 내용물(하위 폴더·회고록)은 삭제되지 않는다 — 하위 폴더의
-         *     `parentFolderId`, 안의 회고록의 `folderId` 는 최상위로 자동 해제(orphan)된다.
+         * @description 폴더를 지우고, 바로 안의 회고는 휴지통으로 보낸다(폴더 자체는 휴지통에 넣지 않는다).
+         *     하위 폴더는 최상위로 자동 해제(orphan)된다. 휴지통에서 되살린 회고는 미분류로 돌아온다.
          */
         delete: {
             parameters: {
@@ -1707,18 +4119,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 통합검색 (Todo + 회고 daily entry)
-         * @description Todo(`title`)와 회고 daily entry(`title`+`content`)를 동시 검색한다. 두 리소스의
-         *     관련도 점수는 서로 비교 불가능해 하나로 합치지 않고 타입별로 나눠 반환한다.
-         *     weekly/monthly/annual 요약은 이 검색에 포함되지 않는다(회고록 목록 페이지의
-         *     `GET /entries/paginated?q=` 사용).
+         * 통합검색 (Todo + 회고 + 주제)
+         * @description `scope` 에 따라 Todo(`title`), 회고 전 종류(`title`+`content`, 응답의 `retro_type` 으로 구분),
+         *     주제(이름·설명 부분 일치)를 동시 검색한다. 리소스마다 관련도 점수를 비교할 수 없어
+         *     하나로 합치지 않고 타입별로 나눠 반환한다. 범위 밖 타입은 빈 배열.
          */
         get: {
             parameters: {
                 query: {
                     q: string;
-                    /** @description 타입별(todos/entries 각각) 최대 반환 개수 */
+                    /** @description 타입별(todos/entries/topics 각각) 최대 반환 개수 */
                     limit?: number;
+                    scope?: "all" | "todo" | "retro" | "topic";
                 };
                 header?: never;
                 path?: never;
@@ -1779,6 +4191,13 @@ export interface paths {
          *     `{ summaryType, limit, windowSeconds, retryAfterSeconds }` 포함.
          *     FE 가 사전에 잔여 한도를 알고 싶으면 `GET /summaries/usage` 호출.
          *
+         *     ### 소스가 없는 기간 (수동·자동 동일)
+         *     요약할 회고·할 일(월간/연간은 사용 가능한 하위 요약 포함)이 하나도 없으면 AI 를 호출하지
+         *     않고 `completed` + 안내 문구(`markdown`, locale 별 — 예: "이 기간에 기록된 회고가
+         *     없습니다.")로 완료한다. 캘린더 일정만 있는 기간도 여기에 해당한다. 이 경우 요약 완료
+         *     **알림은 보내지 않는다**(SSE `completed` 이벤트는 보냄). 이미 카운트된 호출 한도는
+         *     돌려주지 않는다. 이후 그 기간에 회고를 쓰고 `force=true` 로 재생성하면 정상 요약된다.
+         *
          *     ### 데이터 소스 정책 (수동·자동 동일)
          *     - **weekly** : 그 주의 일일 회고(JournalEntry) + 그 주의 **`in-progress` / `done` 상태 todo** 직접 사용.
          *       `not-start` todo 는 제외.
@@ -1790,7 +4209,7 @@ export interface paths {
          *
          *     ### 프롬프트 / 출력 언어 정책
          *     - 시스템 지시문은 **영어**로 작성 — LLM 안정성 확보.
-         *     - 출력 콘텐츠 언어는 사용자 `locale` (PUT /settings) 기준 (`ko` → 한국어, `en` → 영어, 그 외 best-effort).
+         *     - 출력 콘텐츠 언어는 사용자 `locale` (PATCH /settings/general) 기준 (`ko` → 한국어, `en` → 영어, 그 외 best-effort).
          *     - JSON 키는 항상 영어 (`achievements`, `challenges`, `learnings`, `next_focus`). Gemini `response_schema` 로 형태 강제.
          *     - 사용자 템플릿(`autoSummaryTemplates.{weekly|monthly|annual}`)은 스타일 가이드로만 적용되며
          *       `<USER_TEMPLATE>` 태그로 격리. JSON 스키마 / 언어 규칙은 사용자 템플릿으로 변경 불가 (시스템 메시지가 명시 거부).
@@ -1805,8 +4224,8 @@ export interface paths {
                 query: {
                     type: components["schemas"]["SummaryType"];
                     /**
-                     * @description 생략 시 직전 기간 자동 계산 (지난 주 월~일 / 지난 달 / 작년).
-                     *     지정 시 해당 기간의 시작일 (월요일/1일/1월1일).
+                     * @description 생략 시 직전 기간 자동 계산 (지난 주 — 사용자 `week_start` 기준 월~일 또는 일~토 / 지난 달 / 작년).
+                     *     지정 시 해당 기간의 시작일 (주 시작 요일/1일/1월1일).
                      */
                     periodStart?: string;
                     /**
@@ -2124,6 +4543,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/settings/auto-summary/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * [v2] summary_type 별 활성 템플릿 설정 (알 수 없는 키 거절)
+         * @description v1 `PUT /settings/auto-summary/active` 와 동일하되, 본문에 `weekly`/`monthly`/`annual` 외의 키가 있으면
+         *     `422 VALIDATION_ERROR` (`details[].field` 에 키 이름). v1 은 알 수 없는 키를 조용히 무시하고 200 을 반환한다
+         *     (예: 회고 타입명 `yearly` — 요약 타입은 `annual`).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetActiveSummaryTemplatesRequest"];
+                };
+            };
+            responses: {
+                /** @description ok — 갱신된 SettingsResponse */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/summaries/readiness": {
         parameters: {
             query?: never;
@@ -2367,10 +4834,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 주제 목록 조회 */
+        /**
+         * 주제 목록 조회
+         * @description 각 주제에 묶이는 회고/할 일 개수(`entry_count`/`todo_count`)와 마지막 정리 시점
+         *     (`digest_watermark_date_key`)을 함께 반환한다. pill 에 쓰는 숫자는
+         *     `entry_count + todo_count` 를 FE 가 합산한다.
+         *
+         *     카운트는 `GET /topics/{topic_id}/stats` 와 같은 매칭·캐시(TTL 300초)를 공유하므로
+         *     두 응답의 수치는 항상 일치한다.
+         *
+         *     카드용 보강 필드: `digest_status`, `digest_summary`(구조화 정리의 한 줄 요약),
+         *     `period_start_date_key`/`period_end_date_key`(정리 항목 날짜, 정리가 없으면 매칭 결과),
+         *     `unreflected_entry_count`(워터마크 이후 회고 수 — stats 와 같은 계산).
+         *     `?include=recent` 면 `recent_items`(사용자 tz 오늘 이전 항목, 최신 5개)도 채운다.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    include?: "recent";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2424,7 +4906,9 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                topic_id: string;
+            };
             cookie?: never;
         };
         get?: never;
@@ -2453,6 +4937,137 @@ export interface paths {
         };
         options?: never;
         head?: never;
+        /**
+         * 주제 수정 (이름·설명)
+         * @description `name`/`description` 모두 선택 — 생략하면 그 필드는 변경하지 않는다.
+         *     이름을 바꿔도 기존 정리 문서(digest)는 유지되며 재생성이 트리거되지 않는다.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topic_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTopicRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정됨 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseTopic"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/topics/{topic_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 주제 통계 조회
+         * @description 정리 문서 생성 여부와 무관하게 항상 조회 가능하다(정리한 적 없는 주제도 통계는 나온다).
+         *
+         *     집계 대상은 정리 문서 생성 때와 **같은 매칭 규칙**(주제 이름·설명 임베딩 기반 벡터
+         *     유사도 검색)으로 이 주제에 묶이는 회고/할 일이다. 따라서:
+         *     - `todo_counts` 는 `not-start` 상태 할 일을 **포함하지 않는다**(매칭 대상이 `in-progress`/`done` 뿐).
+         *     - 문단 길이가 최소 청크 길이(20자) 미만인 아주 짧은 회고는 임베딩 청크가 없어 집계되지 않는다.
+         *     - 회고/할 일 작성 후 임베딩 배치(5분 주기)가 돌기 전까지는 반영되지 않는다.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topic_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseTopicStats"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topics/{topic_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * 주제에 묶인 소스(회고·할 일) 목록
+         * @description "이 정리 문서가 무엇을 읽고 썼는가"를 보여주는 목록. 회고와 할 일을 한 목록에 섞어
+         *     `date_key` 내림차순으로 반환한다(동률은 `id` 내림차순).
+         *
+         *     **주의**: 정리 문서 생성 시점의 입력 소스를 저장해 두지 않으므로, 이 목록은
+         *     **요청 시점에 매칭을 다시 계산한 결과**다. 마지막 정리 이후 추가된 회고가 있으면
+         *     문서가 실제로 반영한 범위보다 넓을 수 있다 — 문서의 기준 시점은 응답의
+         *     `digest_watermark_date_key` 로 판단한다.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    topic_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseTopicSourcePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -2465,7 +5080,36 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 주제 정리 문서 생성/재생성 요청(비동기) */
+        /**
+         * 주제 정리 문서 생성/재생성 요청(비동기)
+         * @description `status` 를 `pending` 으로 되돌리고 백그라운드 생성을 큐에 넣는다.
+         *     **재생성 중에도, 실패한 뒤에도 직전 `content` 는 지워지지 않는다** — 새 내용은
+         *     생성에 성공했을 때만 덮어쓴다. FE 는 "정리 중 / 실패" 화면에서도 이전 문서를
+         *     그대로 보여줄 수 있다.
+         *
+         *     **생성 한도**: 사용자별 24시간 sliding window 10회(`TOPIC_DIGEST_RATE_LIMIT`,
+         *     `TOPIC_DIGEST_RATE_WINDOW_SECONDS`). 실제로 생성이 큐에 들어갈 때만 센다 — 이미
+         *     생성 중이라 409 로 거절된 요청은 세지 않는다. 초과 시
+         *     `429 TOPIC_DIGEST_RATE_LIMIT_EXCEEDED`, `details[0]` 에
+         *     `{ limit, windowSeconds, retryAfterSeconds }`.
+         *
+         *     **재생성 범위**: 서버가 자동으로 전체/증분을 고른다(요청 파라미터 없음).
+         *     - **증분**: 직전 문서 본문 + 마지막 생성 이후 새로 쓰이거나 수정된 매칭 회고를 병합해
+         *       문서 전체를 다시 쓴다. 직전 본문을 함께 넘기므로 문서가 최근 내용만 다루도록 좁아지지
+         *       않는다.
+         *     - **전체**(주제 전체 소스를 다시 읽음): 최초 생성, 주제 이름·설명 변경(서버의
+         *       프롬프트·모델·검색 설정 변경 포함), 연속 증분이
+         *       `TOPIC_DIGEST_FULL_REGEN_EVERY`(기본 5)회에 도달, 이미 반영된 회고가 수정·삭제됨,
+         *       **새 소스가 없는데 재생성을 요청함**(= 현재 결과를 다시 쓰고 싶다는 뜻), 소스가 적어
+         *       전체 생성이 증분보다 입력이 작거나 같음 중 하나.
+         *
+         *     회고 발췌는 매칭된 단락과 같은 회고의 앞뒤 단락(`TOPIC_DIGEST_NEIGHBOR_WINDOW`, 기본 1)
+         *     을 함께 싣는다.
+         *
+         *     `watermark_date_key` 는 증분 커서가 아니라 **"이 문서가 언제 기준인가"** 를 뜻한다
+         *     — FE 의 "MM.DD까지 반영됨" 배너와 `unreflected_entry_count` 계산의 기준점이다.
+         *     증분 커서는 서버 내부의 생성 시각으로 따로 관리한다.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2486,6 +5130,7 @@ export interface paths {
                         "application/json": components["schemas"]["ApiResponseTopicDigest"];
                     };
                 };
+                429: components["responses"]["RateLimited_429"];
             };
         };
         delete?: never;
@@ -2501,7 +5146,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 주제 정리 문서 조회 */
+        /**
+         * 주제 정리 문서 조회
+         * @description `structured` 는 구조화 정리(큰 주제·날짜별 한 일·근거)다. 구조화 도입 전 정리는 null —
+         *     FE 는 "다시 정리하면 날짜별로 볼 수 있어요"와 정리하기를 보여 준다.
+         *     `sources` 는 `structured` 가 가리키는 근거의 **현재** 정보(근거 id → 정보)다. 할 일 상태는
+         *     정리 시점이 아니라 지금 값이다. 지운 근거는 빠지므로 FE 는 그 항목을 "지운 자료"로 흐리게 보인다.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2539,7 +5190,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 주제 정리 문서 생성 완료 SSE 구독 */
+        /**
+         * 주제 정리 진행 상황 SSE 구독
+         * @description `text/event-stream`. 생성이 끝날 때까지 진행률 이벤트를 흘리고 종료 상태에서 닫는다.
+         *     요청 시점에 이미 `completed`/`failed` 면 그 상태를 한 번 보내고 즉시 닫는다.
+         *     120초 안에 끝나지 않으면 `{"status":"timeout"}` 을 보내고 닫는다.
+         *
+         *     진행률 이벤트: `{"status":"in_progress","processed":9,"total":24}`
+         *     - `total` 은 **이번 생성에 투입되는 소스 수**(회고는 엔트리 단위 + 할 일)다. 전체
+         *       생성이면 보통 `GET /topics/{topic_id}/stats` 의 `entry_counts.total + todo_counts.total`
+         *       과 일치하지만(프롬프트 상한 `TOPIC_SEARCH_LIMIT`, 종류별 기본 200 **청크**에 걸리는
+         *       아주 큰 주제는 더 작다), 증분 생성이면 새 회고 수 + 할 일 수라 훨씬 작다. FE 는
+         *       stats 와 비교하지 말고 이 페이로드의 `total` 을 그대로 쓴다.
+         *     - `processed` 는 프롬프트에 접어 넣은 소스의 정확한 누계이며 배치 단위(기본 5개)로
+         *       발행된다. 소스 조합은 빠른 로컬 연산이라 이벤트가 짧은 시간에 몰리고, 가장 오래
+         *       걸리는 AI 생성 구간은 더 잘게 쪼개지지 않는다(마지막 진행률 → `completed`).
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2556,7 +5222,16 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        /**
+                         * @example data: {"status":"in_progress","processed":0,"total":24}
+                         *
+                         *     data: {"status":"in_progress","processed":5,"total":24}
+                         *
+                         *     data: {"status":"completed"}
+                         */
+                        "text/event-stream": string;
+                    };
                 };
             };
         };
@@ -2634,7 +5309,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 알림 목록 조회 */
+        /**
+         * 알림 목록 조회
+         * @description 방해 금지(`quietHours`) 중 만든 알림은 그 시간이 끝날 때까지 목록·SSE 에 나오지 않는다.
+         *     끝나면 `worker.flush_quiet_notifications`(5분)가 SSE 로 보낸다. 사용자가 끈 종류
+         *     (`notificationPrefs`)는 아예 만들지 않는다(`system` 은 끌 수 없음).
+         */
         get: {
             parameters: {
                 query?: {
@@ -2844,8 +5524,32 @@ export interface paths {
                 401: components["responses"]["Unauthorized_401"];
             };
         };
-        /** 유저 설정 수정 (전체 교체) */
-        put: {
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/general": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 일반 설정 수정 (언어, 주 시작 요일, 화면 설정)
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -2857,13 +5561,95 @@ export interface paths {
                     /**
                      * @example {
                      *       "locale": "ko",
-                     *       "autoSummaryWeekly": true,
-                     *       "autoSummaryMonthly": true,
-                     *       "autoSummaryYearly": false,
-                     *       "notificationRetentionDays": 30
+                     *       "weekStart": "sun",
+                     *       "uiPreferences": {
+                     *         "startTab": "calendar",
+                     *         "timeFormat": "24h"
+                     *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["UpdateSettingsRequest"];
+                    "application/json": components["schemas"]["PatchGeneralSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                /** @description `SETTINGS_UI_PREFS_TOO_LARGE` — 병합 후 uiPreferences 가 8KB 초과 */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/settings/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 일하는 시간·기본 할 일 길이·하루 마무리 알림 수정
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "workSchedule": {
+                     *         "days": [
+                     *           1,
+                     *           2,
+                     *           3,
+                     *           4,
+                     *           5
+                     *         ],
+                     *         "perDay": {
+                     *           "1": {
+                     *             "from": "09:00",
+                     *             "to": "18:00"
+                     *           },
+                     *           "5": {
+                     *             "from": "09:00",
+                     *             "to": "15:00"
+                     *           }
+                     *         }
+                     *       },
+                     *       "dayEndReminder": {
+                     *         "enabled": true,
+                     *         "at": "21:30"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PatchWorkSettingsRequest"];
                 };
             };
             responses: {
@@ -2880,11 +5666,285 @@ export interface paths {
                 422: components["responses"]["ValidationError_422"];
             };
         };
-        post?: never;
+        trace?: never;
+    };
+    "/settings/email-digest/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 주간 이메일 수신 거부 링크 (메일)
+         * @description **상태를 바꾸지 않는다** — 메일 보안 스캐너가 링크를 미리 열어도 구독이 풀리지 않게,
+         *     `{frontend_url}/unsubscribe?token=...` 확인 화면으로 303 리다이렉트만 한다.
+         */
+        get: {
+            parameters: {
+                query: {
+                    token: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description FE 확인 화면으로 이동 */
+                303: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * 주간 이메일 수신 거부 (토큰)
+         * @description **인증 없음** — 메일 링크의 서명 토큰(60일)으로 `emailDigest = off`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 해제됨 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/settings/auto-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 자동 요약 on/off 수정
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "autoSummaryWeekly": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PatchAutoSummarySettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/settings/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 알림 설정 수정
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "notificationRetentionDays": 30
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PatchNotificationSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/settings/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Google Calendar 연동 설정 수정
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "calendarAutoPushTodo": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PatchCalendarSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
+        trace?: never;
+    };
+    "/settings/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * GitHub 설정 수정 (회고 push 대상 저장소)
+         * @description 보낸 필드만 바꾸고 나머지 설정은 유지한다. 응답은 전체 설정.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "pushTargetRepositoryId": "repo_3f8a9c1b2d4e"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PatchGitHubSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description 수정 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseSettings"];
+                    };
+                };
+                /** @description `GITHUB_REPOSITORY_NOT_LINKED` — push 대상이 연결된 저장소가 아님 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                422: components["responses"]["ValidationError_422"];
+            };
+        };
         trace?: never;
     };
     "/settings/country": {
@@ -3696,9 +6756,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 지정 날짜(기본=오늘)의 커밋 모음
-         * @description 사용자의 `commitReadEnabled=true` 저장소들에서 지정 날짜의 커밋을 모아
-         *     시간 내림차순으로 반환한다.
+         * 지정 날짜(기본=오늘) 또는 기간의 커밋 모음
+         * @description 사용자의 `commitReadEnabled=true` 저장소들에서 지정 날짜(`date`) 또는 기간(`from`~`to`,
+         *     포함, 최대 31일)의 커밋을 모아 시간 내림차순으로 반환한다. 커밋마다 `dateKey`(사용자 tz
+         *     기준 날짜)가 있어 FE 는 그 값으로 묶는다. `date` 와 `from`/`to` 는 함께 쓸 수 없다
+         *     (`422 GITHUB_COMMIT_QUERY_INVALID`).
+         *
+         *     ### 캐시
+         *     저장소 × 사용자 tz 날짜 단위로 캐시한다(오늘·어제 5분, 그 이전 24시간). 캐시에 없는 날짜가
+         *     있는 저장소만 GitHub 를 부르며, 빠진 날짜 구간을 branch 마다 한 번에 받는다.
+         *     저장소 연결·해제·커밋 읽기 설정 변경·동기화 시 그 사용자 캐시를 지우고, 키에 사용자 tz 와
+         *     GitHub login 이 섞여 있어 tz 변경·다른 계정 연결 시에도 옛 값이 쓰이지 않는다.
+         *     한 호출 상한(500개)에 걸린 구간은 잘렸을 수 있어 캐시하지 않는다. 오늘 이후 날짜는 조회하지 않는다.
          *
          *     ### 규칙
          *     - **타임존**: 항상 `user.timezone` 기준. 별도 `tz` 쿼리 파라미터를 받지 않는다.
@@ -3721,8 +6790,8 @@ export interface paths {
          *     - **scope 정책**: OAuth scope = `user:email,public_repo`. **public repo only**
          *       (private repo 는 `repositories/available` 에 없고, 등록돼도 GitHub 404 →
          *       `failedRepositories` 에 포함).
-         *     - **`date` 생략 시**: `user.timezone` 기준 오늘
-         *     - **범위**: `[date 00:00, date+1 00:00)` 사용자 tz → UTC 변환 후 `since`/`until`
+         *     - **`date`·`from`/`to` 모두 생략 시**: `user.timezone` 기준 오늘
+         *     - **범위**: `[from 00:00, to+1 00:00)` 사용자 tz → UTC 변환 후 `since`/`until`
          *       (GitHub commits API 는 commit 의 **committer.date** 기준 필터링 — push 일시 아님)
          *
          *     ### 에러 분류
@@ -3730,7 +6799,8 @@ export interface paths {
          *     |---|---|
          *     | GitHub 미연결 / 빈 토큰 | `GITHUB_CONNECTION_NOT_FOUND` (전체 400) |
          *     | OAuth 토큰 만료/폐기 | `GITHUB_TOKEN_INVALID` (전체 401) |
-         *     | Rate limit | `GITHUB_RATE_LIMITED` (전체 429) |
+         *     | Rate limit | 해당 repo 만 skip → `failedRepositories[reason="rate_limited"]` (캐시로 받은 날짜는 그대로 반환) |
+         *     | 기간 31일 초과 | `GITHUB_RANGE_TOO_LONG` (422) |
          *     | GitHub 5xx | `GITHUB_API_UNAVAILABLE` (전체 503) |
          *     | 단일 저장소 404 (삭제/private+scope부족) | 해당 repo 만 skip → `failedRepositories[reason="not_found"]` |
          *     | 단일 저장소 기타 예외 | 해당 repo 만 skip → `failedRepositories[reason="unknown"]`. 백엔드 logger 에 warning |
@@ -3748,6 +6818,10 @@ export interface paths {
                      * @example 2026-06-12
                      */
                     date?: string;
+                    /** @description 기간 시작(포함). `to` 와 함께 보낸다. */
+                    from?: string;
+                    /** @description 기간 끝(포함). `to - from` 은 최대 30일(31일치). */
+                    to?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4144,14 +7218,23 @@ export interface components {
          * @enum {string}
          */
         SummaryType: "weekly" | "monthly" | "annual";
-        /** @enum {string} */
+        /**
+         * @description 서버 내부적으로 "cancelled"(반복 시리즈의 scope=this 삭제로 실체화된 취소된 슬롯) 상태도 존재하지만, 이 값은 클라이언트에 절대 노출되지 않는다 — 모든 todo 목록/조회 응답에서 제외된다. API 소비자 입장에서 취소된 회차는 애초에 존재하지 않았던 것처럼 취급한다.
+         * @enum {string}
+         */
         TodoStatus: "not-start" | "in-progress" | "done";
         /** @enum {string} */
         SummaryStatus: "pending" | "in_progress" | "completed" | "failed";
         /** @enum {string} */
         NotificationType: "info" | "success" | "warning" | "error";
-        /** @enum {string} */
-        NotificationCategory: "sync" | "summary" | "system";
+        /**
+         * @description - `due`: 마감 알림(오늘 마감, 지난 마감) — 일하는 날 첫 근무 시각
+         *     - `schedule`: 하루 마무리 알림, AI 예약한 일의 결과
+         *     - `ai`: AI 작업 완료, 제안 도착
+         *     - `system`: 끌 수 없다. FE 는 모르는 값을 system 처럼 보여 준다.
+         * @enum {string}
+         */
+        NotificationCategory: "sync" | "summary" | "system" | "due" | "schedule" | "ai";
         SendVerificationRequest: {
             /** Format: email */
             email: string;
@@ -4185,12 +7268,7 @@ export interface components {
             password: string;
         };
         UpdateProfileRequest: {
-            display_name?: string | null;
-            /**
-             * @description 계정 유형 변경 (생략 시 기존 값 유지)
-             * @enum {string}
-             */
-            accountType?: "developer" | "user";
+            displayName?: string | null;
         };
         OnboardingCompleteRequest: {
             /** @description ISO 3166-1 alpha-2 국가 코드 (전 249개국 지원) */
@@ -4253,13 +7331,13 @@ export interface components {
              * @example Asia/Seoul
              */
             timezone: string;
+            /** @description 없으면 FE 가 이메일 앞부분을 보인다 */
+            displayName?: string | null;
             /**
-             * @description 계정 유형. developer = GitHub 커밋 기록·회고 연동 등 개발자 기능 활성화.
-             *     user = 캘린더·할일·회고 중심의 기본 경험.
-             * @default user
-             * @enum {string}
+             * @description 운영은 사진 CDN 절대 주소
+             * @example https://cdn.example.com/k3J9x.webp
              */
-            accountType: "developer" | "user";
+            avatarUrl?: string | null;
         };
         ApiResponseToken: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["TokenResponse"];
@@ -4269,12 +7347,6 @@ export interface components {
         };
         UpdateProfileResponse: {
             user: components["schemas"]["UserResponse"];
-            /**
-             * @description accountType 변경 시에만 발급되는 새 access token.
-             *     FE는 이 값이 non-null이면 기존 토큰을 즉시 교체해야 한다.
-             *     그 외 변경(displayName 등)은 null.
-             */
-            accessToken?: string | null;
         };
         ApiResponseUpdateProfile: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["UpdateProfileResponse"];
@@ -4354,6 +7426,211 @@ export interface components {
         ApiResponseRetroTemplateList: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["RetroTemplateResponse"][];
         };
+        AiSuggestionResponse: {
+            id: string;
+            /** @enum {string} */
+            kind: "overdue" | "free_slot" | "commit_match";
+            /** @description 가상 반복 회차면 `{base}::{date}` */
+            todoId: string;
+            title: string;
+            /** @description 템플릿 문장(locale) */
+            reason: string;
+            /**
+             * @description 이유 종류 — `overdue_deferred` 여러 번 미룬 일, `free_slot_usual_time` 평소 하던 시간대의 칸,
+             *     `free_slot_usual_length` 학습한 길이의 칸(시간대 학습 전).
+             * @enum {string}
+             */
+            reasonCode: "overdue" | "overdue_deferred" | "free_slot" | "free_slot_usual_time" | "free_slot_usual_length" | "commit_match";
+            /** @description 행동 학습 값이 순서·시각·길이·문구에 쓰였는지 */
+            learned: boolean;
+            /** @description free_slot 의 칸(캘린더 흐린 칸) */
+            slot?: {
+                /** Format: date-time */
+                start?: string;
+                /** Format: date-time */
+                end?: string;
+            } | null;
+            actions: {
+                label: string;
+                /** @description PATCH /todos/{id} 본문 모양(snake_case). `drop` 은 빈 객체 */
+                patch: Record<string, never>;
+                /**
+                 * @description 버튼 종류 — `drop`(내려놓기)은 휴지통으로 보낸다(undo 로 되살림)
+                 * @enum {string}
+                 */
+                code: "to_today" | "to_tomorrow" | "drop" | "schedule" | "mark_done";
+            }[];
+            /** @enum {string} */
+            status: "shown" | "applied" | "dismissed";
+        };
+        AiConversationResponse: {
+            id: string;
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        AiMessageResponse: {
+            id: string;
+            /** @enum {string} */
+            role: "user" | "assistant";
+            content: string;
+            /** @description assistant 차례에서 부른 도구 [{name, args, ok}] */
+            toolCalls: Record<string, never>[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiProposalResponse: {
+            id: string;
+            /**
+             * @description 제안을 만들기 전에 모델이 읽은 데이터(프롬프트 주입 방어). `tainted` 면 FE 는 경고를 띄우고 적용에
+             *     `confirmUntrusted: true` 가 필요하다. 오염된 차례(대화 기록에 오염된 차례가 있는 경우 포함)의 제안은 차례 전체
+             *     항목 5개·날짜 이동 30일 안이고 회고 초안은 만들지 않는다(예약 실행은 초안 가능, 적용 때 확인 필요). 요약·제목·회고 초안은 서버가 이미지·HTML·숨긴 링크를
+             *     뺀다 — FE 는 일반 텍스트로만 그린다.
+             */
+            provenance: {
+                /** @description 외부 출처를 읽었거나, 지시문 같은 데이터를 가렸거나, 예약 실행 */
+                tainted: boolean;
+                /** @description 읽은 외부 출처 — history 는 대화 기록에 오염된 차례가 있음 */
+                sources: ("google_invite" | "github" | "ai_tainted" | "history")[];
+                /** @description 지시문처럼 보여 모델에게 가린 데이터 수 */
+                flagged: number;
+                /** @description 사람이 보지 않는 예약 실행에서 만든 제안 */
+                unattended: boolean;
+            };
+            /**
+             * @description `update`(제목·상태 바꾸기)는 2차 — 1차 도구는 추가·옮기기·회고 초안
+             * @enum {string}
+             */
+            kind: "add" | "move" | "retro_draft";
+            summary: string;
+            /** @enum {string} */
+            status: "pending" | "applied" | "dismissed" | "undone";
+            conversationId?: string | null;
+            items: {
+                /** @example i1 */
+                key: string;
+                /** @description move 의 대상(가상 반복 회차 id 가능) */
+                todoId?: string | null;
+                title: string;
+                /** @description move — {date_key, start_time, end_time} */
+                before?: Record<string, never> | null;
+                /** @description add/move — {date_key, start_time?, end_time?, timezone?}(시각은 UTC ISO), retro_draft — {date_key, content} */
+                after: Record<string, never>;
+                /** @description 같은 시간에 이미 있는 할 일 id(서버 계산) */
+                clash: string[];
+            }[];
+            /** @description 항목별 적용 결과 {key: {todo_id|entry_id, created, previous?, after?}} */
+            applied?: Record<string, never> | null;
+        };
+        AiSettingsResponse: {
+            petEnabled: boolean;
+            tools: {
+                calendar?: boolean;
+                todo?: boolean;
+                retro?: boolean;
+                github?: boolean;
+            };
+            /** @enum {string} */
+            confirmMode: "always";
+            /** @enum {string} */
+            answerLength: "short" | "normal" | "detail";
+            /** @description 저장만 한다(1차 대화 동작에는 영향 없음 — 2차) */
+            deepSearch: boolean;
+            memoryEnabled: boolean;
+            /** @enum {integer} */
+            retentionDays: 0 | 30 | 90 | 365;
+            /** @description 행동 학습(기본 켬) */
+            learningEnabled: boolean;
+        };
+        AiMemoryResponse: {
+            id: string;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiScheduleRepeat: {
+            /** @enum {string} */
+            unit: "day" | "week";
+            /** @description unit=week 필수, 0(일)~6(토) */
+            weekdays?: number[];
+            /**
+             * @description HH:mm (사용자 tz)
+             * @example 08:30
+             */
+            at: string;
+        };
+        AiScheduleInput: {
+            prompt: string;
+            repeat: components["schemas"]["AiScheduleRepeat"];
+            /** @default true */
+            enabled: boolean;
+        };
+        AiScheduleResponse: {
+            id: string;
+            prompt: string;
+            repeat: components["schemas"]["AiScheduleRepeat"];
+            enabled: boolean;
+            lastRunDate?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TagResponse: {
+            name: string;
+            /** @description 그 태그가 붙은 할 일 수 */
+            count: number;
+            /** @description FE 팔레트 키 c1~c8. null 이면 이름 해시 색 */
+            color: string | null;
+            sortOrder: number | null;
+        };
+        TrashItemResponse: {
+            /** @enum {string} */
+            kind?: "todo" | "entry";
+            id?: string;
+            title?: string;
+            /** Format: date */
+            dateKey?: string;
+            /** Format: date-time */
+            deletedAt?: string;
+            /** Format: date-time */
+            purgeAt?: string;
+        };
+        ExportResponse: {
+            id?: string;
+            /** @enum {string} */
+            status?: "pending" | "ready" | "failed";
+            scopes?: ("retro" | "todo" | "ai")[];
+            /** @enum {string} */
+            format?: "md" | "json";
+            /** Format: date-time */
+            createdAt?: string;
+            /** @description ready 일 때만. 24시간 서명 URL */
+            downloadUrl?: string | null;
+            /**
+             * Format: date-time
+             * @description 파일을 지우는 시각
+             */
+            expiresAt?: string | null;
+        };
+        TrashListResponse: {
+            items?: components["schemas"]["TrashItemResponse"][];
+            total?: number;
+            page?: number;
+            size?: number;
+        };
+        CalendarResponse: {
+            id: string;
+            /** @description 기본 캘린더는 고정 키 `default` */
+            name: string;
+            /** @enum {string} */
+            color: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8";
+            sortOrder: number;
+            isDefault: boolean;
+            pushToGoogle: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
         TodoCreateRequest: {
             title: string;
             date_key: string;
@@ -4384,6 +7661,23 @@ export interface components {
             tags: string[];
             /** @description 선택적 마감일(포함). date_key 이상이어야 한다. 생략/null = 마감일 없음(단일 날짜 할 일). */
             due_date_key?: string | null;
+            /** @description 사용자 캘린더 id. 생략/null = 기본 캘린더. 다른 사용자의 캘린더면 404 CALENDAR_NOT_FOUND. */
+            calendar_id?: string | null;
+        };
+        TodoBatchRequest: {
+            operations: {
+                /** @description 할 일 id (가상 반복 회차 id `{base}::{date}` 가능). 중복 불가 */
+                id: string;
+                patch: components["schemas"]["TodoUpdateRequest"];
+            }[];
+        };
+        TodoBatchResponse: {
+            todos: components["schemas"]["TodoResponse"][];
+            /** @description 변경 전 값 (operations 순서) */
+            previous: components["schemas"]["TodoResponse"][];
+        };
+        ApiResponseTodoBatch: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TodoBatchResponse"];
         };
         TodoUpdateRequest: {
             title?: string | null;
@@ -4414,6 +7708,8 @@ export interface components {
             tags?: string[] | null;
             /** @description omit = unchanged, null = 마감일 삭제, YYYY-MM-DD = 설정. non-null 이면 date_key 이상이어야 한다. */
             due_date_key?: string | null;
+            /** @description omit = unchanged, null = 기본 캘린더로 옮김, id = 그 캘린더로 옮김(본인 소유여야 함). */
+            calendar_id?: string | null;
         };
         TodoResponse: {
             id: string;
@@ -4457,21 +7753,32 @@ export interface components {
             original_date_key?: string | null;
             /** @description 반복 베이스 row에만 존재. 예외/일반 todo 는 null. */
             recurrence_rule?: components["schemas"]["RecurrenceRule"];
+            /** @description 가상 인스턴스(`is_virtual: true`)에만 존재 — 소속 시리즈 base 의 현재 반복 규칙. FE 가 회차 상세에서 현재 규칙을 보여주는 용도. 예외/일반/base row 는 null. */
+            series_rule?: components["schemas"]["RecurrenceRule"];
             /** @description 태그 목록 (0~10개, 각 1~20자). 없으면 빈 배열. */
             tags: string[];
             /** @description 마감일 (YYYY-MM-DD). null = 단일 날짜. */
             due_date_key?: string | null;
+            /** @description 사용자 캘린더 id. null = 기본 캘린더. */
+            calendar_id: string | null;
         };
         RecurrenceRule: {
             /**
-             * @description 반복 단위.
+             * @description 반복 단위. 의미는 RFC 5545 RRULE 과 같고 시작일(todo `date_key`)이 항상 첫 회차다. `day` = N일마다, `week` = N주마다 `weekdays` 요일(주 시작 = 월요일), `month` = N개월마다 `month_week` 번째 시작일-요일, `year` = N년마다 시작일의 월/일 (2/29 시작은 윤년에만).
              * @enum {string}
              */
-            unit: "day" | "week";
+            unit: "day" | "week" | "month" | "year";
             /** @description 반복 간격 (예: unit=week, interval=2 → 2주마다). */
             interval: number;
             /** @description 반복 종료 날짜(포함, 로컬 날짜 YYYY-MM-DD). null 이면 무기한. */
             until?: string | null;
+            /** @description `unit: week` 전용 — 반복 요일(0=월 … 6=일). 생략/null 이면 시작일 요일. 다른 unit 에 보내면 422 VALIDATION_ERROR. 응답은 오름차순. */
+            weekdays?: number[] | null;
+            /**
+             * @description `unit: month` 전용·필수 — 그 달의 몇 번째 시작일-요일인지 (1~4, -1 = 마지막). 5번째 요일은 모든 달에 있지 않아 -1 로 표현한다. month 에서 생략하거나 다른 unit 에 보내면 422 VALIDATION_ERROR.
+             * @enum {integer|null}
+             */
+            month_week?: 1 | 2 | 3 | 4 | -1 | null;
         };
         WeeklyTrendDay: {
             /** @description YYYY-MM-DD (로컬 날짜). */
@@ -4488,7 +7795,7 @@ export interface components {
         };
         TodoStatsResponse: {
             /** @enum {string} */
-            range: "today" | "week" | "month";
+            range: "today" | "week" | "month" | "all";
             total: number;
             done_count: number;
             in_progress_count: number;
@@ -4497,7 +7804,7 @@ export interface components {
             retro_count: number;
             /** @description 0~100 정수 (반올림). done_count / total × 100. total=0 이면 0. */
             completion_rate: number;
-            /** @description 항상 이번 ISO주 월~일 7칸 (range 와 무관). 완료(completed_at) 기준. */
+            /** @description 항상 사용자 주 시작 요일(`week_start`) 기준 이번 주 7칸 — 월~일 또는 일~토 (range 와 무관). 완료(completed_at) 기준. */
             weekly_trend: components["schemas"]["WeeklyTrendDay"][];
             /** @description range 범위 내 태그별 todo 수, 내림차순. tag=null 인 항목 제외. */
             tag_distribution: components["schemas"]["TagCount"][];
@@ -4564,13 +7871,22 @@ export interface components {
         };
         EntryCreateRequest: {
             date_key: string;
+            /** @description 생략하거나 공백만 보내면 서버가 "{date_key} {회고 종류}" 로 채운다. 언어는 사용자 `user_settings.locale` 기준 (ko/en/ja/zh, 그 외는 en 폴백). 예) ko + daily → "2026-09-03 일일 회고", en + yearly → "2026-09-03 Annual Retrospective". */
+            title?: string | null;
+            /** @default  */
+            content: string;
+            /** @default daily */
+            retro_type: components["schemas"]["RetroType"];
+        };
+        EntryUpsertRequest: {
+            date_key: string;
+            /** @description 빈 문자열을 보내면 생성과 같은 규칙으로 서버가 기본 제목을 채운다. */
             title: string;
             /** @default  */
             content: string;
             /** @default daily */
             retro_type: components["schemas"]["RetroType"];
         };
-        EntryUpsertRequest: components["schemas"]["EntryCreateRequest"];
         /**
          * @description 해당 회고록이 GitHub 에 push 되어 있다는 신호. push 단위는 (period_type, period_key)
          *     — 같은 period 에 entry/summary 가 같이 있으면 둘 다 동일한 push 레코드를 가리킨다.
@@ -4632,6 +7948,162 @@ export interface components {
             page: number;
             size: number;
         };
+        CreateTopicRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+        };
+        /** @description 둘 다 선택 — 생략(미전송)하면 그 필드는 변경하지 않는다. */
+        UpdateTopicRequest: {
+            name?: string;
+            description?: string;
+        };
+        TopicResponse: {
+            id: string;
+            name: string;
+            description: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            /** @description 이 주제에 묶이는 회고 수. **목록(GET /topics)에서만 채워진다** — 생성/수정 단건 응답에서는 null. 매칭이 임베딩 API 를 타므로 그쪽 장애·쿼터 초과 시에도 목록 자체는 200 으로 내려오고 카운트만 null 이 된다(FE 는 숫자 없이 렌더링해야 함). */
+            entry_count?: number | null;
+            /** @description 이 주제에 묶이는 할 일 수 (목록에서만 채워짐). not-start 는 제외. entry_count 와 동일하게 장애 시 null. */
+            todo_count?: number | null;
+            /** @description 마지막 정리 시점(YYYY-MM-DD). 정리한 적 없으면 null. */
+            digest_watermark_date_key?: string | null;
+            /**
+             * @description 목록에서만. 정리한 적 없으면 none.
+             * @enum {string|null}
+             */
+            digest_status?: "none" | "pending" | "in_progress" | "completed" | "failed" | null;
+            /** @description 구조화 정리의 한 줄 요약. 정리가 없거나 구조화 전 정리면 null. */
+            digest_summary?: string | null;
+            /** @description 근거의 처음 날짜 */
+            period_start_date_key?: string | null;
+            /** @description 근거의 마지막 날짜 */
+            period_end_date_key?: string | null;
+            /** @description 워터마크 이후 회고 수(매칭 장애 시 null). */
+            unreflected_entry_count?: number | null;
+            /** @description `?include=recent` 일 때만. 오늘 이전 항목 최신 5개. */
+            recent_items?: {
+                date_key: string;
+                text: string;
+                /** @description 구조화 정리의 큰 주제 key (t1…) */
+                theme_key: string;
+            }[] | null;
+        };
+        TopicEntryCounts: {
+            daily: number;
+            weekly: number;
+            monthly: number;
+            yearly: number;
+            total: number;
+        };
+        TopicTodoCounts: {
+            /** @description 매칭 규칙상 `not-start` 상태 할 일은 포함되지 않는다. */
+            total: number;
+            /** @description status=done 인 수 */
+            completed: number;
+        };
+        TopicStatsResponse: {
+            topic_id: string;
+            entry_counts: components["schemas"]["TopicEntryCounts"];
+            todo_counts: components["schemas"]["TopicTodoCounts"];
+            /** @description 이 주제에 묶인 **할 일**의 태그별 개수, count 내림차순(동률은 tag 오름차순). 상위 20개로 잘린다 — 잘리기 전 종류 수는 tag_count_total. */
+            tag_counts: components["schemas"]["TagCount"][];
+            /** @description 태그 **종류** 총 개수(잘리기 전). 레일의 "+8" 계산에 사용. */
+            tag_count_total: number;
+            /** @description 묶인 항목(회고+할 일) 중 가장 이른 날짜. 항목이 없으면 null. */
+            period_start_date_key: string | null;
+            /** @description 묶인 항목 중 가장 늦은 날짜. 항목이 없으면 null. */
+            period_end_date_key: string | null;
+            /** @description 정리 문서의 `watermark_date_key` **이후**(초과, >) 날짜의 매칭 회고 수. 정리한 당일 회고는 반영된 것으로 보므로, 방금 정리한 직후에는 0 이 된다. 정리한 적 없으면 매칭되는 전체 회고 수. */
+            unreflected_entry_count: number;
+        };
+        TopicSourceResponse: {
+            /** @enum {string} */
+            kind: "entry" | "todo";
+            id: string;
+            title: string;
+            date_key: string;
+            /** @description 회고면 회고 종류, 할 일이면 null. */
+            retro_type: components["schemas"]["RetroType"] | null;
+            /** @description 할 일이면 현재 상태, 회고면 null. */
+            status?: string | null;
+        };
+        TopicSourcePageResponse: {
+            items: components["schemas"]["TopicSourceResponse"][];
+            /** @description 전체 매칭 건수(페이지 무관) */
+            total: number;
+            page: number;
+            size: number;
+            /** @description 정리 문서가 반영한 기준 시점. 이 목록은 요청 시점에 재계산한 결과이므로, 이 날짜 이후 항목은 문서에 아직 반영돼 있지 않다. */
+            digest_watermark_date_key: string | null;
+        };
+        TopicDigestResponse: {
+            id: string;
+            topic_id: string;
+            /** @enum {string} */
+            status: "pending" | "in_progress" | "completed" | "failed";
+            /** @description 마크다운 문자열. 재생성 중(pending/in_progress)이나 실패 후에도 직전 내용이 유지된다 — 성공했을 때만 교체된다. 구조화 정리에서는 `structured` 로 만든 것이다 (첫 줄 한 줄 요약, `## 큰 주제`, `- M/D 한 일`). */
+            content: string | null;
+            /** @description 구조화 정리. 구조화 도입 전 정리는 null. */
+            structured?: {
+                /** @example 1 */
+                version: number;
+                summary: string;
+                /** @description 가장 이른 항목 날짜 순. key 는 t1 부터(FE 가 순서로 색을 정한다). */
+                themes: {
+                    /** @example t1 */
+                    key: string;
+                    name: string;
+                    summary: string;
+                    items: {
+                        /** @description 근거의 날짜 */
+                        dateKey: string;
+                        text: string;
+                        source: {
+                            /** @enum {string} */
+                            kind: "entry" | "todo";
+                            id: string;
+                        };
+                    }[];
+                }[];
+            } | null;
+            /** @description `GET /topics/{topic_id}/digest` 에서만. 근거 id → 현재 정보. 지운 근거는 빠진다. */
+            sources?: {
+                [key: string]: {
+                    /** @enum {string} */
+                    kind: "entry" | "todo";
+                    title: string;
+                    date_key: string;
+                    retro_type?: string | null;
+                    /** @description 할 일의 현재 상태 */
+                    status?: string | null;
+                };
+            } | null;
+            watermark_date_key: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        ApiResponseTopic: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TopicResponse"];
+        };
+        ApiResponseTopicList: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TopicResponse"][];
+        };
+        ApiResponseTopicStats: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TopicStatsResponse"];
+        };
+        ApiResponseTopicSourcePage: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TopicSourcePageResponse"];
+        };
+        ApiResponseTopicDigest: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["TopicDigestResponse"];
+        };
         ApiResponseEntryPage: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["EntryPageResponse"];
         };
@@ -4667,14 +8139,35 @@ export interface components {
             data?: components["schemas"]["FolderResponse"];
         };
         /**
-         * @description 폴더의 직계 하위 폴더와 직계 회고록을 타입별로 분리해서 반환한다
-         *     (`GET /search` 의 `{todos, entries}` 분리와 동일한 이유 — 서로 다른
-         *     리소스를 억지로 하나의 배열에 합치지 않는다).
+         * @description 폴더의 최소 식별 정보. 경로 조립(id → 이름 → 조상)에만 쓰이므로
+         *     개수·타임스탬프를 담지 않는다. 뱃지가 필요하면 FolderResponse 를 쓸 것.
+         */
+        FolderSummaryResponse: {
+            id: string;
+            name: string;
+            /** @description 최상위 폴더면 null. */
+            parentFolderId?: string | null;
+        };
+        FolderListResponse: {
+            folders: components["schemas"]["FolderSummaryResponse"][];
+        };
+        ApiResponseFolderList: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["FolderListResponse"];
+        };
+        /**
+         * @description 폴더의 직계 하위 폴더와 직계 회고록을, 둘을 합친 단일 시퀀스에 대한
+         *     페이지 조각으로 반환한다(정렬 시퀀스는 `GET /folders/contents` 참고).
+         *     두 배열을 이어붙인 것이 그 페이지의 내용이며 `len(folders) +
+         *     len(entries) <= size` 를 항상 만족한다. 타입별 분리를 유지하는 이유는
+         *     `GET /search` 의 `{todos, entries}` 와 동일하다 — 서로 다른 리소스를
+         *     억지로 하나의 배열에 합치지 않는다.
          */
         FolderContentsResponse: {
+            /** @description 이 페이지 구간에 걸친 폴더 조각(직계 하위 폴더 전부가 아니다). */
             folders: components["schemas"]["FolderResponse"][];
+            /** @description 이 페이지에서 폴더가 쓰고 남은 칸에 채운 회고록 조각. */
             entries: components["schemas"]["EntryResponse"][];
-            /** @description entries 전체 매칭 건수(페이지 무관) */
+            /** @description 폴더 총개수 + 회고록 총건수(페이지 무관). 폴더 개수는 retroType 과 무관하고, 회고록 건수에는 retroType 필터가 적용된다. */
             total: number;
             page: number;
             size: number;
@@ -4689,6 +8182,11 @@ export interface components {
         GlobalSearchResponse: {
             todos: components["schemas"]["TodoResponse"][];
             entries: components["schemas"]["EntryResponse"][];
+            topics: {
+                id: string;
+                name: string;
+                description: string;
+            }[];
         };
         ApiResponseGlobalSearch: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["GlobalSearchResponse"];
@@ -4817,41 +8315,6 @@ export interface components {
         ApiResponseSummaryUsage: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["SummaryUsageResponse"];
         };
-        TopicResponse: {
-            id: string;
-            name: string;
-            description: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at?: string | null;
-        };
-        CreateTopicRequest: {
-            name: string;
-            /** @default  */
-            description: string;
-        };
-        TopicDigestResponse: {
-            id: string;
-            topic_id: string;
-            /** @enum {string} */
-            status: "pending" | "in_progress" | "completed" | "failed";
-            content?: string | null;
-            watermark_date_key?: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at?: string | null;
-        };
-        ApiResponseTopic: components["schemas"]["ApiResponseEmpty"] & {
-            data?: components["schemas"]["TopicResponse"];
-        };
-        ApiResponseTopicList: components["schemas"]["ApiResponseEmpty"] & {
-            data?: components["schemas"]["TopicResponse"][];
-        };
-        ApiResponseTopicDigest: components["schemas"]["ApiResponseEmpty"] & {
-            data?: components["schemas"]["TopicDigestResponse"];
-        };
         NotificationResponse: {
             id: string;
             type: components["schemas"]["NotificationType"];
@@ -4859,6 +8322,14 @@ export interface components {
             title: string;
             message: string;
             is_read: boolean;
+            /**
+             * @description 누르면 이동할 곳. `kind` 와 선택적 `id` — 예: `{kind: todo, id}`, `{kind: topic, id}`,
+             *     `{kind: summary, id}`, `{kind: due}`, `{kind: day_close}`(하루 닫기 흐름), `{kind: export, id}`.
+             */
+            link?: {
+                kind?: string;
+                id?: string;
+            } | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -4887,37 +8358,94 @@ export interface components {
             monthly?: string | null;
             annual?: string | null;
         };
-        UpdateSettingsRequest: {
+        PatchGeneralSettingsRequest: {
             /**
              * @description BCP 47 prefix (ko, en, ja 등). AI 자동 요약 출력 언어를 결정한다.
-             *     매핑 없는 코드는 best-effort 로 SDK 에 전달.
-             * @default ko
+             *     앞뒤 공백 제거 + 소문자로 저장. 매핑 없는 코드는 best-effort 로 SDK 에 전달.
              */
-            locale: string;
-            /** @default false */
-            autoSummaryWeekly: boolean;
-            /** @default false */
-            autoSummaryMonthly: boolean;
-            /** @default false */
-            autoSummaryYearly: boolean;
-            /** @default 30 */
-            notificationRetentionDays: number;
-            /** Format: date-time */
-            lastScheduleCheckAt?: string | null;
+            locale?: string;
             /**
-             * @description 신규 할 일 생성 시 기본으로 Google Calendar 에 push 할지(생성 기본값 전용, 소급 적용 안 함).
-             * @default false
+             * @description 주 시작 요일. 주간 회고·요약 기간, "이번 주", 할 일 통계 week, 주간 이메일 발송 요일에 쓴다.
+             *     이미 만든 주간 회고·요약·GitHub push 키는 다시 계산하지 않는다 — 바꾼 직후 주만 6일(월→일)
+             *     또는 8일(일→월)로 둔다.
+             * @enum {string}
              */
-            calendarAutoPushTodo: boolean;
+            weekStart?: "mon" | "sun";
+            /**
+             * @description 화면 설정(서버는 해석하지 않음): `startTab`, `timeFormat`, `doneDisplay`, `defaultRetroFolderId`,
+             *     `spellcheck`, `browserNotifications` 등. **보낸 키만 병합**, 값이 null 인 키는 지운다.
+             *     알 수 없는 키도 보존한다. 병합 결과 8KB 초과면 413.
+             */
+            uiPreferences?: {
+                [key: string]: unknown;
+            };
+        };
+        PatchWorkSettingsRequest: {
+            /**
+             * @description 일하는 요일(0=일~6=토)과 요일별 시간. `perDay` 에 없는 일하는 요일은 첫 일하는 요일의 시간을 쓴다.
+             *     시각은 HH:mm, `from < to`(자정을 넘는 근무는 범위 밖). 전체 교체.
+             */
+            workSchedule?: {
+                days: number[];
+                perDay?: {
+                    [key: string]: {
+                        /** @example 09:00 */
+                        from: string;
+                        /** @example 18:00 */
+                        to: string;
+                    };
+                };
+            };
+            defaultTodoMinutes?: number;
+            dayEndReminder?: {
+                enabled: boolean;
+                /** @example 21:30 */
+                at: string;
+            };
+        };
+        PatchAutoSummarySettingsRequest: {
+            autoSummaryWeekly?: boolean;
+            autoSummaryMonthly?: boolean;
+            autoSummaryYearly?: boolean;
+        };
+        PatchNotificationSettingsRequest: {
+            notificationRetentionDays?: number;
+            /** @description 종류별 수신. 보낸 종류만 바뀐다. 꺼진 종류는 알림을 만들지 않는다(system 은 끌 수 없음). */
+            notificationPrefs?: {
+                due?: boolean;
+                summary?: boolean;
+                schedule?: boolean;
+                sync?: boolean;
+                ai?: boolean;
+            };
+            /** @description 방해 금지. 자정을 넘어도 된다(23:00~08:00). from == to 는 거절. */
+            quietHours?: {
+                enabled: boolean;
+                /** @example 23:00 */
+                from: string;
+                /** @example 08:00 */
+                to: string;
+            };
+            /**
+             * @description weekly 면 주 시작일 09시(사용자 tz)에 지난주 요약 메일
+             * @enum {string}
+             */
+            emailDigest?: "off" | "weekly";
+        };
+        PatchCalendarSettingsRequest: {
+            /** @description 신규 할 일 생성 시 기본으로 Google Calendar 에 push 할지(생성 기본값 전용, 소급 적용 안 함). */
+            calendarAutoPushTodo?: boolean;
             /**
              * @description **주의**: true 로 설정하면 Google Calendar 에서 이벤트를 삭제(cancel)할 때
              *     연동된 ARCHIVE 할 일도 함께 영구 삭제됩니다. 캘린더에서 일정을 정리하거나
              *     대량 삭제하면 대응하는 할 일도 되돌릴 수 없이 삭제되니 주의해서 켜세요.
              *     기본값(false)은 연동만 해제하고 할 일은 유지합니다.
-             * @default false
              */
-            calendarAutoDeleteTodo: boolean;
-            github?: components["schemas"]["GitHubSettingsBlock"];
+            calendarAutoDeleteTodo?: boolean;
+        };
+        PatchGitHubSettingsRequest: {
+            /** @description 회고 push 대상 저장소 id(연결된 저장소여야 함). null 이면 해제. */
+            pushTargetRepositoryId?: string | null;
         };
         SettingsResponse: {
             locale: string;
@@ -4925,8 +8453,6 @@ export interface components {
             autoSummaryMonthly: boolean;
             autoSummaryYearly: boolean;
             notificationRetentionDays: number;
-            /** Format: date-time */
-            lastScheduleCheckAt?: string | null;
             /** @description 신규 할 일 생성 시 기본 Google Calendar push 여부. */
             calendarAutoPushTodo: boolean;
             /**
@@ -4936,6 +8462,33 @@ export interface components {
             calendarAutoDeleteTodo: boolean;
             github: components["schemas"]["GitHubSettingsBlock"];
             activeSummaryTemplateIds: components["schemas"]["ActiveSummaryTemplateIdsBlock"];
+            /** @enum {string} */
+            weekStart: "mon" | "sun";
+            /** @description {days: [0~6], perDay: {"1": {from, to}}} — 기본 월~금 09:00~18:00 */
+            workSchedule: Record<string, never>;
+            defaultTodoMinutes: number;
+            dayEndReminder: {
+                enabled?: boolean;
+                at?: string;
+            };
+            notificationPrefs: {
+                due?: boolean;
+                summary?: boolean;
+                schedule?: boolean;
+                sync?: boolean;
+                ai?: boolean;
+            };
+            quietHours: {
+                enabled?: boolean;
+                from?: string;
+                to?: string;
+            };
+            /** @enum {string} */
+            emailDigest: "off" | "weekly";
+            /** @description `defaultRetroFolderId` 가 지워진 폴더를 가리키면 GET 응답에서 null 로 내려 준다. */
+            uiPreferences: {
+                [key: string]: unknown;
+            };
         };
         ApiResponseSettings: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["SettingsResponse"];
@@ -5034,6 +8587,8 @@ export interface components {
             author: string;
             /** Format: date-time */
             committedAt: string;
+            /** @description 사용자 tz 기준 커밋 날짜 (YYYY-MM-DD) */
+            dateKey: string;
         };
         FailedRepositoryResponse: {
             /** @description 백엔드 저장소 연결 ID */
@@ -5042,10 +8597,11 @@ export interface components {
             fullName: string;
             /**
              * @description - `not_found`: GitHub 가 404 응답. 저장소 삭제, 또는 private+scope 부족.
+             *     - `rate_limited`: GitHub rate limit. 캐시로 받은 날짜는 응답에 포함된다.
              *     - `unknown`: 예기치 못한 예외. 백엔드 logger 의 `github.commits.unknown_error` 참조.
              * @enum {string}
              */
-            reason: "not_found" | "unknown";
+            reason: "not_found" | "rate_limited" | "unknown";
         };
         CommitListResponse: {
             commits: components["schemas"]["CommitResponse"][];
@@ -5088,13 +8644,19 @@ export interface components {
          * @description 잘못된 요청. 가능한 도메인 코드:
          *     - `RETRO_SUMMARY_INVALID_STATE` — 요약이 잘못된 상태
          *     - `AUTH_EMAIL_NOT_VERIFIED` — 이메일 미인증 상태에서 register 시도
+         *     - `AUTH_DELETE_CONFIRM_MISMATCH` — 계정 삭제 확인 값이 표시 이름·이메일과 다름
          *     - `AUTH_OAUTH_STATE_INVALID` — OAuth state 불일치
          *     - `GITHUB_CONNECTION_NOT_FOUND` — GitHub 미연결
          *     - `GITHUB_PUSH_TARGET_NOT_SET` — push 대상 미설정
          *     - `GITHUB_REPOSITORY_NOT_LINKED` — push 대상이 연결되지 않은 저장소
+         *     - `TODO_BATCH_FAILED` — 할 일 묶음 수정 중 하나 이상 실패(전체 롤백). `details` 에 `[{ id, code }]`
          *     - `AUTH_PASSWORD_RESET_NOT_ALLOWED` — OAuth 전용 계정은 비밀번호 재설정 불가
          *     - `GOOGLE_CALENDAR_NOT_CONNECTED` — Google Calendar 미연결
          *     - `GOOGLE_CALENDAR_STATE_INVALID` — 캘린더 연결 OAuth state 검증 실패
+         *     - `AUTH_EMAIL_CODE_INVALID` — [v2] 이메일 인증 코드 불일치
+         *     - `AUTH_EMAIL_CODE_EXPIRED` — [v2] 이메일 인증 코드 만료/미발급
+         *     - `AUTH_OAUTH_CODE_INVALID` — [v2, OAuth callback] 인가 코드 만료·재사용
+         *     - `AUTH_OAUTH_EMAIL_NOT_VERIFIED` — [v2, OAuth callback] provider 계정에 인증된 이메일 없음
          */
         BadRequest_400: {
             headers: {
@@ -5115,7 +8677,7 @@ export interface components {
         /**
          * @description 인증 실패. 가능한 코드:
          *     - `AUTH_TOKEN_EXPIRED` — access token 만료 (**FE 자동 refresh 트리거**)
-         *     - `AUTH_TOKEN_INVALID` — 토큰 누락 / 형식 오류 / 서명 불일치 / type mismatch
+         *     - `AUTH_TOKEN_INVALID` — 토큰 누락 / 형식 오류 / 서명 불일치 / type mismatch / 지운 계정의 남은 토큰
          *     - `AUTH_INVALID_CREDENTIALS` — 이메일/비밀번호 불일치
          *     - `AUTH_REFRESH_TOKEN_INVALID` / `AUTH_REFRESH_TOKEN_REVOKED` — refresh 실패
          *     - `AUTH_REFRESH_TOKEN_REUSE_DETECTED` — 폐기된 refresh token 재사용 감지(탈취 의심). 해당 사용자의 모든 세션이 즉시 폐기됨. 사용자에게 보안 알림 권장 후 재로그인 유도.
@@ -5145,7 +8707,8 @@ export interface components {
         };
         /**
          * @description 권한 없음. 가능한 코드:
-         *     - `DEVELOPER_ACCOUNT_REQUIRED` — GitHub 기능은 developer 계정 전용. `PATCH /auth/me`로 계정 유형 변경 필요.
+         *     - `GITHUB_PERMISSION_DENIED` — [v2] GitHub 권한 부족 (scope·조직 SSO·저장소 접근). GitHub 재연결/권한 확인 유도
+         *     - `AUTH_REAUTH_REQUIRED` — 최근(10분 안) 로그인이 필요한 동작(계정 삭제). 401 이 아니라 FE 자동 refresh 와 겹치지 않음
          */
         Forbidden_403: {
             headers: {
@@ -5155,7 +8718,7 @@ export interface components {
                 /**
                  * @example {
                  *       "status": "error",
-                 *       "code": "DEVELOPER_ACCOUNT_REQUIRED",
+                 *       "code": "GITHUB_PERMISSION_DENIED",
                  *       "data": null,
                  *       "details": []
                  *     }
@@ -5169,6 +8732,14 @@ export interface components {
          *     - `AUTH_SESSION_NOT_FOUND` — 폐기 대상 sessionId 가 본인 소유가 아니거나 이미 만료됨
          *     - `RETRO_SUMMARY_TEMPLATE_NOT_FOUND` — 템플릿이 존재하지 않거나 본인 소유가 아니거나 활성 설정의 키와 summary_type 이 불일치
          *     - `FOLDER_NOT_FOUND` — 폴더가 존재하지 않거나 본인 소유가 아님
+         *     - `TOPIC_NOT_FOUND` — 주제가 존재하지 않거나 본인 소유가 아님
+         *     - `TOPIC_DIGEST_NOT_FOUND` — 해당 주제의 정리 문서가 아직 생성된 적 없음
+         *     - `CALENDAR_NOT_FOUND` — 캘린더가 없거나 본인 소유가 아님(할 일 생성·수정의 calendar_id 포함)
+         *     - `TAG_NOT_FOUND` — 사용 중인 할 일도, 색·순서 정보도 없는 태그
+         *     - `AI_SUGGESTION_NOT_FOUND` — 추천이 없거나 본인 것이 아님, 또는 추천 대상 할 일이 사라짐
+         *     - `AI_CONVERSATION_NOT_FOUND` / `AI_PROPOSAL_NOT_FOUND` / `AI_MEMORY_NOT_FOUND` / `AI_SCHEDULE_NOT_FOUND`
+         *     - `TRASH_ITEM_NOT_FOUND` — 휴지통에 없음(이미 되살렸거나 영구 삭제됨, 또는 다른 사용자 것)
+         *     - `EXPORT_NOT_FOUND` — 내보내기가 없거나 본인 것이 아님(파일이 이미 지워진 경우 포함)
          */
         NotFound_404: {
             headers: {
@@ -5191,6 +8762,7 @@ export interface components {
          *     - `USER_EMAIL_DUPLICATED` — 이메일 중복 가입
          *     - `TODO_ALREADY_COMPLETED` / `TODO_ALREADY_IN_PROGRESS`
          *     - `JOURNAL_ENTRY_ALREADY_EXISTS`
+         *     - `EXPORT_IN_PROGRESS` — 이미 만들고 있는 내보내기가 있음(사용자당 하나)
          *     - `RETRO_SUMMARY_ALREADY_IN_PROGRESS`
          *     - `GITHUB_REPOSITORY_ALREADY_LINKED`
          *     - `AUTH_OAUTH_ACCOUNT_ALREADY_LINKED` — link 시도한 OAuth 계정이 다른 사용자에 이미 연결됨
@@ -5199,6 +8771,16 @@ export interface components {
          *     - `RETRO_SUMMARY_TEMPLATE_LIMIT_REACHED` — (user, summary_type) 별 개수 한도 초과. `details[0]` 에 `{summaryType, limit}`
          *     - `RETRO_SUMMARY_TEMPLATE_IN_USE` — 활성 지정된 템플릿 삭제 시도
          *     - `FOLDER_NAME_DUPLICATED` — 같은 부모 폴더(최상위 포함) 아래 이름 중복
+         *     - `TOPIC_NAME_DUPLICATED` — 같은 사용자 안에서 주제 이름 중복
+         *     - `TOPIC_LIMIT_REACHED` — 주제 개수 한도(기본 20) 초과. `details[0]` 에 `{limit}`
+         *     - `TOPIC_DIGEST_ALREADY_IN_PROGRESS` — 이미 정리가 진행 중
+         *     - `CALENDAR_DEFAULT_UNDELETABLE` — 기본 캘린더는 지울 수 없음
+         *     - `CALENDAR_NAME_DUPLICATE` — 같은 사용자 안에서 캘린더 이름 중복
+         *     - `AI_PROPOSAL_ALREADY_APPLIED` — 이미 적용한 제안
+         *     - `AI_PROPOSAL_STALE` — 적용 전에 대상 할 일이 바뀜. `details` 에 `[{key, todoId}]`
+         *     - `AI_PROPOSAL_CONFIRM_REQUIRED` — 다른 사람이 쓴 데이터를 읽은 뒤 만든 제안(`provenance.tainted`) — `confirmUntrusted: true` 로 다시. `details` 에 `[{sources, flagged}]`
+         *     - `AI_SUGGESTION_STALE` — 추천을 적용한 뒤 사용자가 그 할 일을 또 고침(또는 지움) — 되돌리지 않음. `details` 에 `[{todoId}]`
+         *     - `AI_PROPOSAL_STATE_INVALID` — 지금 상태에서 할 수 없는 동작(적용 안 한 제안 되돌리기, 넘긴 제안 적용 등)
          */
         Conflict_409: {
             headers: {
@@ -5225,6 +8807,14 @@ export interface components {
          *       - `AUTH_TIMEZONE_INVALID` — IANA 형식 아니거나 해당 국가의 옵션 밖
          *       - `RETRO_SUMMARY_READINESS_UNSUPPORTED` — readiness 점검은 monthly/annual 만 지원, weekly 는 거부
          *       - `FOLDER_CIRCULAR_REFERENCE` — 폴더를 자기 자신 또는 자신의 하위 폴더 밑으로 이동 시도
+         *       - `TRASH_KIND_INVALID` — 휴지통 kind 는 todo 또는 entry
+         *       - `GITHUB_RANGE_TOO_LONG` — `GET /github/commits` 기간이 31일 초과
+         *       - `CALENDAR_LIMIT_EXCEEDED` — 캘린더 20개 초과
+         *       - `AI_SUGGESTION_ACTION_INVALID` — 없는 행동 번호, 또는 지금 상태에서 할 수 없는 동작(이미 적용·넘김), 지나갔거나 막힌 빈 칸
+         *       - `AI_MEMORY_LIMIT_EXCEEDED` / `AI_SCHEDULE_LIMIT_EXCEEDED` — 알려 둔 것 50개 / 예약 20개 초과
+         *       - `AI_PROPOSAL_ITEMS_INVALID` — 제안에 없는 항목 key, 또는 고른 항목이 없음
+         *       - `GITHUB_COMMIT_QUERY_INVALID` — `GET /github/commits` 의 `date` 와 `from`/`to` 혼용, `from`/`to` 한쪽만, `from > to`
+         *       - `TODO_QUERY_CONFLICT` — `GET /todos` 조회 모드(dateKey·from/to, overdue, due, calendarPushStatus)를 섞음
          */
         ValidationError_422: {
             headers: {
@@ -5250,9 +8840,15 @@ export interface components {
         /**
          * @description 호출 한도 초과. 가능한 코드:
          *     - `GITHUB_RATE_LIMITED` — GitHub API rate limit 초과 (잠시 후 재시도)
+         *     - `AI_USAGE_LIMIT_EXCEEDED` — 사용자별 AI 비서 요청 하루·한 달 상한 초과. `details[0]` 에 `{ scope: day|month, used, limit }`
          *     - `RETRO_SUMMARY_RATE_LIMIT_EXCEEDED` — 사용자별 AI 요약 생성 한도(7일 sliding window) 초과.
          *       `details[0]` 에 `{ summaryType, limit, windowSeconds, retryAfterSeconds }` 포함.
+         *     - `TOPIC_DIGEST_RATE_LIMIT_EXCEEDED` — 사용자별 주제 정리 생성 한도(24시간 sliding window) 초과.
+         *       `details[0]` 에 `{ limit, windowSeconds, retryAfterSeconds }` 포함.
          *     - `AUTH_LOGIN_RATE_LIMITED` — 로그인 실패 누적으로 일시 차단(brute-force 방어, email+IP 고정 윈도우). 잠시 후 재시도.
+         *     - `AUTH_EMAIL_SEND_COOLDOWN` — [v2] 이메일 인증 코드 재발송 쿨다운
+         *     - `AUTH_EMAIL_CODE_ATTEMPTS_EXCEEDED` — [v2] 인증 코드 오입력 한도 초과(코드 폐기, 새 코드 요청 필요)
+         *     - `GOOGLE_CALENDAR_RATE_LIMITED` — [v2] Google Calendar 속도 제한. 잠시 후 재시도
          */
         RateLimited_429: {
             headers: {
@@ -5280,6 +8876,10 @@ export interface components {
         /**
          * @description 외부 서비스(GitHub) push 실패. sha 충돌 / 권한 / 네트워크 오류 등.
          *     FE는 사용자에게 "다시 시도" 안내. 자동 retry는 금지(중복 commit 위험).
+         *     그 외 가능한 코드:
+         *     - `AUTH_OAUTH_PROVIDER_RESPONSE_INVALID` — [v2, OAuth callback] provider 응답 형식 이상·요청 거부
+         *     - `GITHUB_RESPONSE_INVALID` — [v2] GitHub 응답 형식 이상
+         *     - `GOOGLE_CALENDAR_RESPONSE_INVALID` — [v2] Google Calendar 응답 형식 이상
          */
         BadGateway_502: {
             headers: {
@@ -5301,6 +8901,10 @@ export interface components {
          * @description 외부 서비스 일시적 장애. 가능한 코드:
          *     - `GITHUB_API_UNAVAILABLE` — GitHub API 장애
          *     - `GOOGLE_CALENDAR_API_UNAVAILABLE` — Google Calendar API 장애
+         *     - `AUTH_OAUTH_PROVIDER_UNAVAILABLE` — [v2, OAuth callback] OAuth provider 일시 장애
+         *     - `EMAIL_DELIVERY_FAILED` — [v2] 메일 서버 발송 실패 (v1: `500 INTERNAL_ERROR`)
+         *     - `CACHE_UNAVAILABLE` — [v2] 캐시(Redis) 장애. 로그인 제한 등 보안 기능은 fail-closed (v1: `500 INTERNAL_ERROR`)
+         *     - `STORAGE_UNAVAILABLE` — 파일 저장소(객체 저장소·디스크) 장애 (프로필 사진 올리기·내보내기 내려받기)
          */
         ServiceUnavailable_503: {
             headers: {

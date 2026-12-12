@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { USE_API } from "@/shared/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { RetroRouteParams } from "@/app/router/navigation";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
@@ -10,13 +11,14 @@ import type {
   SummaryReadiness,
 } from "@/entities/summary/model/types";
 import { fromDateKey } from "@/shared/lib/date";
-import { can } from "@/shared/lib/permissions";
 import { ConfirmModal } from "@/shared/ui/confirm-modal/ConfirmModal";
 import { TextField } from "@/shared/ui/text-field/TextField";
 import { useTranslation } from "@/shared/lib/i18n";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 import { useFolderContents } from "../model/useFolderContents";
+import { useAllFolders } from "../model/useAllFolders";
+import { buildFolderPath } from "../model/buildFolderPath";
 import { useFolderNav, type FolderCrumb } from "../model/useFolderNav";
 import { useRetroEntriesPage } from "../model/useRetroEntriesPage";
 import { useRetroFilter } from "../model/useRetroFilter";
@@ -24,6 +26,7 @@ import { PeriodPickerModal } from "./PeriodPickerModal";
 import { RetroEditor } from "./RetroEditor";
 import { RetroGallery } from "./RetroGallery";
 import { TopicsPane } from "./TopicsPane";
+import { writeLastViewedTopic } from "../model/useLastViewedTopic";
 
 export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroParams?: RetroRouteParams; onRetroNavigate?: (params: RetroRouteParams) => void }) {
   const {
@@ -104,6 +107,20 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
     filterState.retroFilter,
     isFolderView && !isTopicsView,
   );
+  // 검색·기간 필터가 걸린 동안에만 전체 폴더를 lazy 로드한다 — 결과 카드에
+  // 소속 경로를 붙이기 위해서다(폴더 뷰에서는 전부 같은 폴더라 필요 없다).
+  const allFolders = useAllFolders(state.folders, !isFolderView && !isTopicsView);
+  const folderPathOf = useCallback(
+    (entry: JournalEntry) => buildFolderPath(allFolders.folders, entry.folderId),
+    [allFolders.folders],
+  );
+  const clearSearchScope = useCallback(() => {
+    filterState.setSearch("");
+    filterState.setYearFilter("all");
+    filterState.setMonthFilter("all");
+    filterState.setWeekFilter("all");
+  }, [filterState]);
+
   // 데모/mock 은 서버가 없어 serverMode=false → 클라이언트 목록(useRetroFilter)으로 폴백.
   const useServerList = entriesPage.serverMode;
 
@@ -194,6 +211,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
     }
     setFolderPrompt(null);
     folderContents.refetch();
+    allFolders.invalidate();
   };
 
   const confirmDeleteFolder = async () => {
@@ -202,6 +220,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
     setFolderDeleteTarget(null);
     const crumbIndex = folderNav.breadcrumb.findIndex((c) => c.id === target.id);
     await deleteFolder(target.id);
+    allFolders.invalidate();
     if (crumbIndex >= 0) {
       // 지금 보고 있는 경로 위쪽이 삭제됐으면 그 지점 이전으로 물러난다.
       if (crumbIndex === 0) folderNav.goToRoot();
@@ -226,7 +245,10 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
     targetFolderId: string | null,
   ) => {
     void updateFolder(draggedFolderId, { parentFolderId: targetFolderId }).then(
-      () => folderContents.refetch(),
+      () => {
+        folderContents.refetch();
+        allFolders.invalidate();
+      },
     );
   };
 
@@ -256,7 +278,18 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
 
   // 전역 검색에서 특정 회고로 이동 요청 → 해당 회고 종류로 필터를 맞추고 선택.
   const { setRetroFilter } = filterState;
+  const [topicFocusNonce, setTopicFocusNonce] = useState(0);
   useEffect(() => {
+    if (focusTarget?.kind === "topic") {
+      // TopicsPane 은 마운트 시 마지막으로 본 주제를 연다 — 그 값을 바꿔 두고 주제 보기로 전환.
+      writeLastViewedTopic(focusTarget.topicId);
+      // 이미 주제 보기가 열려 있어도 새 주제가 열리도록 TopicsPane 을 다시 마운트한다.
+      setTopicFocusNonce((n) => n + 1);
+      setView("gallery");
+      setRetroFilter("topics");
+      clearFocus();
+      return;
+    }
     if (focusTarget?.kind !== "entry") return;
     const target = state.entries.find((e) => e.id === focusTarget.entryId);
     if (target) {
@@ -423,6 +456,12 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           isGithubConnected={isGithubConnected}
           hasVerifiedEmails={hasVerifiedEmails}
           pushTargetRepositoryId={pushTargetRepositoryId}
+          folders={state.folders}
+          onFolderChange={(folderId) => {
+            void moveEntryToFolder(active.id, active.retroType, folderId).then(() => {
+              if (isFolderView) folderContents.refetch();
+            });
+          }}
           onUpdate={(patch) => updateEntry(active.id, patch)}
           onSave={handleSave}
           onRevertSummary={handleRevertSummary}
@@ -433,6 +472,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
         />
       ) : filterState.retroFilter === "topics" ? (
         <TopicsPane
+          key={topicFocusNonce}
           retroFilter={filterState.retroFilter}
           setRetroFilter={filterState.setRetroFilter}
           requireLoginInDemo={requireLoginInDemo}
@@ -444,7 +484,7 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           onSelect={openEntry}
           onSummarize={handleSummarize}
           onNewDaily={handleNewDaily}
-          showSyncBadge={can(state.settings.accountType, "github")}
+          showSyncBadge={state.github.status === "connected"}
           listEntries={listEntries}
           currentPage={currentPage}
           totalPages={totalPages}
@@ -470,6 +510,8 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           onDeleteFolder={setFolderDeleteTarget}
           onDropEntryOnFolder={handleDropEntryOnFolder}
           onDropFolderOnFolder={handleDropFolderOnFolder}
+          onClearSearchScope={clearSearchScope}
+          folderPathOf={isFolderView ? undefined : folderPathOf}
         />
       )}
 
@@ -567,7 +609,8 @@ export function RetrospectiveStudio({ retroParams, onRetroNavigate }: { retroPar
           title={t("folder.deleteTitle")}
           message={
             <span style={{ whiteSpace: "pre-line" }}>
-              {t("folder.deleteMessage")}
+              {/* mock·데모에는 휴지통이 없다 — 예전 문구(최상위로 이동) */}
+              {t(USE_API && !isDemo ? "folder.deleteMessageTrash" : "folder.deleteMessage")}
             </span>
           }
           confirmLabel={t("common.delete")}

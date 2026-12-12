@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { MAX_TAGS_PER_TODO, MAX_TAG_LENGTH } from "@/entities/todo/model/types";
-import { tagColor } from "@/entities/todo/lib/tagColor";
+import { useTagColor } from "@/entities/todo/lib/tagColor";
 import { apiSearchTags } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
 
@@ -55,6 +55,8 @@ export function TagEditor({
   autoFocus,
   onBlur,
 }: TagEditorProps) {
+  // 서버에 지정한 태그 색(설정 > 태그) 우선, 없으면 이름 해시 색.
+  const tagColor = useTagColor();
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);

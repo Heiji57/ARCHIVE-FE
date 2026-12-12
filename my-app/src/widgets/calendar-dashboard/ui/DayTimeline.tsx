@@ -1,3 +1,4 @@
+import { CalendarDot } from "@/entities/calendar/ui/CalendarDot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Todo } from "@/entities/todo/model/types";
@@ -556,6 +557,7 @@ export function DayTimeline({
                 onPointerCancel={handleChipPointerUp}
               >
                 <StatusIcon status={todo.status} size={12} />
+                <CalendarDot calendarId={todo.calendarId} />
                 <span className="day-allday-chip-title">{todo.title}</span>
                 <TagDots tags={todo.tags} />
               </button>
@@ -628,6 +630,7 @@ export function DayTimeline({
                 >
                   <div className="day-block-head">
                     <StatusIcon status={b.todo.status} size={12} />
+                    <CalendarDot calendarId={b.todo.calendarId} />
                     <span className="day-block-title">{b.todo.title}</span>
                     <TagDots tags={b.todo.tags} />
                   </div>
@@ -678,6 +681,7 @@ export function DayTimeline({
 
                   <div className="day-block-head">
                     <StatusIcon status={b.todo.status} size={12} />
+                    <CalendarDot calendarId={b.todo.calendarId} />
                     <span className="day-block-title">{b.todo.title}</span>
                     <TagDots tags={b.todo.tags} />
                   </div>

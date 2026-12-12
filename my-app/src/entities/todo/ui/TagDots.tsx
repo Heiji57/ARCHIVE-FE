@@ -1,4 +1,4 @@
-import { tagColor } from "@/entities/todo/lib/tagColor";
+import { useTagColor } from "@/entities/todo/lib/tagColor";
 
 export interface TagDotsProps {
   tags: string[];
@@ -9,6 +9,8 @@ export interface TagDotsProps {
  * 없는 곳에서 태그 존재만 눈에 띄게 알린다. hover 시 title 로 태그명 확인 가능.
  */
 export function TagDots({ tags }: TagDotsProps) {
+  // 서버에 지정한 태그 색(설정 > 태그) 우선, 없으면 이름 해시 색.
+  const tagColor = useTagColor();
   if (tags.length === 0) return null;
   return (
     <span className="tag-dots">

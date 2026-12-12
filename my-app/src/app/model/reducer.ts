@@ -4,9 +4,14 @@ import type { AppState } from "@/app/model/types";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import { INITIAL_GITHUB_STATE } from "@/entities/github/model/types";
 import type { NotificationItem } from "@/entities/notification/model/types";
-import { DEFAULT_TEMPLATE_CONTENT, defaultTemplateId } from "@/entities/template";
+import {
+  defaultTemplateContent,
+  defaultTemplateId,
+  localizeDefaultTemplates,
+} from "@/entities/template";
 import type { Todo } from "@/entities/todo/model/types";
 import { createId } from "@/shared/lib/id";
+import { readTodoBoardRange } from "@/shared/lib/todoRangePrefs";
 
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
@@ -112,6 +117,21 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "hydrate/entries":
       return { ...state, entries: action.payload.entries };
 
+    case "entries/replaceDailyDates": {
+      const keys = new Set(action.payload.dateKeys);
+      const freshIds = new Set(action.payload.entries.map((e) => e.id));
+      const kept = state.entries.filter(
+        (e) =>
+          !(e.retroType === "daily" && !e.isSummary && keys.has(e.dateKey) && !freshIds.has(e.id)),
+      );
+      const byId = new Map(kept.map((e) => [e.id, e]));
+      for (const entry of action.payload.entries) {
+        const prev = byId.get(entry.id);
+        byId.set(entry.id, prev ? { ...prev, ...entry } : entry);
+      }
+      return { ...state, entries: [...byId.values()] };
+    }
+
     case "entries/merge": {
       // id 기준 upsert-many. 기존 항목은 서버 값으로 교체하고, 없던 항목은 추가한다.
       const byId = new Map(state.entries.map((e) => [e.id, e]));
@@ -140,15 +160,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case "folder/remove": {
-      const { id } = action.payload;
+      const { id, entriesToTrash = true } = action.payload;
       return {
         ...state,
         folders: state.folders
           .filter((f) => f.id !== id)
           .map((f) => (f.parentFolderId === id ? { ...f, parentFolderId: null } : f)),
-        entries: state.entries.map((e) =>
-          e.folderId === id ? { ...e, folderId: null } : e,
-        ),
+        // 서버: 폴더 바로 안의 회고는 휴지통으로 간다(하위 폴더만 최상위로 해제).
+        // mock·데모: 휴지통이 없으니 예전처럼 미분류로 옮긴다.
+        entries: entriesToTrash
+          ? state.entries.filter((e) => e.folderId !== id)
+          : state.entries.map((e) => (e.folderId === id ? { ...e, folderId: null } : e)),
       };
     }
 
@@ -156,16 +178,20 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, notifications: action.payload.notifications };
 
     case "hydrate/settings":
-      // SettingsResponse 에 없는 FE/서버-User 전용 필드(accountType,
-      // accountTypeDetermined)는 서버 settings 로 덮어쓰지 않고 기존 값을 보존한다.
-      // (accountType 은 세션 복원/로그인 시 user 로부터 별도 동기화된다)
+      // SettingsResponse 에 없는 FE 전용 필드(lastScheduleCheckAt)는 기존 값을 보존한다.
       return {
         ...state,
         settings: {
           ...action.payload.settings,
-          accountType: state.settings.accountType,
-          accountTypeDetermined: state.settings.accountTypeDetermined,
+          lastScheduleCheckAt: state.settings.lastScheduleCheckAt,
         },
+        templates: localizeDefaultTemplates(state.templates, action.payload.settings.locale),
+      };
+
+    case "settings/patch":
+      return {
+        ...state,
+        settings: { ...state.settings, ...action.payload.patch },
       };
 
     case "hydrate/templates":
@@ -232,21 +258,50 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "todo/replaceId": {
       const { localId, serverTodo } = action.payload;
       // entry/replaceId 와 동일하게 중복(localId + serverTodo.id) 제거 후 단일 유지.
-      const localTodo = state.todos.find((t) => t.id === localId);
       const rest = state.todos.filter(
         (t) => t.id !== localId && t.id !== serverTodo.id,
       );
-      // dueDate 는 api.yaml 미지원 로컬 전용 필드 — 서버 응답에 포함되지 않으므로
-      // 교체 전 로컬 값을 보존해 PATCH 응답으로 유실되지 않도록 한다.
-      const enriched: Todo =
-        localTodo?.dueDate != null
-          ? { ...serverTodo, dueDate: localTodo.dueDate }
-          : serverTodo;
+      // 서버가 due_date_key 를 주므로 서버 값을 그대로 쓴다(예전처럼 로컬 dueDate 로 덮지 않는다 —
+      // 마감일을 지운 PATCH 응답이 로컬 값으로 되살아나던 문제).
       return {
         ...state,
-        todos: [...rest, enriched],
+        todos: [...rest, serverTodo],
         lastTodoIdReplacement: { localId, newId: serverTodo.id },
       };
+    }
+
+    case "todo/upsertMany": {
+      // 서버 응답(묶음 수정·되돌리기)을 그대로 반영 — 있으면 교체, 없으면 추가.
+      const byId = new Map(action.payload.todos.map((t) => [t.id, t]));
+      const kept = state.todos.map((t) => byId.get(t.id) ?? t);
+      const existing = new Set(state.todos.map((t) => t.id));
+      const added = action.payload.todos.filter((t) => !existing.has(t.id));
+      return { ...state, todos: [...kept, ...added] };
+    }
+
+    case "todo/renameTag": {
+      const { from, to } = action.payload;
+      return {
+        ...state,
+        todos: state.todos.map((t) => {
+          if (!t.tags.includes(from)) return t;
+          const next = t.tags.flatMap((x) => (x === from ? (to ? [to] : []) : [x]));
+          return { ...t, tags: [...new Set(next)] }; // 이미 있던 태그로 바꾸면 중복 제거
+        }),
+      };
+    }
+
+    case "todo/replaceDates": {
+      // 몇 날짜만 서버 값으로 다시 맞춘다 — 그 날짜의 로컬 항목은 지우고(옮겨지거나 지워진 것 포함) 응답으로 채운다.
+      const keys = new Set(action.payload.dateKeys);
+      // 저장 대기 중(todoQueue)인 할 일은 로컬 값이 더 새롭다 — 서버 응답으로 덮지 않는다.
+      const keep = new Set(action.payload.keepIds ?? []);
+      const fresh = dedupeTodosById(action.payload.todos).filter((t) => !keep.has(t.id));
+      const freshIds = new Set(fresh.map((t) => t.id));
+      const kept = state.todos.filter(
+        (t) => keep.has(t.id) || (!keys.has(t.dateKey) && !freshIds.has(t.id)),
+      );
+      return { ...state, todos: [...kept, ...fresh] };
     }
 
     case "todo/clearIdReplacement":
@@ -385,6 +440,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         settings: { ...state.settings, locale: action.payload.locale },
+        templates: localizeDefaultTemplates(state.templates, action.payload.locale),
       };
 
     case "settings/autoSummary":
@@ -413,7 +469,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         settings: {
           ...state.settings,
-          todoBoardRangeDays: action.payload.days,
+          todoBoardRange: action.payload.range,
         },
       };
 
@@ -450,16 +506,6 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         settings: {
           ...state.settings,
           lastScheduleCheckAt: action.payload.timestamp,
-        },
-      };
-
-    case "settings/accountType":
-      return {
-        ...state,
-        settings: {
-          ...state.settings,
-          accountType: action.payload.accountType,
-          accountTypeDetermined: true,
         },
       };
 
@@ -555,7 +601,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           t.retroType === action.payload.retroType && t.isDefault
             ? {
                 ...t,
-                content: DEFAULT_TEMPLATE_CONTENT[action.payload.retroType],
+                content: defaultTemplateContent(action.payload.retroType, state.settings.locale),
                 updatedAt: new Date().toISOString(),
               }
             : t,
@@ -583,7 +629,12 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       if (!state.currentUser) return state;
       return {
         ...state,
-        currentUser: { ...state.currentUser, ...action.payload.patch },
+        currentUser: {
+          ...state.currentUser,
+          ...action.payload.patch,
+          // 이름을 직접 정하면 서버에도 표시 이름이 생긴다(계정 삭제 확인 문구 기준).
+          ...(action.payload.patch.displayName ? { hasServerDisplayName: true } : {}),
+        },
       };
 
     case "auth/updateUser":
@@ -679,13 +730,23 @@ export function ensureSettings(
     notificationRetentionDays:
       partial.notificationRetentionDays ??
       DEFAULT_SETTINGS.notificationRetentionDays,
-    todoBoardRangeDays:
-      partial.todoBoardRangeDays ?? DEFAULT_SETTINGS.todoBoardRangeDays,
+    // 지난/앞으로로 나누기 전에 저장된 상태에는 이 필드가 없다 — 예전 값을 이관해 읽는다.
+    todoBoardRange:
+      partial.todoBoardRange ?? readTodoBoardRange(DEFAULT_SETTINGS.todoBoardRange),
     lastScheduleCheckAt:
       partial.lastScheduleCheckAt ?? DEFAULT_SETTINGS.lastScheduleCheckAt,
-    accountType: partial.accountType ?? DEFAULT_SETTINGS.accountType,
-    accountTypeDetermined:
-      partial.accountTypeDetermined ?? DEFAULT_SETTINGS.accountTypeDetermined,
+    weekStart: partial.weekStart ?? DEFAULT_SETTINGS.weekStart,
+    workSchedule: partial.workSchedule ?? DEFAULT_SETTINGS.workSchedule,
+    defaultTodoMinutes:
+      partial.defaultTodoMinutes ?? DEFAULT_SETTINGS.defaultTodoMinutes,
+    dayEndReminder: partial.dayEndReminder ?? DEFAULT_SETTINGS.dayEndReminder,
+    notificationPrefs: {
+      ...DEFAULT_SETTINGS.notificationPrefs,
+      ...(partial.notificationPrefs ?? {}),
+    },
+    quietHours: partial.quietHours ?? DEFAULT_SETTINGS.quietHours,
+    emailDigest: partial.emailDigest ?? DEFAULT_SETTINGS.emailDigest,
+    uiPreferences: partial.uiPreferences ?? DEFAULT_SETTINGS.uiPreferences,
     calendarAutoPushTodo:
       partial.calendarAutoPushTodo ?? DEFAULT_SETTINGS.calendarAutoPushTodo,
     calendarAutoDeleteTodo:

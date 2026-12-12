@@ -10,22 +10,33 @@
  */
 import {
   addDays,
-  endOfISOWeek,
   endOfMonth,
+  endOfWeekFor,
   fromDateKey,
-  startOfISOWeek,
   startOfMonth,
+  startOfWeekFor,
   toDateKey,
+  type WeekStartDay,
 } from "@/shared/lib/date";
 import type { StatsRange, Todo, TodoStats } from "../model/types";
 
-function rangeBounds(range: StatsRange, today: Date): { from: string; to: string } {
+function rangeBounds(
+  range: StatsRange,
+  today: Date,
+  weekStart: WeekStartDay,
+): { from: string; to: string } {
   if (range === "today") {
     const k = toDateKey(today);
     return { from: k, to: k };
   }
   if (range === "week") {
-    return { from: toDateKey(startOfISOWeek(today)), to: toDateKey(endOfISOWeek(today)) };
+    return {
+      from: toDateKey(startOfWeekFor(today, weekStart)),
+      to: toDateKey(endOfWeekFor(today, weekStart)),
+    };
+  }
+  if (range === "all") {
+    return { from: toDateKey(new Date(2000, 0, 1, 12)), to: toDateKey(today) };
   }
   return { from: toDateKey(startOfMonth(today)), to: toDateKey(endOfMonth(today)) };
 }
@@ -40,9 +51,11 @@ export function computeTodoStats(
   range: StatsRange,
   todayKey: string,
   retroCount = 0,
+  /** 사용자 주 시작 요일 — 서버 /todos/stats 의 이번 주·weekly_trend 와 같은 기준. */
+  weekStartDay: WeekStartDay = "mon",
 ): TodoStats {
   const today = fromDateKey(todayKey);
-  const { from, to } = rangeBounds(range, today);
+  const { from, to } = rangeBounds(range, today, weekStartDay);
   const scoped = todos.filter((t) => inRange(t, from, to));
 
   const doneCount = scoped.filter((t) => t.status === "done").length;
@@ -51,8 +64,8 @@ export function computeTodoStats(
   const total = scoped.length;
   const completionRate = total === 0 ? 0 : Math.round((doneCount / total) * 100);
 
-  // 이번 ISO주 월~일 7칸 (range 와 무관) — done 상태를 dateKey 기준으로 집계.
-  const weekStart = startOfISOWeek(today);
+  // 이번 주 7칸(사용자 weekStart 기준, range 와 무관) — done 상태를 dateKey 기준으로 집계.
+  const weekStart = startOfWeekFor(today, weekStartDay);
   const doneByDate = new Map<string, number>();
   for (const t of todos) {
     if (t.status !== "done") continue;

@@ -21,6 +21,10 @@ export interface CoalescingQueue<P extends object> {
   flushAll(): void;
   /** 특정 key 의 대기 중 patch 를 전송하지 않고 폐기. */
   cancel(key: string): void;
+  /** key 에 아직 보내지 않았거나 보내는 중인 변경이 있는지. */
+  isPending(key: string): boolean;
+  /** key 에 아직 보내지 않은(누적 중인) patch. 없으면 null. */
+  peek(key: string): P | null;
 }
 
 interface Entry<P> {
@@ -109,6 +113,14 @@ export function createCoalescingQueue<P extends object>(opts: {
         const e = entries.get(key);
         if (e && (e.timer !== null || e.dirty)) dispatchSend(key);
       }
+    },
+    isPending(key) {
+      const e = entries.get(key);
+      return !!e && (e.inflight || e.timer !== null || e.dirty);
+    },
+    peek(key) {
+      const e = entries.get(key);
+      return e && Object.keys(e.patch).length > 0 ? e.patch : null;
     },
     cancel(key) {
       const e = entries.get(key);

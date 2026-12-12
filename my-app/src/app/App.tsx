@@ -20,9 +20,12 @@ import { TodoDragGhost } from "@/app/TodoDragGhost";
 import { RetroDragGhost } from "@/app/RetroDragGhost";
 import { I18nProvider, useTranslation } from "@/shared/lib/i18n";
 import { AppShell } from "@/widgets/app-shell";
+import { hasPendingAccountDelete } from "@/app/lib/pendingAccountDelete";
+import { WeekStartProvider } from "@/shared/lib/weekStart";
+import { useUserColorsLoader } from "@/app/providers/useUserColorsLoader";
+import { UserColorsProvider } from "@/shared/lib/userColors";
 import { ToastViewport } from "@/widgets/notifications";
 import { SummaryFloatingChip, SummaryOverlay } from "@/widgets/summary";
-import { AccountTypeForm, AuthShell } from "@/widgets/auth";
 
 // 페이지 단위 코드 스플리팅 — 로그인 사용자의 초기 번들에서 랜딩/auth 페이지를,
 // 미로그인 방문자의 초기 번들에서 앱 페이지를 제외한다 (named export → lazy 어댑터).
@@ -37,6 +40,12 @@ const TodosPage = lazy(() =>
 );
 const RetrospectivesPage = lazy(() =>
   import("@/pages/retrospectives/ui/RetrospectivesPage").then((m) => ({ default: m.RetrospectivesPage })),
+);
+const UnsubscribePage = lazy(() =>
+  import("@/pages/unsubscribe/ui/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })),
+);
+const AiPage = lazy(() =>
+  import("@/pages/ai/ui/AiPage").then((m) => ({ default: m.AiPage })),
 );
 const SettingsPage = lazy(() =>
   import("@/pages/settings/ui/SettingsPage").then((m) => ({ default: m.SettingsPage })),
@@ -147,8 +156,11 @@ function LocalizedShell({
   navigateAuth: (route: AuthRoute) => void;
 }) {
   const { state } = useArchiveApp();
+  const userColors = useUserColorsLoader();
   return (
     <I18nProvider locale={state.settings.locale}>
+      <WeekStartProvider value={state.settings.weekStart}>
+      <UserColorsProvider value={userColors}>
       <DndProvider>
         <TodoDragGhost />
         <RetroDragGhost />
@@ -163,6 +175,8 @@ function LocalizedShell({
           />
         </Suspense>
       </DndProvider>
+      </UserColorsProvider>
+      </WeekStartProvider>
     </I18nProvider>
   );
 }
@@ -192,9 +206,10 @@ function AuthGate({
   // Auth 경로로 접근했는데 이미 로그인 → 메인으로 리다이렉트
   useEffect(() => {
     if (isAuthenticated && resolved.kind === "auth") {
-      navigateApp("calendar");
+      // 계정 삭제 중 재로그인으로 나갔다 돌아온 경우 설정으로 복귀해 삭제를 이어 간다.
+      navigateApp(hasPendingAccountDelete(state.currentUser?.id) ? "settings" : "calendar");
     }
-  }, [isAuthenticated, resolved, navigateApp]);
+  }, [isAuthenticated, resolved, navigateApp, state.currentUser?.id]);
 
   // 미인증 + 앱 경로 접근 + 루트("/") → 랜딩 페이지 (리다이렉트 없음)
   // 미인증 + 앱 경로 접근 + 루트 외 → 로그인 페이지로 리다이렉트
@@ -203,11 +218,21 @@ function AuthGate({
       !isAuthenticated &&
       !isDemoMode &&
       resolved.kind === "app" &&
-      window.location.pathname !== "/"
+      window.location.pathname !== "/" &&
+      !isUnsubscribePath()
     ) {
       navigateAuth("login");
     }
   }, [isAuthenticated, isDemoMode, resolved, navigateAuth]);
+
+  // 주간 이메일 수신 거부 확인 화면 — 로그인 여부와 무관하게 연다.
+  if (isUnsubscribePath()) {
+    return (
+      <Suspense fallback={null}>
+        <UnsubscribePage />
+      </Suspense>
+    );
+  }
 
   // 데모 모드: 인증 없이 앱 실행
   if (isDemoMode) {
@@ -241,26 +266,10 @@ function AuthGate({
     }
   }
 
-  // Authenticated but hasn't set account type yet → show selection screen
-  if (!state.settings.accountTypeDetermined) {
-    return <AccountTypeScreen />;
-  }
-
   const appRoute = resolved.kind === "app" ? resolved.route : "calendar";
   return <AppContent route={appRoute} onNavigate={navigateApp} onRetroNavigate={navigateRetro} />;
 }
 
-function AccountTypeScreen() {
-  const { t } = useTranslation();
-  return (
-    <AuthShell
-      title={t("onboarding.accountType.title")}
-      subtitle={t("onboarding.accountType.subtitle")}
-    >
-      <AccountTypeForm />
-    </AuthShell>
-  );
-}
 
 function AppContent({
   route,
@@ -282,6 +291,7 @@ function AppContent({
       calendar: <CalendarPage />,
       todos: <TodosPage />,
       retrospectives: <RetrospectivesPage retroParams={retroParams} onRetroNavigate={onRetroNavigate} />,
+      ai: <AiPage />,
       settings: <SettingsPage />,
     }),
     [onNavigate, onRetroNavigate, retroParams],
@@ -315,30 +325,36 @@ function PageRenderer({
 }
 
 function DemoBanner() {
+  const { t } = useTranslation();
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
   return (
     <div className="lp-demo-banner">
       <span className="lp-demo-banner-label">
         <span className="lp-demo-banner-dot" />
-        데모 모드 — 변경사항은 저장되지 않습니다
+        {t("demo.banner.label")}
       </span>
       <a
         href="/signup"
         className="btn btn-primary"
         style={{ fontSize: 12, padding: "6px 14px" }}
       >
-        무료로 시작 →
+        {t("demo.banner.cta")}
       </a>
       <button
         type="button"
         className="btn-icon"
         onClick={() => setHidden(true)}
-        aria-label="닫기"
+        aria-label={t("common.close")}
         style={{ fontSize: 16 }}
       >
         ✕
       </button>
     </div>
   );
+}
+
+/** `/unsubscribe` — 메일의 주간 이메일 수신 거부 확인 화면(로그인 불필요). */
+function isUnsubscribePath(): boolean {
+  return window.location.pathname.startsWith("/unsubscribe");
 }

@@ -1,6 +1,6 @@
 import { useTranslation } from "@/shared/lib/i18n";
 import type { TagCount } from "@/entities/todo/model/types";
-import { tagColor } from "@/entities/todo/lib/tagColor";
+import { useTagColor } from "@/entities/todo/lib/tagColor";
 
 interface TagDistributionProps {
   data: TagCount[];
@@ -8,6 +8,8 @@ interface TagDistributionProps {
 
 /** 태그 분포 — 누적 가로 막대 + 범례(퍼센트). */
 export function TagDistribution({ data }: TagDistributionProps) {
+  // 서버에 지정한 태그 색(설정 > 태그) 우선, 없으면 이름 해시 색.
+  const tagColor = useTagColor();
   const { t } = useTranslation();
   const total = data.reduce((sum, d) => sum + d.count, 0);
 

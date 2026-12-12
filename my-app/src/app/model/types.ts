@@ -20,9 +20,15 @@ import type { Session } from "@/entities/session/model/types";
 import type { RetroTemplate } from "@/entities/template";
 import type { RecurrenceRule, RecurrenceScope, TaskStatus, Todo } from "@/entities/todo/model/types";
 import type { OAuthProvider, User } from "@/entities/user/model/types";
-import type { AppSettings, Locale } from "@/app/model/settings";
+import type { AppSettings, Locale, TodoBoardRange } from "@/app/model/settings";
 
-export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "settings";
+export type AppRoute =
+  | "dashboard"
+  | "calendar"
+  | "todos"
+  | "retrospectives"
+  | "ai"
+  | "settings";
 
 /**
  * 전역 검색 등에서 특정 대상으로 "이동 + 포커스"를 요청하는 일회성 인텐트.
@@ -32,7 +38,9 @@ export type AppRoute = "dashboard" | "calendar" | "todos" | "retrospectives" | "
  */
 export type AppFocusTarget =
   | { kind: "todo"; todoId: string; dateKey: string }
-  | { kind: "entry"; entryId: string };
+  | { kind: "entry"; entryId: string }
+  /** 주제 보기로 이동해 그 주제를 연다(검색 결과·알림 링크). */
+  | { kind: "topic"; topicId: string };
 
 export interface PersistedAppState {
   todos: Todo[];
@@ -79,6 +87,8 @@ export interface ArchiveAppContextValue {
   state: AppState;
   /** 게스트 데모 모드 여부 (?demo=true). 데모에서는 할 일 외 변경이 차단된다. */
   isDemo: boolean;
+  /** 서버에 저장된 것이 확인된 주 시작 요일(설정 조회·PATCH 성공 뒤 갱신). 서버 통계 재조회 기준. */
+  serverWeekStart: import("@/app/model/settings").WeekStart;
   /**
    * 전역 검색 등에서 요청한 이동/포커스 인텐트 (없으면 null).
    * 소비 측 위젯(CalendarDashboard/RetrospectiveStudio)이 마운트 후 처리하고
@@ -112,7 +122,9 @@ export interface ArchiveAppContextValue {
   toggleTodoCalendarLink: (id: string) => void;
   updateTodo: (
     id: string,
-    patch: Partial<Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate">>,
+    patch: Partial<
+      Pick<Todo, "title" | "status" | "description" | "dateKey" | "tags" | "dueDate" | "calendarId">
+    >,
   ) => void;
   moveTodo: (id: string, dateKey: string) => void;
   /**
@@ -264,10 +276,14 @@ export interface ArchiveAppContextValue {
    */
   loadTodosForView: (from: string, to: string) => Promise<Todo[]>;
   /**
-   * 할 일 보드 "전체" 보기 로드 — 오늘 기준 앞뒤로 rangeDays 를 나눈 구간의
+   * 할 일 보드 "전체" 보기 로드 — 오늘 기준 지난 pastDays ~ 앞으로 futureDays 구간의
    * 할 일을 (필요 시 62일 청크로 나눠) 조회해 state.todos 를 교체한다. 반환값은 위와 동일.
    */
-  loadTodosForRange: (rangeDays: number) => Promise<Todo[]>;
+  loadTodosForRange: (
+    range: TodoBoardRange,
+    /** 창 밖의 특정 날짜를 함께 조회한다(날짜 선택 필터가 창을 벗어난 경우). */
+    extraDateKey?: string,
+  ) => Promise<Todo[]>;
   /**
    * 회고록 목록 페이지 조회 (GET /entries/paginated). 과거 전체 이력을 최신순으로
    * 페이지 단위 조회하고, 받은 항목을 state.entries 에 병합한다(entries/merge).
@@ -299,6 +315,15 @@ export interface ArchiveAppContextValue {
     page: number;
     size: number;
   }) => Promise<import("@/shared/api").FolderContents | null>;
+  /**
+   * 전체 폴더 목록(GET /folders) — id·이름·부모만. 검색처럼 폴더를 가로지르는
+   * 목록에서 각 결과의 소속 경로를 조립하는 데 쓴다(GET /folders/contents 는
+   * 직계 하위만 주므로 조상을 알 수 없다).
+   * 데모/mock 모드에서는 null 을 반환한다 → 호출부는 state.folders 로 폴백한다.
+   */
+  loadAllFolders: () => Promise<
+    import("@/entities/folder/model/types").FolderSummary[] | null
+  >;
   /**
    * 폴더 생성. parentFolderId 생략/null 이면 최상위. 데모/mock 은 로컬 상태에만
    * 반영(낙관적, 서버 없음).
@@ -358,11 +383,12 @@ export interface ArchiveAppContextValue {
   setCalendarAutoPushTodo: (value: boolean) => void;
   setCalendarAutoDeleteTodo: (value: boolean) => void;
   setNotificationRetention: (days: number) => void;
-  /** 할 일 보드 "전체" 보기 기간(일). FE 전용 — localStorage 에만 저장. */
-  setTodoBoardRange: (days: number) => void;
+  /** 할 일 보드 "전체" 보기 범위. FE 전용 — localStorage 에만 저장. */
+  setTodoBoardRange: (range: TodoBoardRange) => void;
   /** 리치 에디터 맞춤법 검사 표시 여부. FE 전용 — localStorage 에만 저장. */
   setSpellCheck: (value: boolean) => void;
-  setAccountType: (accountType: import("@/app/model/settings").AccountType) => void;
+  /** 서버 설정 필드 일부를 바꾼다 — 바뀐 필드가 속한 섹션만 PATCH 된다(다른 섹션은 그대로). */
+  patchSettings: (patch: Partial<AppSettings>) => void;
   /**
    * monthly/annual 요약 생성 전 데이터 밀도 점검.
    * - weekly·mock·오류 시 null (다이얼로그 없이 바로 생성하면 됨).
@@ -405,6 +431,10 @@ export interface ArchiveAppContextValue {
     name: string,
     description: string,
   ) => Promise<import("@/entities/topic/model/types").Topic>;
+  updateTopic: (
+    id: string,
+    patch: { name?: string; description?: string },
+  ) => Promise<import("@/entities/topic/model/types").Topic>;
   deleteTopic: (id: string) => Promise<void>;
   generateTopicDigest: (
     topicId: string,
@@ -412,6 +442,13 @@ export interface ArchiveAppContextValue {
   getTopicDigest: (
     topicId: string,
   ) => Promise<import("@/entities/topic/model/types").TopicDigest | null>;
+  getTopicStats: (
+    topicId: string,
+  ) => Promise<import("@/entities/topic/model/types").TopicStats>;
+  getTopicSources: (
+    topicId: string,
+    params: { page?: number; size?: number },
+  ) => Promise<import("@/entities/topic/model/types").TopicSourcePage>;
   // ─── Templates ──────────────────────────────────────────────────────────
   addTemplate: (
     retroType: RetrospectiveType,
@@ -455,6 +492,26 @@ export interface ArchiveAppContextValue {
   updateProfile: (
     patch: Partial<Pick<User, "displayName" | "avatarUrl">>,
   ) => void;
+  /**
+   * AI 제안·추천 적용/되돌리기처럼 서버가 할 일을 바꾼 뒤, 관련 날짜(와 그 할 일들이 지금 있는 날짜)를
+   * GET /todos?dateKey= 로 다시 읽어 로컬 state 를 맞춘다. mock/데모에서는 아무것도 하지 않는다.
+   */
+  refreshTodos: (target: { dateKeys?: string[]; todoIds?: string[] }) => Promise<void>;
+  /** AI 회고 초안 적용 뒤처럼 서버가 회고를 바꾼 날짜의 일간 회고를 다시 읽어 합친다. mock/데모는 무시. */
+  refreshDailyEntries: (dateKeys: string[]) => Promise<void>;
+  /** 설정에서 태그 이름을 바꾸거나(to) 지운(null) 뒤 로컬 할 일 태그에 반영. 서버 호출 없음. */
+  applyTagChange: (from: string, to: string | null) => void;
+  /** 서버가 돌려준 할 일(묶음 수정·되돌리기 결과)을 로컬 state 에 반영한다. 서버 호출 없음. */
+  applyServerTodos: (todos: Todo[]) => void;
+  /** 프로필 사진 올리기 (png/jpeg/webp, 2MB 이하). 실패 시 에러 code. */
+  uploadAvatar: (file: File) => Promise<AccountActionResult>;
+  /** 프로필 사진 지우기. */
+  removeAvatar: () => Promise<AccountActionResult>;
+  /**
+   * 계정 삭제. confirm = 표시 이름(그대로) 또는 이메일.
+   * 성공하면 로그아웃된다. AUTH_REAUTH_REQUIRED 면 다시 로그인한 뒤 재시도해야 한다.
+   */
+  deleteAccount: (confirm: string) => Promise<AccountActionResult>;
   // ─── 지역/시간대 (settings) ────────────────────────────────────────────────
   /**
    * 국가 변경.
@@ -517,11 +574,22 @@ export type OAuthResult =
 
 export type RequestCodeResult =
   | { ok: true }
-  | { ok: false; error: "already-registered" | "cooldown" };
+  | {
+      ok: false;
+      error: "already-registered" | "cooldown" | "delivery-failed" | "unavailable";
+    };
 
 export type VerifyCodeResult =
   | { ok: true }
-  | { ok: false; error: "invalid-code" | "expired" | "not-requested" };
+  | {
+      ok: false;
+      error:
+        | "invalid-code"
+        | "expired"
+        | "not-requested"
+        | "attempts-exceeded"
+        | "unavailable";
+    };
 
 export type SignupResult =
   | { ok: true; user: User }
@@ -537,3 +605,6 @@ export type ResetPasswordResult =
 export type PushRetrospectiveResult =
   | { ok: true; commitSha: string; htmlUrl: string; path: string }
   | { ok: false; error: string };
+
+/** 계정(사진·삭제) 동작 결과. code 는 api.yaml 에러 코드(또는 NETWORK). */
+export type AccountActionResult = { ok: true } | { ok: false; code: string };

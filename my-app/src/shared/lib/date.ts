@@ -1,10 +1,23 @@
 import type { Locale } from "@/app/model/settings";
 
-const LOCALE_TAG: Record<Locale, string> = {
+/** 앱 locale → Intl 포맷용 BCP-47 태그. */
+export const LOCALE_TAG: Record<Locale, string> = {
   ko: "ko-KR",
   en: "en-US",
   zh: "zh-CN",
+  "zh-TW": "zh-TW",
   ja: "ja-JP",
+  es: "es-ES",
+  fr: "fr-FR",
+  de: "de-DE",
+  pt: "pt-BR",
+  it: "it-IT",
+  ru: "ru-RU",
+  vi: "vi-VN",
+  th: "th-TH",
+  id: "id-ID",
+  hi: "hi-IN",
+  tr: "tr-TR",
 };
 
 function pad(value: number) {
@@ -50,6 +63,19 @@ export function startOfISOWeek(date: Date) {
 /** ISO 주의 끝(일요일) = 월요일 + 6일 */
 export function endOfISOWeek(date: Date) {
   return addDays(startOfISOWeek(date), 6);
+}
+
+/** 사용자 설정 주 시작 요일(SettingsResponse.weekStart). */
+export type WeekStartDay = "mon" | "sun";
+
+/** 사용자 weekStart 기준 주 시작일. 통계(이번 주)·주간 요약 기간·캘린더 주 보기에 쓴다. */
+export function startOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return weekStart === "sun" ? startOfWeek(date) : startOfISOWeek(date);
+}
+
+/** 사용자 weekStart 기준 주 마지막 날 = 시작 + 6일. */
+export function endOfWeekFor(date: Date, weekStart: WeekStartDay) {
+  return addDays(startOfWeekFor(date, weekStart), 6);
 }
 
 export function startOfMonth(date: Date) {
@@ -181,6 +207,33 @@ export function getISOWeek(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+/**
+ * 사용자 weekStart 기준 주의 번호. 그 주의 목요일이 속한 ISO 주(연·번호)를 쓴다 —
+ * 월요일 시작이면 ISO 주와 같고, 일요일 시작이면 일~토 주가 한 번호로 묶인다.
+ */
+export function weekNumberFor(
+  date: Date,
+  weekStart: WeekStartDay,
+): { year: number; week: number } {
+  const thursday = addDays(startOfWeekFor(date, weekStart), weekStart === "sun" ? 4 : 3);
+  return { year: thursday.getFullYear(), week: getISOWeek(thursday) };
+}
+
+/**
+ * 주의 시작일로 저장된 날짜(주간 요약의 period_start)에서 그 주의 시작 요일을 되읽는다 —
+ * 일요일이면 sun, 그 외 mon (백엔드 week_start_of_date 와 같은 규칙).
+ * 요약은 만든 뒤 주 시작 설정이 바뀌어도 다시 계산되지 않으므로 현재 설정 대신 이 값을 쓴다.
+ */
+export function weekStartOfDate(date: Date): WeekStartDay {
+  return date.getDay() === 0 ? "sun" : "mon";
+}
+
+/** weekNumberFor 의 역: 그 연·번호 주의 첫날(weekStart 기준). */
+export function startOfWeekNumber(year: number, week: number, weekStart: WeekStartDay): Date {
+  const monday = dateOfISOWeek(year, week);
+  return weekStart === "sun" ? addDays(monday, -1) : monday;
+}
+
 export function getWeekKey(date: Date): string {
   return `${date.getFullYear()}-W${pad(getISOWeek(date))}`;
 }
@@ -198,7 +251,7 @@ export function dateOfISOWeek(year: number, week: number): Date {
   );
 }
 
-export function formatMonthLabel(date: Date, locale: Locale = "ko") {
+export function formatMonthLabel(date: Date, locale: Locale) {
   return new Intl.DateTimeFormat(LOCALE_TAG[locale], {
     year: "numeric",
     month: "long",
@@ -209,7 +262,7 @@ export function formatYearMonth(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 }
 
-export function formatFullDate(date: Date, locale: Locale = "ko") {
+export function formatFullDate(date: Date, locale: Locale) {
   return new Intl.DateTimeFormat(LOCALE_TAG[locale], {
     year: "numeric",
     month: "long",
@@ -218,9 +271,9 @@ export function formatFullDate(date: Date, locale: Locale = "ko") {
   }).format(date);
 }
 
-export function getMonthGrid(date: Date) {
-  // Monday-first grid (Linear design). Weeks start on Monday.
-  const calendarStart = startOfISOWeek(startOfMonth(date));
+export function getMonthGrid(date: Date, weekStart: WeekStartDay = "mon") {
+  // 사용자 weekStart 기준 그리드(기본 월요일 시작).
+  const calendarStart = startOfWeekFor(startOfMonth(date), weekStart);
   return Array.from({ length: 42 }, (_, index) => addDays(calendarStart, index));
 }
 
@@ -336,14 +389,6 @@ export function toPeriodKey(
   }
 }
 
-/** True if a "done" todo should be hidden from the Todo board (24h after completion). */
-export function isHiddenAfterDone(completedAt: string | null | undefined, now = Date.now()) {
-  if (!completedAt) return false;
-  const t = new Date(completedAt).getTime();
-  if (Number.isNaN(t)) return false;
-  return now - t >= 24 * 60 * 60 * 1000;
-}
-
 /**
  * 현재 시각 기준으로 다음 30분 경계를 시작 시간으로, 1시간 후를 종료 시간으로 반환.
  * 예: 3:12 → { startTime: "03:30", endTime: "04:30" }
@@ -368,4 +413,26 @@ export function computeAutoTodoTime(): { startTime: string; endTime: string } {
     startTime: `${pad(startH)}:${pad(startM)}`,
     endTime: `${pad(endH)}:${pad(endM)}`,
   };
+}
+
+/**
+ * "YYYY-MM-DD" → "MM.DD" (예: "2026-09-01" → "09.01"). 주제 뷰의 watermark 배너·레일
+ * 카드 전용 축약 포맷 — Intl 포맷터를 새로 안 쓰고 date_key 문자열을 그대로 슬라이스한다.
+ */
+export function formatMonthDayFromDateKey(dateKey: string): string {
+  return dateKey.slice(5).replace("-", ".");
+}
+
+/** ISO 시각을 현재 기준 상대 표현으로 (예: "2분 전", "3 hours ago"). */
+export function formatRelativeTime(iso: string, locale: Locale): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const sec = Math.round(diffMs / 1000);
+  const min = Math.round(sec / 60);
+  const hr = Math.round(min / 60);
+  const day = Math.round(hr / 24);
+  if (Math.abs(sec) < 60) return rtf.format(-sec, "second");
+  if (Math.abs(min) < 60) return rtf.format(-min, "minute");
+  if (Math.abs(hr) < 24) return rtf.format(-hr, "hour");
+  return rtf.format(-day, "day");
 }

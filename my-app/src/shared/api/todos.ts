@@ -3,12 +3,13 @@ import type {
   RecurrenceRule,
   RecurrenceScope,
   StatsRange,
+  TagInfo,
   TaskStatus,
   Todo,
   TodoStats,
 } from "@/entities/todo/model/types";
 import { request } from "./client";
-import { toTodo, toTodoStats } from "./mappers";
+import { fromRecurrenceRule, toTodo, toTodoStats } from "./mappers";
 import type { components } from "./schema";
 
 type TodoResponse = components["schemas"]["TodoResponse"];
@@ -58,6 +59,8 @@ export async function apiCreateTodo(input: {
   tags?: string[];
   /** 마감일(포함, YYYY-MM-DD). dateKey 이상이어야 한다. null = 마감일 없음. */
   dueDate?: string | null;
+  /** 사용자 캘린더 id. null/생략 = 기본 캘린더. */
+  calendarId?: string | null;
 }): Promise<Todo> {
   const hasTime = input.startTimeUtc != null || input.endTimeUtc != null;
   const res = await request<TodoResponse>("/todos", {
@@ -72,9 +75,12 @@ export async function apiCreateTodo(input: {
       ...(hasTime && { timezone: input.timezone ?? null }),
       // null/undefined 는 필드 생략 → 서버가 calendarAutoPushTodo 설정으로 처리
       ...(input.pushToCalendar != null && { push_to_calendar: input.pushToCalendar }),
-      ...(input.recurrenceRule !== undefined && { recurrence_rule: input.recurrenceRule }),
+      ...(input.recurrenceRule !== undefined && {
+        recurrence_rule: input.recurrenceRule ? fromRecurrenceRule(input.recurrenceRule) : null,
+      }),
       tags: input.tags ?? [],
       ...(input.dueDate !== undefined && { due_date_key: input.dueDate }),
+      ...(input.calendarId !== undefined && { calendar_id: input.calendarId }),
     },
   });
   return toTodo(res);
@@ -103,6 +109,8 @@ export async function apiUpdateTodo(
     tags?: string[];
     /** 마감일(YYYY-MM-DD). omit=미변경, null=삭제, string=설정. dateKey 이상이어야 한다. */
     dueDate?: string | null;
+    /** 사용자 캘린더 id. omit=미변경, null=기본 캘린더. */
+    calendarId?: string | null;
   },
 ): Promise<Todo> {
   const body: components["schemas"]["TodoUpdateRequest"] = {
@@ -115,9 +123,12 @@ export async function apiUpdateTodo(
   if (patch.startTime !== undefined) body.start_time = patch.startTime;
   if (patch.endTime !== undefined) body.end_time = patch.endTime;
   if (patch.timezone !== undefined) body.timezone = patch.timezone;
-  if (patch.recurrenceRule !== undefined) body.recurrence_rule = patch.recurrenceRule;
+  if (patch.recurrenceRule !== undefined) {
+    body.recurrence_rule = patch.recurrenceRule ? fromRecurrenceRule(patch.recurrenceRule) : null;
+  }
   if (patch.tags !== undefined) body.tags = patch.tags;
   if (patch.dueDate !== undefined) body.due_date_key = patch.dueDate;
+  if (patch.calendarId !== undefined) body.calendar_id = patch.calendarId;
   const res = await request<TodoResponse>(`/todos/${id}`, {
     method: "PATCH",
     body,
@@ -157,4 +168,110 @@ export async function apiSearchTags(query: string, limit = 8): Promise<string[]>
     query: { q: query, limit },
   });
   return res.tags;
+}
+
+// ─── 태그 관리 (GET/PATCH/DELETE /todos/tags, PUT /todos/tags/order) ──────────
+type TagResponse = components["schemas"]["TagResponse"];
+
+function toTagInfo(api: TagResponse): TagInfo {
+  return { name: api.name, count: api.count, color: api.color, sortOrder: api.sortOrder };
+}
+
+export async function apiListTags(): Promise<TagInfo[]> {
+  const data = await request<TagResponse[] | null>("/todos/tags");
+  return (data ?? []).map(toTagInfo);
+}
+
+/** 태그 이름·색·순서 바꾸기. 이름을 바꾸면 그 태그를 단 할 일이 모두 바뀐다. TAG_NOT_FOUND. */
+export async function apiUpdateTag(
+  name: string,
+  patch: {
+    name?: string;
+    color?: "c1" | "c2" | "c3" | "c4" | "c5" | "c6" | "c7" | "c8" | null;
+    sortOrder?: number | null;
+  },
+): Promise<TagInfo> {
+  const res = await request<TagResponse>(`/todos/tags/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    body: patch,
+  });
+  return toTagInfo(res);
+}
+
+/** 태그 지우기(할 일에서 떼어 낸다). TAG_NOT_FOUND. */
+export async function apiDeleteTag(name: string): Promise<void> {
+  await request<null>(`/todos/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
+/** 태그 순서 저장 — 보낸 순서대로. */
+export async function apiReorderTags(names: string[]): Promise<TagInfo[]> {
+  const data = await request<TagResponse[] | null>("/todos/tags/order", {
+    method: "PUT",
+    body: { names },
+  });
+  return (data ?? []).map(toTagInfo);
+}
+
+// ─── 묶음 수정 (POST /todos/batch) ───────────────────────────────────────────
+type TodoUpdateRequest = components["schemas"]["TodoUpdateRequest"];
+
+/** 묶음 수정 한 건. patch 는 PATCH /todos/{id} 본문과 같은 규칙(snake_case). */
+export interface TodoBatchOperation {
+  id: string;
+  patch: TodoUpdateRequest;
+}
+
+export interface TodoBatchResult {
+  todos: Todo[];
+  /** 바뀌기 전 값(operations 순서) — 되돌리기는 이 값으로 다시 묶음 수정을 보낸다. */
+  previous: Todo[];
+}
+
+/**
+ * 1~100건, id 중복 불가. 전부 성공하거나 전부 롤백 —
+ * 하나라도 실패하면 400 TODO_BATCH_FAILED (`batchFailures(e)` 로 실패 id·code).
+ */
+export async function apiBatchUpdateTodos(
+  operations: TodoBatchOperation[],
+): Promise<TodoBatchResult> {
+  const res = await request<components["schemas"]["TodoBatchResponse"]>("/todos/batch", {
+    method: "POST",
+    body: { operations },
+  });
+  return { todos: res.todos.map(toTodo), previous: res.previous.map(toTodo) };
+}
+
+/** 되돌리기용 patch — previous 의 날짜·상태·마감일로 되돌린다. */
+export function revertPatchFrom(prev: Todo): TodoUpdateRequest {
+  // recurrence_scope 는 스키마상 필수(기본 "this") — 반복 회차도 그 회차만 되돌린다.
+  return {
+    recurrence_scope: "this",
+    date_key: prev.dateKey,
+    status: prev.status,
+    due_date_key: prev.dueDate ?? null,
+  };
+}
+
+/**
+ * GET /todos 의 확장 필터. dateKey/from/to 와 함께 쓰면 422 TODO_QUERY_CONFLICT.
+ * 지난 마감·마감 조회는 반복 일정의 가상 회차를 펼치지 않는다(실제 할 일만).
+ */
+export async function apiQueryTodos(params: {
+  /** 지난 마감 = 끝나지 않았고 coalesce(due_date_key, date_key) < 오늘(사용자 tz). */
+  overdue?: boolean;
+  /** 마감 범위 `YYYY-MM-DD..YYYY-MM-DD` (양끝 포함). */
+  due?: `${string}..${string}`;
+  calendarPushStatus?: "failed";
+  calendarIds?: string[];
+  page?: number;
+  size?: number;
+}): Promise<Todo[]> {
+  const { calendarIds, ...rest } = params;
+  const data = await request<TodoResponse[] | null | undefined>("/todos", {
+    query: {
+      ...rest,
+      ...(calendarIds && calendarIds.length > 0 ? { calendarIds: calendarIds.join(",") } : {}),
+    },
+  });
+  return (Array.isArray(data) ? data : []).map(toTodo);
 }

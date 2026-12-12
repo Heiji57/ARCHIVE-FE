@@ -1,0 +1,438 @@
+/* ─── 백엔드 리디자인 연동(2026-12-10)으로 추가된 화면 공통 스타일 ─── */
+
+/* 기본 한 줄 입력 */
+.archive-input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 16px;
+  color: var(--color-ink);
+  background: var(--color-tile-3);
+  border: 1px solid var(--color-divider-soft);
+  border-radius: var(--r-md);
+}
+.archive-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* 프로필 */
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.profile-avatar-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.profile-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-name-input {
+  max-width: 280px;
+}
+.profile-error {
+  color: var(--color-warn);
+  font-size: 12px;
+}
+.profile-delete-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.user-avatar-img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* 관리 목록(캘린더·태그) */
+.settings-card.manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.manage-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.manage-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.manage-name {
+  flex: 1 1 160px;
+  max-width: 260px;
+}
+.manage-badge {
+  font-size: 12px;
+  color: var(--color-body-muted);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--color-tile-3);
+}
+.manage-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-body-muted);
+}
+.palette-picker {
+  display: inline-flex;
+  gap: 4px;
+}
+.palette-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.palette-swatch[data-active="true"] {
+  border-color: var(--color-ink);
+}
+.manage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.manage-title {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.manage-meta {
+  font-size: 12px;
+  color: var(--color-body-muted);
+}
+.data-cards { display: flex; flex-direction: column; gap: 12px; }
+
+/* 할 일 '챙길 일' 트레이 */
+.attention-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--color-divider-soft);
+  border-radius: var(--r-md);
+  background: var(--color-tile-1);
+}
+.attention-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--color-ink);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.attention-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.manage-row[data-failed] {
+  outline: 1px solid var(--color-warn);
+  border-radius: var(--r-sm);
+  padding: 2px 4px;
+}
+
+/* 주제 구조화 정리 */
+.structured-digest {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.structured-digest-summary {
+  font-size: 18px;
+  color: var(--color-ink);
+  margin: 0;
+}
+.structured-digest-theme-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.structured-digest-items {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.structured-digest-source {
+  font-size: 12px;
+  color: var(--color-body-muted);
+  background: var(--color-tile-3);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 1px 8px;
+}
+button.structured-digest-source {
+  cursor: pointer;
+}
+
+/* ─── AI 비서 ─── */
+.page.ai-page {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .page.ai-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ai-conversations,
+.ai-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.ai-conversation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ai-conversation-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-sm);
+}
+.ai-conversation-list li[data-active] {
+  background: var(--color-tile-3);
+}
+.ai-conversation-item {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  overflow: hidden;
+}
+.ai-conversation-item .ai-plain {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ai-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ai-chat-head .settings-section-label {
+  flex: 1;
+  margin: 0;
+}
+.ai-chat-head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-scope-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  border-radius: var(--r-md);
+  background: var(--color-tile-3);
+  color: var(--color-body-muted);
+}
+.ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 240px;
+}
+.ai-message {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--color-tile-1);
+  border: 1px solid var(--color-divider-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-message[data-role="user"] {
+  align-self: flex-end;
+  background: var(--color-tile-3);
+}
+.ai-plain {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.ai-toolcalls summary {
+  font-size: 12px;
+  color: var(--color-body-muted);
+  cursor: pointer;
+}
+.ai-toolcalls pre {
+  font-size: 12px;
+  max-height: 200px;
+  overflow: auto;
+}
+.ai-composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.ai-composer-input {
+  resize: vertical;
+  min-height: 48px;
+}
+.ai-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--color-divider-soft);
+  background: var(--color-tile-1);
+}
+.ai-proposal[data-tainted] {
+  border-color: var(--color-warn);
+}
+.ai-proposal-head {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ai-proposal-summary {
+  font-weight: 600;
+}
+.ai-proposal-warning {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--color-tile-3);
+  color: var(--color-warn);
+  font-size: 12px;
+}
+.ai-proposal-warning p {
+  margin: 0;
+}
+.ai-proposal-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-proposal-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ai-proposal-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ai-proposal-draft {
+  font-size: 12px;
+  max-height: 160px;
+  overflow: auto;
+  padding: 6px 8px;
+  background: var(--color-tile-3);
+  border-radius: var(--r-sm);
+}
+.ai-proposal-clash {
+  font-size: 12px;
+  color: var(--color-warn);
+}
+.ai-side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-side-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 18px;
+}
+.ai-suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--color-divider-soft);
+}
+.ai-suggestion[data-status="applied"] {
+  opacity: 0.75;
+}
+.ai-suggestion-title {
+  font-weight: 600;
+}
+.notif-item[data-linked="true"] { cursor: pointer; }
+.ai-schedule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-schedule-time {
+  width: 120px;
+}
+.calendar-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; margin-right: 4px; vertical-align: middle; }

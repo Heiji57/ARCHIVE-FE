@@ -49,5 +49,20 @@ export function saveAppState(state: PersistedAppState) {
     return;
   }
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // 용량 초과(대개 mock 프로필 사진 data URL) — 사진만 빼고 다시 저장해 나머지 상태는 지킨다.
+    const avatar = state.currentUser?.avatarUrl;
+    if (state.currentUser && avatar?.startsWith("data:")) {
+      try {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ ...state, currentUser: { ...state.currentUser, avatarUrl: null } }),
+        );
+      } catch {
+        /* 그래도 실패하면 이번 저장은 건너뛴다 */
+      }
+    }
+  }
 }

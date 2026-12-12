@@ -53,6 +53,7 @@
 @import "./widgets/dnd.css";
 @import "./widgets/dashboard.css";
 @import "./widgets/landing.css";
+@import "./widgets/integration.css";
 
 /* 7. Legacy aliases (apple-* back-compat) */
 @import "./legacy/apple.css";
