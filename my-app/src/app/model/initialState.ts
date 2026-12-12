@@ -10,12 +10,16 @@ import {
   DEFAULT_TEMPLATES,
   localizeDefaultTemplates,
 } from "@/entities/template";
+import { USE_API } from "@/shared/api";
 import { initialGuestLocale } from "@/shared/lib/i18n";
 
 export function getInitialAppState(): AppState {
   // 데모 모드: 목 시드/localStorage 없이 빈 상태로 시작(일회성 체험).
+  // API 모드: 서버가 SoT — 목 시드나 예전 mock 버전이 localStorage 에 남긴 상태를 읽지 않는다.
+  //   (예전 형식의 할 일에는 tags 가 없어 첫 렌더에서 화면 전체가 멈췄고, 로그인 전에 가짜
+  //   할 일이 잠깐 보이기도 했다. 로그인하면 서버 데이터로 채운다.)
   // 기본 설정·기본 템플릿만 유지한다.
-  if (isDemoMode()) {
+  if (isDemoMode() || USE_API) {
     const locale = initialGuestLocale();
     return {
       todos: [],
