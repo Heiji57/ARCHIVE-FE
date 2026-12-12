@@ -28,6 +28,8 @@
 }
 .text-field-input {
   flex: 1;
+  /* input 의 기본 최소 폭(약 330px) 때문에 좁은 칸에서 옆 버튼(비밀번호 보기)이 밖으로 밀려난다. */
+  min-width: 0;
   height: 100%;
   padding: 0 14px;
   background: transparent;
