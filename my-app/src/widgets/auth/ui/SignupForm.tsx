@@ -9,6 +9,7 @@ import { Checkbox, PasswordField, TextField } from "@/shared/ui";
 import { useEmailVerification } from "../model/useEmailVerification";
 import { CountryRegionFields } from "./CountryRegionFields";
 import { OAuthButtons } from "./OAuthButtons";
+import { TermsDialog } from "./TermsDialog";
 
 type Step = "email" | "verify" | "profile";
 
@@ -45,6 +46,7 @@ export function SignupForm({ onAuthNavigate }: SignupFormProps) {
   const [country, setCountry] = useState("");
   const [region, setRegion] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -281,8 +283,24 @@ export function SignupForm({ onAuthNavigate }: SignupFormProps) {
           <Checkbox
             checked={termsAccepted}
             onChange={(e) => setTermsAccepted(e.target.checked)}
-            label={t("auth.signup.terms")}
+            label={
+              <>
+                {t("auth.signup.terms")}
+                <button
+                  type="button"
+                  className="auth-link"
+                  onClick={(e) => {
+                    // 라벨 안의 버튼 — 눌러도 체크박스가 바뀌지 않게 라벨 동작을 막는다.
+                    e.preventDefault();
+                    setTermsOpen(true);
+                  }}
+                >
+                  {t("auth.signup.termsView")}
+                </button>
+              </>
+            }
           />
+          <TermsDialog open={termsOpen} onClose={() => setTermsOpen(false)} />
           <Checkbox
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
