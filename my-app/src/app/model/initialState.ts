@@ -1,9 +1,11 @@
 import { isDemoMode } from "@/app/config/demo";
+import { retroSeedEntries, retroSeedFolders } from "@/app/config/seed/retroSeed";
 import { seedState } from "@/app/config/seedState";
 import { loadAppState } from "@/app/lib/storage";
 import { DEFAULT_SETTINGS } from "@/app/model/settings";
 import type { AppState, PersistedAppState } from "@/app/model/types";
 import { INITIAL_CALENDAR_STATE } from "@/entities/calendar/model/types";
+import { DEMO_GITHUB_STATE } from "@/entities/github/model/demo";
 import { INITIAL_GITHUB_STATE } from "@/entities/github/model/types";
 import {
   DEFAULT_ACTIVE_TEMPLATE_IDS,
@@ -14,17 +16,19 @@ import { USE_API } from "@/shared/api";
 import { initialGuestLocale } from "@/shared/lib/i18n";
 
 export function getInitialAppState(): AppState {
-  // 데모 모드: 목 시드/localStorage 없이 빈 상태로 시작(일회성 체험).
+  // 데모 모드(?demo=true): localStorage 없이 시작(일회성 체험). 기본 설정·기본 템플릿과
+  //   시안 데이터(app/config/seed: 할 일, 회고)를 넣는다. GitHub 은 데모용 연결 상태(entities/github/model/demo).
   // API 모드: 서버가 SoT — 목 시드나 예전 mock 버전이 localStorage 에 남긴 상태를 읽지 않는다.
   //   (예전 형식의 할 일에는 tags 가 없어 첫 렌더에서 화면 전체가 멈췄고, 로그인 전에 가짜
   //   할 일이 잠깐 보이기도 했다. 로그인하면 서버 데이터로 채운다.)
-  // 기본 설정·기본 템플릿만 유지한다.
-  if (isDemoMode() || USE_API) {
+  //   데모 시드는 데모에서만 — 실제 모드에는 섞이지 않는다.
+  const demo = isDemoMode();
+  if (demo || USE_API) {
     const locale = initialGuestLocale();
     return {
-      todos: [],
-      entries: [],
-      folders: [],
+      todos: demo ? seedState.todos.map((t) => ({ ...t, tags: [...t.tags] })) : [],
+      entries: demo ? retroSeedEntries() : [],
+      folders: demo ? retroSeedFolders() : [],
       notifications: [],
       settings: { ...DEFAULT_SETTINGS, locale },
       pendingSummary: null,
@@ -32,7 +36,7 @@ export function getInitialAppState(): AppState {
       rememberMe: false,
       templates: localizeDefaultTemplates(DEFAULT_TEMPLATES, locale),
       activeTemplateIds: DEFAULT_ACTIVE_TEMPLATE_IDS,
-      github: INITIAL_GITHUB_STATE,
+      github: demo ? DEMO_GITHUB_STATE : INITIAL_GITHUB_STATE,
       calendar: INITIAL_CALENDAR_STATE,
       lastTodoIdReplacement: null,
     };

@@ -21,3 +21,4 @@ export {
   type SearchableSelectOption,
 } from "./searchable-select/SearchableSelect";
 export { ServerOnlyNotice } from "./server-only/ServerOnlyNotice";
+export { AppLogo, type AppLogoProps } from "./app-logo/AppLogo";
