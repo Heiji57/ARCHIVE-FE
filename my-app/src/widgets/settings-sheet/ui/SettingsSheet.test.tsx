@@ -9,8 +9,8 @@ import { translate } from "@/shared/lib/i18n";
 import { SettingsSheet } from "./SettingsSheet";
 
 /**
- * 실제 모드(데모 아님) 모양: node 에는 window 가 없어 isDemoMode() 가 false → useServerFeature 가 전부 false.
- * 서버에 없는 줄(주 시작, 일하는 시간, 계정 삭제, AI 비서, 내보내기, 휴지통 ...)이 그려지지 않아야 한다.
+ * 실제 모드(데모 아님) 모양: node 에는 window 가 없어 isDemoMode() 가 false, vitest env 로 API 는 켜짐.
+ * api.yaml 에 있는 기능(SERVER_FEATURES)의 줄이 그려지고 데모 데이터는 섞이지 않아야 한다.
  */
 function render(section: SettingsSection): string {
   const state = getInitialAppState();
@@ -28,57 +28,55 @@ function render(section: SettingsSection): string {
 }
 
 describe("SettingsSheet 실제 모드", () => {
-  it("섹션 목록에 AI 비서가 없다", () => {
+  it("섹션 목록에 AI 비서가 있다(서버 AI 연결)", () => {
     const html = render("account");
     expect(html).toContain("데이터와 보안");
-    expect(html).not.toContain("AI 비서");
+    expect(html).toContain("AI 비서");
   });
 
-  it("계정: 이름(사진 없음), 로그인 계정, 로그아웃만. 계정 삭제와 사진 바꾸기는 없다", () => {
+  it("계정: 사진 바꾸기 줄은 로그인 상태에서만. 데모 이름(developer)은 없다", () => {
     const html = render("account");
     expect(html).toContain("로그인 계정");
-    expect(html).not.toContain("계정 삭제");
-    expect(html).not.toContain("사진 바꾸기");
-    expect(html).not.toContain("이름과 프로필 사진");
+    expect(html).not.toContain("developer@archive.dev");
   });
 
-  it("일반: 언어, 국가와 시간대만. 처음 열 화면, 시간 표시는 없다", () => {
+  it("일반: 언어, 국가와 시간대, 처음 열 화면, 시간 표시(서버 uiPreferences)", () => {
     const html = render("general");
     expect(html).toContain("국가와 시간대");
-    expect(html).not.toContain("처음 열 화면");
-    expect(html).not.toContain("세부 설정");
+    expect(html).toContain("처음 열 화면");
   });
 
-  it("할 일과 캘린더: 지난 일 표시만. 일하는 시간, 주 시작, 기본 길이, 캘린더와 태그는 없다", () => {
+  it("할 일과 캘린더: 서버 설정 값(일하는 시간, 주 시작, 기본 길이)이 보인다", () => {
     const html = render("work");
     expect(html).toContain("지난 일 표시");
-    for (const s of ["일하는 시간", "주 시작 요일", "기본 길이", "캘린더와 태그"]) expect(html).not.toContain(s);
+    for (const s of ["일하는 시간", "주 시작 요일", "기본 길이"]) expect(html).toContain(s);
   });
 
-  it("회고: 하루 마무리 알림, 새 회고 기본 폴더는 없다", () => {
+  it("회고: 하루 마무리 알림과 새 회고 기본 폴더", () => {
     const html = render("retro");
     expect(html).toContain("회고 템플릿");
-    expect(html).toContain("맞춤법 밑줄");
-    expect(html).not.toContain("하루 마무리 알림");
-    expect(html).not.toContain("새 회고 기본 폴더");
+    expect(html).toContain("하루 마무리 알림");
+    expect(html).toContain("새 회고 기본 폴더");
   });
 
-  it("AI 섹션 주소로 와도 첫 섹션(계정)을 보인다", () => {
-    const html = render("ai");
-    expect(html).not.toContain("빗금이");
-    expect(html).toContain("로그인 계정");
-  });
-
-  it("알림: 보관 기간만. 알림 종류, 방해 금지, 이메일 요약, 브라우저 알림은 없다", () => {
+  it("알림: 종류, 방해 금지, 이메일 요약, 보관 기간", () => {
     const html = render("notify");
     expect(html).toContain("알림 보관 기간");
-    for (const s of ["알림 종류", "방해 금지", "이메일 요약", "브라우저 알림"]) expect(html).not.toContain(s);
+    for (const s of ["알림 종류", "방해 금지", "이메일 요약"]) expect(html).toContain(s);
   });
 
-  it("데이터와 보안: 로그인한 기기만. 내보내기, 휴지통은 없다", () => {
+  it("데이터와 보안: 로그인한 기기, 내보내기, 휴지통", () => {
     const html = render("data");
     expect(html).toContain("로그인한 기기");
-    expect(html).not.toContain("내보내기");
-    expect(html).not.toContain("휴지통");
+    expect(html).toContain("내보내기");
+    expect(html).toContain("휴지통");
+  });
+
+  it("데모 데이터(예: 시안 캘린더 이름)는 실제 모드 화면에 섞이지 않는다", () => {
+    for (const sec of ["account", "work", "retro", "data"] as const) {
+      const html = render(sec);
+      expect(html).not.toContain("ARCHIVE 팀");
+      expect(html).not.toContain("스터디");
+    }
   });
 });

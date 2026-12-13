@@ -8,6 +8,8 @@ export default mergeConfig(
     test: {
       include: ["src/**/*.test.{ts,tsx}"],
       environment: "node",
+      // 실제 모드(API 켜짐) 기준으로 서버 기능 플래그를 검사한다.
+      env: { VITE_USE_API: "true" },
     },
   }),
 );

@@ -15,10 +15,9 @@ describe("searchSettings", () => {
     expect(searchSettings("   ", "ko", DEMO)).toEqual([]);
   });
 
-  it("실제 모드에서 서버에 없어 가린 줄은 결과에 없다", () => {
-    expect(searchSettings("주 시작", "ko", REAL)).not.toContainEqual({ section: "work", rowId: "weekStart" });
-    const ids = searchSettings("빗금이", "ko", REAL).map((r) => r.rowId);
-    expect(ids).not.toContain("pet");
+  it("실제 모드에서도 서버에 연결한 줄(주 시작, 빗금이)은 찾는다", () => {
+    expect(searchSettings("주 시작", "ko", REAL)).toContainEqual({ section: "work", rowId: "weekStart" });
+    expect(searchSettings("빗금이", "ko", REAL).map((r) => r.rowId)).toContain("pet");
   });
 
   it("키워드(kw)로도 찾고, 대소문자를 가리지 않는다", () => {
@@ -49,14 +48,14 @@ describe("visibleRows / visibleSections", () => {
     expect(visibleSections(DEMO)).toHaveLength(8);
   });
 
-  it("실제 모드에서는 AI 비서 섹션이 통째로 빠진다", () => {
-    expect(visibleSections(REAL)).not.toContain("ai");
-    expect(visibleRows("ai", REAL)).toEqual([]);
+  it("실제 모드에서도 AI 비서 섹션이 보인다(서버 AI 연결)", () => {
+    expect(visibleSections(REAL)).toContain("ai");
+    expect(visibleRows("ai", REAL).length).toBeGreaterThan(0);
   });
 
-  it("실제 모드의 계정 섹션에는 계정 삭제 줄이 없다", () => {
+  it("실제 모드의 계정 섹션에는 계정 삭제 줄이 있다", () => {
     const ids = visibleRows("account", REAL).map((r) => r.id);
-    expect(ids).toEqual(["name", "email", "logout"]);
+    expect(ids).toEqual(["name", "email", "logout", "delete"]);
   });
 
   it("줄 id 는 겹치지 않는다", () => {
