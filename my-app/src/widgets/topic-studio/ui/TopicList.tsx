@@ -185,7 +185,12 @@ function TopicSlide({
   const { t } = useTranslation();
   const { topic } = view;
   const org = isOrganized(view);
-  const rec = org ? recentItems(view.structured!, view.sources, today, 5) : [];
+  // 구조화 정리가 있으면 그 항목에서, 목록만 읽은 실제 주제는 서버의 recent_items 에서 가져온다.
+  const rec = !org
+    ? []
+    : view.structured
+      ? recentItems(view.structured, view.sources, today, 5)
+      : view.recent.map((x) => ({ dateKey: x.dateKey, text: x.text, themeIndex: Math.max(0, Number(x.themeKey.replace(/\D/g, "")) - 1) }));
   return (
     <div className="crl-c tv-sl">
       <span className="tk-rib" aria-hidden="true" />
@@ -200,7 +205,7 @@ function TopicSlide({
       </header>
       <h3 className="crl-t">{topic.name}</h3>
       <div className="crl-b">
-        {org ? <p className="sm">{view.structured!.summary}</p> : null}
+        {org ? <p className="sm">{view.summary}</p> : null}
         <p className="ds">
           <small>{t("topic.v.collects")}</small>
           {topic.description}

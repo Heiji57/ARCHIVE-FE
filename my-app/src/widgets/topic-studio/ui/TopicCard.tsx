@@ -36,7 +36,7 @@ export function TopicCard({ view, onOpen }: { view: TopicView; onOpen: (id: stri
         <TopicStatePill view={view} />
       </span>
       <span className="tk-name">{topic.name}</span>
-      <span className="ex">{org ? view.structured!.summary : topic.description}</span>
+      <span className="ex">{org ? view.summary : topic.description}</span>
       {org ? (
         <span className="tk-desc">
           <small>{t("topic.v.collects")}</small>

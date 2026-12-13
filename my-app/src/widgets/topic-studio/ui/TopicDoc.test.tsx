@@ -15,6 +15,8 @@ const base: TopicView = {
   status: "completed",
   watermark: d.watermarkDateKey,
   structured: d.structured,
+  summary: d.structured.summary,
+  recent: [],
   sources: d.sources,
   span: ["2026-10-20", "2026-11-02"],
   newer: 0,

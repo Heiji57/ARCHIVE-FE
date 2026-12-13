@@ -969,7 +969,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadTopics = useCallback(async (): Promise<Topic[]> => {
     // 데모(게스트) 모드는 주제 기능에 대응하는 mock 이 없다 → 서버 호출 없이 빈 목록.
     if (!apiActive) return [];
-    return apiListTopics();
+    // include=recent: 카드의 한 줄 요약·기간·새 회고 수·최근에 한 일(api.yaml GET /topics).
+    return apiListTopics({ includeRecent: true });
   }, [apiActive]);
   const createTopic = useCallback(
     (name: string, description: string) => apiCreateTopic(name, description),

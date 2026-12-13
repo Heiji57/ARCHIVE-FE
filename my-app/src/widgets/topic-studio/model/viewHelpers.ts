@@ -9,4 +9,5 @@ export const topicColorStyle = (c: number) =>
 export const themeColorStyle = (i: number) => ({ "--c": `var(--th${(i % 4) + 1})` }) as CSSProperties;
 
 /** 정리됐고 구조화 결과가 있는지(시안 org) */
-export const isOrganized = (v: TopicView) => v.status === "completed" && !!v.structured;
+/** 정리가 끝났고 카드에 보일 요약이 있다(구조화 정리 또는 서버 목록의 한 줄 요약). */
+export const isOrganized = (v: TopicView) => v.status === "completed" && !!v.summary;

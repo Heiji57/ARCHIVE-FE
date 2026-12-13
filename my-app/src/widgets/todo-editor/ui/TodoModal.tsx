@@ -14,7 +14,7 @@ import { collectAllTags, collectRecentTags, isRecurringTodo } from "@/entities/t
 import { StatusIcon } from "@/entities/todo/ui/StatusIcon";
 import { USE_API } from "@/shared/api/config";
 import { useTranslation } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { isLiveApi, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { applyScope, seriesOf, toEditorCalls, type EditScope, type EditorCall, type TodoPatch } from "../model/applyScope";
 import { parseDayQuery, quickDates, quickDueDates, shiftTimeRange, TIME_SLOTS } from "../model/dates";
@@ -212,11 +212,19 @@ function ModalBody({
     else void follow(app.convertTodoToRecurring(todo.id, r));
   };
 
+  const live = isLiveApi();
   const requestDelete = () =>
     setAsk({
       kind: "delete",
       title: recurring ? t("todoEditor.ask.delete") : t("todoEditor.ask.deleteOne"),
-      note: todo.calendarLinked ? t("todoEditor.ask.deleteNote") : undefined,
+      // 실제 모드: 삭제는 휴지통으로 간다. 반복의 "모든 반복 일정"만 휴지통에 가고 "이 일정만/이후 전체"는 되살릴 수 없다.
+      note:
+        [
+          todo.calendarLinked ? t("todoEditor.ask.deleteNote") : "",
+          live ? t(recurring ? "todo.recurrence.deleteTrashNote" : "todo.moveToTrash") : "",
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined,
       focus: "[data-del]",
       run: (scope) => {
         app.removeTodo(todo.id, recurring ? scope : undefined);
@@ -665,7 +673,7 @@ function ModalBody({
             type="button"
             className="z-del"
             data-del
-            aria-label={t("todoEditor.delete")}
+            aria-label={live ? t("todo.moveToTrash") : t("todoEditor.delete")}
             aria-keyshortcuts="Delete"
             onClick={requestDelete}
           >

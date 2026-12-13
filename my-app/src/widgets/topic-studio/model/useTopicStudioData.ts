@@ -11,7 +11,9 @@ import { useServerFeature } from "@/shared/lib/serverFeatures";
 import { useTranslation } from "@/shared/lib/i18n";
 import { buildDemoTopics, type DemoTopicBundle, type DemoTopicEntry } from "@/entities/topic/model/demo";
 import type { GitHubCommit } from "@/entities/github/model/types";
-import type { Topic, TopicSourceMap, TopicStructured } from "@/entities/topic/model/types";
+import type { RetrospectiveType } from "@/entities/entry/model/types";
+import type { TaskStatus } from "@/entities/todo/model/types";
+import type { DigestSourceInfo, Topic, TopicSourceMap, TopicStructured } from "@/entities/topic/model/types";
 import { assignTopicColors, entrySpan } from "./structured";
 import { useLiveTopicDigest, useLiveTopicList, type DigestProgress } from "./useLiveTopics";
 
@@ -28,6 +30,10 @@ export interface TopicView {
   /** 구조화 정리 결과(정리됐고 서버가 줄 때만) */
   structured: TopicStructured | null;
   sources: TopicSourceMap;
+  /** 카드의 한 줄 요약(정리됐을 때). 구조화 정리가 있으면 그 summary, 목록만 읽은 실제 주제는 digest_summary. */
+  summary: string | null;
+  /** 목록만 읽은 실제 주제의 "최근에 한 일"(GET /topics?include=recent). 구조화 정리가 있으면 그쪽을 쓴다. */
+  recent: Array<{ dateKey: string; text: string; themeKey: string }>;
   /** 근거 회고 기간 */
   span: [string, string] | null;
   /** 정리 뒤에 쓴 회고 수 */
@@ -88,6 +94,16 @@ function useTopicColors(topics: Topic[], persist: boolean) {
 
 const DEMO_GENERATE_MS = 1800;
 
+/** GET /topics/{id}/digest 의 sources(DigestSourceInfo) → 화면 근거 맵. 지운 근거는 서버가 뺀다. */
+function toSourceMap(src: Record<string, DigestSourceInfo> | null | undefined): TopicSourceMap {
+  const out: TopicSourceMap = {};
+  for (const [id, x] of Object.entries(src ?? {})) {
+    if (x.kind === "entry") out[id] = { kind: "entry", title: x.title, dateKey: x.dateKey, retroType: (x.retroType ?? "daily") as RetrospectiveType };
+    else out[id] = { kind: "todo", title: x.title, dateKey: x.dateKey, status: (x.status ?? "not-start") as TaskStatus };
+  }
+  return out;
+}
+
 export function useTopicStudioData(openId: string | null): TopicStudioData {
   const demo = isDemoMode();
   const structuredOn = useServerFeature("topicStructured");
@@ -119,6 +135,8 @@ export function useTopicStudioData(openId: string | null): TopicStudioData {
           status,
           watermark: d.watermarkDateKey,
           structured: done && structuredOn ? d.structured : null,
+          summary: done && structuredOn ? d.structured.summary : null,
+          recent: [],
           sources: d.sources,
           span: d.periodStartDateKey && d.periodEndDateKey ? [d.periodStartDateKey, d.periodEndDateKey] : entrySpan(d.structured, d.sources),
           newer: done ? d.unreflectedEntryCount : 0,
@@ -135,15 +153,20 @@ export function useTopicStudioData(openId: string | null): TopicStudioData {
         : dg
           ? dg.status === "completed" ? "completed" : dg.status === "failed" ? (dg.content ? "completed" : "failed") : "pending"
           : topic.digestWatermarkDateKey ? "completed" : "none";
+      // 정리가 끝난 열린 주제는 구조화 결과(structured, sources)를, 그 밖은 목록 응답의 카드 필드를 쓴다.
+      const structured: TopicStructured | null =
+        structuredOn && status === "completed" && dg?.structured ? (dg.structured as TopicStructured) : null;
       return {
         topic,
         color: colors[topic.id] ?? 0,
         status,
         watermark: dg?.watermarkDateKey ?? topic.digestWatermarkDateKey,
-        structured: null,
-        sources: {},
-        span: null,
-        newer: 0,
+        structured,
+        summary: structured?.summary ?? (status === "completed" ? (topic.digestSummary ?? null) : null),
+        recent: topic.recentItems ?? [],
+        sources: structured ? toSourceMap(dg?.sources) : {},
+        span: topic.periodStartDateKey && topic.periodEndDateKey ? [topic.periodStartDateKey, topic.periodEndDateKey] : null,
+        newer: status === "completed" ? (topic.unreflectedEntryCount ?? 0) : 0,
         entries: topic.entryCount,
         todos: topic.todoCount,
       };

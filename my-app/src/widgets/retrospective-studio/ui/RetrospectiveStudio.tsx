@@ -11,6 +11,7 @@ import { RetroGallery } from "./RetroGallery";
 import { RetroRailView } from "./RetroRailView";
 import { RetroToolbar } from "./RetroToolbar";
 import { SummaryDialog } from "./SummaryDialog";
+import { isLiveApi } from "@/shared/lib/serverFeatures";
 
 /** 셸 상단 도구 막대 슬롯: 오늘 + 제목(회고 / 주제). */
 export function RetroTopbar() {
@@ -152,7 +153,8 @@ function RetroDialogs() {
           open
           tone="danger"
           title={t("folder.deleteTitle")}
-          message={<span style={{ whiteSpace: "pre-line" }}>{t("folder.deleteMessage")}</span>}
+          message={<span style={{ whiteSpace: "pre-line" }}>{/* 실제 모드에는 휴지통이 있다 — 폴더는 바로 지워지고 안의 회고만 휴지통으로 간다 */}
+            {t(isLiveApi() ? "folder.deleteMessageTrash" : "folder.deleteMessage")}</span>}
           confirmLabel={t("common.delete")}
           cancelLabel={t("common.cancel")}
           onConfirm={() => {
