@@ -151,6 +151,7 @@ export const settingsSheetI18n = defineI18nModule({
     "settingsSheet.acct.login": "로그인",
     "settingsSheet.acct.delA": "확인을 위해 이름",
     "settingsSheet.acct.delB": "을 그대로 적어 주세요",
+    "settingsSheet.acct.delOr": "(이메일 {email} 도 돼요)",
     "settingsSheet.acct.delBtn": "계정 삭제",
     "settingsSheet.acct.delDemo": "데모라 계정은 지우지 않았어요",
 
@@ -609,6 +610,7 @@ export const settingsSheetI18n = defineI18nModule({
     "settingsSheet.acct.login": "Sign in",
     "settingsSheet.acct.delA": "To confirm, type the name",
     "settingsSheet.acct.delB": "exactly",
+    "settingsSheet.acct.delOr": "(or your email {email})",
     "settingsSheet.acct.delBtn": "Delete account",
     "settingsSheet.acct.delDemo": "This is a demo, so the account wasn't deleted",
 
