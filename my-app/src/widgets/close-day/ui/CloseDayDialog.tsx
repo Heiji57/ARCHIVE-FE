@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { Todo } from "@/entities/todo/model/types";
+import { apiBatchUpdateTodos, apiErrorMessageKey, batchFailures, isApiError } from "@/shared/api";
 import { USE_API } from "@/shared/api/config";
 import { fromDateKey } from "@/shared/lib/date";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
+import { useFeatureSource } from "@/shared/lib/serverFeatures";
 import { SparkIcon } from "@/shared/ui/icons";
 import { fmtLongDay, fmtMonthDayShort, formatKey, formatRange } from "@/widgets/calendar-dashboard";
 import { repoName, useDayCommits } from "@/widgets/right-panel-tabs";
@@ -50,6 +52,9 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
   const [hist, setHist] = useState<Step[]>([]);
   const [last, setLast] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const batch = useFeatureSource("todoBatch") === "live";
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const { tomorrow, later } = carryDays(day);
   const doneCount = state.todos.filter((x) => x.dateKey === day && x.status === "done").length;
@@ -172,12 +177,36 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
     d?.querySelector<HTMLElement>("[data-opt], [data-main]")?.focus();
   }, [cur, q2, draft]);
 
-  const finish = () => {
+  const finish = async () => {
     const plan = carryPlan(state.todos, day, answers);
-    // 1차: 할 일 PATCH 를 차례로 보낸다. 서버에 묶음 변경(be-request, `todoBatch`)이 생기면 여기서 한 번에.
-    for (const p of plan) {
-      if ("status" in p.patch) app.updateTodo(p.id, { status: "done" });
-      else if (p.patch.dateKey) app.moveTodo(p.id, p.patch.dateKey);
+    if (batch && plan.length > 0) {
+      // 실제 모드: POST /todos/batch 로 한 번에 — 전부 성공하거나 전부 롤백(하나라도 실패하면 400 TODO_BATCH_FAILED).
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await apiBatchUpdateTodos(
+          plan.map((p) => ({
+            id: p.id,
+            patch: { recurrence_scope: "this", ...("status" in p.patch ? { status: "done" as const } : { date_key: p.patch.dateKey }) },
+          })),
+        );
+        app.applyServerTodos(res.todos);
+      } catch (e) {
+        // 아무것도 바뀌지 않았다. 실패한 항목의 이유를 알려 주고 이 창에 머문다.
+        const failures = isApiError(e) ? batchFailures(e) : [];
+        const key = isApiError(e) ? apiErrorMessageKey(e.code) : null;
+        const first = failures[0] ? apiErrorMessageKey(failures[0].code) : null;
+        setError([key ? t(key) : t("auth.error.network"), first ? t(first) : ""].filter(Boolean).join(" "));
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+    } else {
+      // 데모/mock: 할 일을 화면 안 상태에서 하나씩 바꾼다.
+      for (const p of plan) {
+        if ("status" in p.patch) app.updateTodo(p.id, { status: "done" });
+        else if (p.patch.dateKey) app.moveTodo(p.id, p.patch.dateKey);
+      }
     }
     const closed = new Set(plan.filter((p) => "status" in p.patch).map((p) => p.id));
     setDraft(
@@ -327,7 +356,12 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
             <button type="button" className="sh-btn" onClick={onClose}>
               {t("todos.close.cancel")}
             </button>
-            <button type="button" className="sh-btn sh-btn-p" data-main="" onClick={finish}>
+            {error ? (
+              <p className="cd-err" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <button type="button" className="sh-btn sh-btn-p" data-main="" disabled={busy} onClick={() => void finish()}>
               <SparkIcon size={14} />
               {undecided && open.length ? t("todos.close.makeRest", { n: undecided }) : t("todos.close.make")}
             </button>

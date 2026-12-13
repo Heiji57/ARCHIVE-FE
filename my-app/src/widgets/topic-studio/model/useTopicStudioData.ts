@@ -7,7 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTodayKey } from "@/app/providers/useToday";
 import { isDemoMode } from "@/shared/lib/demoMode";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { apiGetCommits } from "@/shared/api";
+import { addDays, fromDateKey, toDateKey } from "@/shared/lib/date";
+import { canUseGithub } from "@/shared/lib/permissions";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { useTranslation } from "@/shared/lib/i18n";
 import { buildDemoTopics, type DemoTopicBundle, type DemoTopicEntry } from "@/entities/topic/model/demo";
 import type { GitHubCommit } from "@/entities/github/model/types";
@@ -108,8 +111,9 @@ export function useTopicStudioData(openId: string | null): TopicStudioData {
   const demo = isDemoMode();
   const structuredOn = useServerFeature("topicStructured");
   const today = useTodayKey();
-  const { pushNotification } = useArchiveApp();
+  const { pushNotification, state } = useArchiveApp();
   const { t } = useTranslation();
+  const commitRange = useFeatureSource("commitRange") === "live";
 
   // ─── 데모 ───
   const [bundle, setBundle] = useState<DemoTopicBundle>(() => buildDemoTopics(today));
@@ -172,6 +176,24 @@ export function useTopicStudioData(openId: string | null): TopicStudioData {
       };
     });
   }, [demo, bundle, colors, structuredOn, live.topics, openId, digest.digest, digest.generating]);
+
+  // 실제 모드: 열린 주제 기간의 커밋(GET /github/commits?from&to, 최대 31일 — 길면 끝에서 31일). GitHub 이 연결됐을 때만.
+  const openSpan = views.find((v) => v.topic.id === openId)?.span ?? null;
+  const ghOn = canUseGithub(state.github);
+  const [liveCommits, setLiveCommits] = useState<GitHubCommit[]>([]);
+  const spanFrom = openSpan?.[0] ?? null;
+  const spanTo = openSpan?.[1] ?? null;
+  useEffect(() => {
+    if (demo || !commitRange || !ghOn || !spanFrom || !spanTo) return;
+    let alive = true;
+    const floor = toDateKey(addDays(fromDateKey(spanTo), -30));
+    apiGetCommits(undefined, { from: spanFrom < floor ? floor : spanFrom, to: spanTo })
+      .then((list) => alive && setLiveCommits(list))
+      .catch(() => alive && setLiveCommits([]));
+    return () => {
+      alive = false;
+    };
+  }, [demo, commitRange, ghOn, spanFrom, spanTo]);
 
   const generate = useCallback(
     (id: string) => {
@@ -270,7 +292,7 @@ export function useTopicStudioData(openId: string | null): TopicStudioData {
       generateError: !demo && digest.generateError,
     },
     entries: demo ? bundle.entries : {},
-    commits: demo ? bundle.commits : [],
+    commits: demo ? bundle.commits : ghOn && spanFrom ? liveCommits : [],
     generate,
     rename: (id, name) => patchTopic(id, { name }),
     describe: (id, description) => patchTopic(id, { description }),
