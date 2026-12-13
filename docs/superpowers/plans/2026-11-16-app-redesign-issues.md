@@ -163,3 +163,32 @@
 - [결정, 사용자 확인 필요] 일하는 시간: 명세(1장 "설정")는 4번(하루 막대 + 단계 버튼)인데, 시안 `d-settings.html`을 번호 없이 열면 기본이 2번(요일별 표, `pickV('wd', 2)`)이다. 명세대로 4번으로 만들었다.
 - [남은 일] 데모에서 설정 시트는 GitHub 연결 상태를 시안처럼 보여 주지만 다른 화면(AppProvider 데모)은 다르게 볼 수 있다. 사용자 메뉴는 "게스트", 설정은 developer. Task 11에서 데모 계정 상태를 하나로 맞춘다.
 - [남은 일] 설정의 주 시작 요일 값(데모)이 캘린더 `weekStartPreference()`에 아직 이어지지 않았다. Task 11.
+
+## 통합(2026-12-14)
+
+`feat/app-redesign` 을 develop(PR #17 연동, #18 프록시 Worker, #20 가입 수정) 위에 합쳤다. 화면·구조는 리디자인, 데이터·연동·버그 수정은 develop 을 따랐다.
+서버 기능 플래그(`shared/lib/serverFeatures.ts`)는 `featureSource()` 로 "demo | live | off" 를 나눈다. 데모 데이터는 "demo" 일 때만 쓰고, 실제 모드("live")는 shared/api 로 읽고 쓴다.
+
+### 실제 API 에 연결한 것 (플래그 14개 모두 켬)
+- [결정] `ai` — AI 탭(서버 대화 SSE·제안 출처 경고·확인 다이얼로그는 develop 의 AiWorkspace 를 셸 안에 둠), 추천 패널(`/ai/suggestions`, actionCode 적용, 409 되돌리기 안내), AI 설정(`/ai/settings·memories·schedules·usage`, `DELETE /ai/learning`), 빗금이 보이기·부탁은 AI 탭으로.
+- [결정] `userCalendars`, `tagAdmin` — `/calendars`, `/todos/tags*`. 설정 시트와 사이드바 캘린더 관리가 같은 목록(UserColorsProvider)을 읽는다. 태그 순서도 서버 순서.
+- [결정] `trash`, `exports` — `/trash*`, `/exports*`(알림 링크로 이어 보기 포함).
+- [결정] `settingsExt`, `notificationPrefs` — 설정 시트가 데모·실제 모두 `AppState.settings` 를 읽고 `patchSettings` 로 쓴다(섹션별 PATCH). 캘린더의 주 시작 요일도 같은 값(`useWeekStartPreference`).
+- [결정] `avatar`, `accountDelete` — `/auth/me/avatar`, `DELETE /auth/me`(403 재로그인 후 이어서 삭제).
+- [결정] `topicStructured` — 목록 카드(`GET /topics` 의 digest_summary·기간·새 회고 수·recent_items), 열린 주제의 `structured`·`sources`.
+- [결정] `overdueQuery`, `todoBatch`, `commitRange`, `searchScope` — 마감 탭의 지난 마감·7일 마감(`GET /todos?overdue|due`), 하루 닫기·지난 마감 오늘로 옮기기(`POST /todos/batch`, 되돌리기), 주제 그래프의 커밋(`GET /github/commits?from&to`, 31일), 명령 팔레트 검색 범위·주제 결과(`GET /search?scope`).
+- 그 밖에 되살린 develop 연동: 알림 `link` 이동(설정 시트 데이터 섹션·AI 대화·주제), 사용자 메뉴 프로필 사진, 휴지통 안내 문구, 연동 문제 카드가 서버의 실패 푸시도 읽음, 주간 요약 기간(`dateKey`=기간 시작일, `periodEnd`) 계산.
+
+### 숨긴 채 / 데모만 / 서버가 없는 것
+- [서버] 내보내기 기간 지정 — api.yaml `POST /exports` 는 `scopes`, `format` 뿐. 실제 모드는 기간 고르기를 그리지 않음.
+- [서버] 기본 캘린더 바꾸기 — `PATCH /calendars/{id}` 에 isDefault 없음. 실제 모드는 "기본으로 지정" 숨김(이름 고정, 삭제 불가).
+- [서버] AI "확인 방식 고르기" — `confirmMode` 는 `always` 하나. 실제 모드에서 고르기 없음. `deepSearch` 는 서버가 저장만 함.
+- [서버] 일하는 시간 — 서버는 요일별(`perDay`)을 받지만 4번 화면은 모든 날 같은 시간. GitHub 계정 연결 해제 API 없음(기존). 대화 기록 "모두 지우기" API 없어 대화를 하나씩 지움.
+- [서버] 브라우저 알림 — `uiPreferences.browserNotifications` 에 저장만 한다. 알림을 브라우저로 띄우는 코드는 없음(권한 요청·표시 미구현).
+- [남은 일] 저장만 되고 화면에 적용하지 않는 값: 처음 열 화면(`startTab`), 시간 표시(`timeFormat`), 끝낸 일 보이기(`doneDisplay`). 서버(uiPreferences)에 저장되지만 소비 화면이 아직 읽지 않는다.
+- [남은 일] 회고 목록의 "월 N주" 거르기는 시안대로 일요일 시작 달력 주(설정 weekStart 와 무관). 주간 요약 카드 기간만 요약 자신의 시작일·period_end 를 따른다.
+- [남은 일] 실제 모드 AI 탭은 시안 모양이 아니라 develop 의 AiWorkspace(보안 UX 유지). 시안 모양은 useAiChat 을 AiHome 에 붙이면 됨.
+- [결정] 설정 시트(widget)가 calendar-dashboard 의 `useUserCalendars` 를 import 한다(위젯 간 import). 공용 훅을 shared/app 쪽으로 올리면 해소.
+- [결정] i18n: develop 연동 키는 `modules/integration.ts` 로 등록(중복 `ai.send` 제거).
+- [버그] 리디자인이 회고 주간 `dateKey` 를 기간 끝으로 가정해 일요일 시작 요약이 ISO 주로 보였음 → 서버 규약(시작일)으로 바로잡고 데모 시드도 옮김.
+- [기존] lint: 통합 후 error 0, warning 3(기준선 16건보다 줄어듦).
