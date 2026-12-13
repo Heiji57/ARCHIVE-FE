@@ -115,6 +115,7 @@ import {
   apiListAvailableRepos,
   apiGetEntry,
   apiGlobalSearch,
+  type SearchScope,
   apiUpdateSummaryContent,
   apiListEntries,
   apiListEntriesPaginated,
@@ -890,9 +891,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 통합검색(GET /search) — nav 빠른 이동용. 결과를 state 에 병합해 검색 결과를
   // 클릭했을 때(하이드레이션 범위 밖의 오래된 항목이어도) id 로 바로 조회 가능하게 한다.
   // 데모/mock 은 null(호출부가 로컬 필터로 폴백). useCallback([]) 으로 안정화.
-  const globalSearch = useCallback(async (q: string, limit?: number) => {
+  const globalSearch = useCallback(async (q: string, limit?: number, scope?: SearchScope) => {
     if (!USE_API || isDemoMode()) return null;
-    const res = await apiGlobalSearch(q, limit);
+    const res = await apiGlobalSearch(q, limit, scope);
     for (const todo of res.todos) {
       dispatch({ type: "todo/upsert", payload: { todo } });
     }

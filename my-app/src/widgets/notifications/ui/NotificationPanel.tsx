@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { X } from "lucide-react";
+import type { AppRoute } from "@/app/model/types";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
+import type { SettingsSection } from "@/shared/config/settingsSections";
+import { openNoticeLink } from "../model/openNoticeLink";
 import type { NoticeCategory, NotificationItem } from "@/entities/notification/model/types";
 import { formatRelativeTime } from "@/shared/lib/date";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
@@ -8,6 +11,11 @@ import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** 알림 link 로 화면을 옮길 때 쓴다. 없으면 링크 이동 없이 읽음 처리만. */
+  route?: AppRoute;
+  onNavigate?: (route: AppRoute) => void;
+  onOpenSettings?: (section: SettingsSection) => void;
+  onOpenTopic?: (topicId: string) => void;
 }
 
 type Filter = "all" | "sync" | "summary" | "system";
@@ -23,7 +31,7 @@ const matches = (f: Filter, c: NoticeCategory) => f === "all" || c === f || (f =
  * 알림 패널. 시안 rest.js 의 오른쪽 줄 알림(nt 2): 오른쪽 패널 자리에 붙어 열린다.
  * 바깥을 누르거나 Esc 로 닫고, 닫으면 벨로 포커스를 돌려준다(AppShell 이 처리).
  */
-export function NotificationPanel({ open, onClose }: Props) {
+export function NotificationPanel({ open, onClose, route, onNavigate, onOpenSettings, onOpenTopic }: Props) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -48,12 +56,30 @@ export function NotificationPanel({ open, onClose }: Props) {
   }, [open, onClose]);
 
   if (!open) return null;
-  return <PanelBody panelRef={ref} onClose={onClose} />;
+  return <PanelBody panelRef={ref} onClose={onClose} route={route} onNavigate={onNavigate} onOpenSettings={onOpenSettings} onOpenTopic={onOpenTopic} />;
 }
 
-function PanelBody({ panelRef, onClose }: { panelRef: RefObject<HTMLElement | null>; onClose: () => void }) {
-  const { state, markNotificationRead, markAllNotificationsRead, clearNotification, clearReadNotifications } =
+function PanelBody({
+  panelRef,
+  onClose,
+  route,
+  onNavigate,
+  onOpenSettings,
+  onOpenTopic,
+}: { panelRef: RefObject<HTMLElement | null>; onClose: () => void } & Pick<Props, "route" | "onNavigate" | "onOpenSettings" | "onOpenTopic">) {
+  const { state, markNotificationRead, markAllNotificationsRead, clearNotification, clearReadNotifications, requestFocus } =
     useArchiveApp();
+  const openLink = (n: NotificationItem) => {
+    if (!n.link || !route || !onNavigate || !onOpenSettings || !onOpenTopic) return;
+    const moved = openNoticeLink(n.link, {
+      currentRoute: route,
+      navigate: onNavigate,
+      requestFocus,
+      openSettings: onOpenSettings,
+      openTopic: onOpenTopic,
+    });
+    if (moved) onClose();
+  };
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -98,7 +124,7 @@ function PanelBody({ panelRef, onClose }: { panelRef: RefObject<HTMLElement | nu
       {list.length ? (
         <ul className="nt-l">
           {list.map((n) => (
-            <Row key={n.id} n={n} onRead={markNotificationRead} onDelete={clearNotification} />
+            <Row key={n.id} n={n} onRead={markNotificationRead} onDelete={clearNotification} onOpen={openLink} />
           ))}
         </ul>
       ) : (
@@ -121,19 +147,24 @@ function Row({
   n,
   onRead,
   onDelete,
+  onOpen,
 }: {
   n: NotificationItem;
   onRead: (id: string) => void;
   onDelete: (id: string) => void;
+  onOpen: (n: NotificationItem) => void;
 }) {
   const { t, locale } = useTranslation();
   const when = formatRelativeTime(n.timestamp, locale);
   return (
-    <li className={`nt-n k-${n.type}${n.read ? " read" : ""}`}>
+    <li className={`nt-n k-${n.type}${n.read ? " read" : ""}`} data-linked={n.link ? "true" : undefined}>
       <span className="nt-i">
         <KindIcon category={n.category} />
       </span>
-      <button type="button" className="nt-b" onClick={() => !n.read && onRead(n.id)}>
+      <button type="button" className="nt-b" onClick={() => {
+          if (!n.read) onRead(n.id);
+          onOpen(n);
+        }}>
         <b>{n.title}</b>
         <span>{n.message}</span>
         <small>{n.read ? when : t("shell.notif.unreadAt", { time: when })}</small>

@@ -6,7 +6,7 @@ import type { AppRoute } from "@/app/model/types";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import { entryDisplayTitle } from "@/entities/entry/lib/summaryTitle";
 import type { Todo } from "@/entities/todo/model/types";
-import type { GlobalSearchResult } from "@/shared/api";
+import type { GlobalSearchResult, SearchScope } from "@/shared/api";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
 import { ICON_STROKE } from "@/shared/ui/icons";
@@ -23,6 +23,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onNavigate: (route: AppRoute) => void;
+  /** 주제 검색 결과를 눌렀을 때 그 주제를 연다. */
+  onOpenTopic: (topicId: string) => void;
 }
 
 const TAB_KEY: Record<PaletteTab, TranslationKey> = {
@@ -31,9 +33,10 @@ const TAB_KEY: Record<PaletteTab, TranslationKey> = {
   retro: "shell.cp.tab.retro",
   cmd: "shell.cp.tab.cmd",
 };
-const GROUP_KEY: Record<"todo" | "retro" | "cmd", TranslationKey> = {
+const GROUP_KEY: Record<"todo" | "retro" | "topic" | "cmd", TranslationKey> = {
   todo: "shell.cp.tab.todo",
   retro: "shell.cp.tab.retro",
+  topic: "shell.cp.group.topic",
   cmd: "shell.cp.tab.cmd",
 };
 
@@ -54,13 +57,14 @@ type CmdRow = PaletteCommand & { label: string };
 type Row =
   | { kind: "todo"; item: Todo }
   | { kind: "retro"; item: JournalEntry }
+  | { kind: "topic"; item: { id: string; label: string; description?: string | null } }
   | { kind: "cmd"; item: CmdRow };
 
 /**
  * 검색과 명령 팔레트(Ctrl+K). 시안 rest.js 의 범위 탭 검색(cp 4).
  * 할 일과 회고는 GET /search(서버) + 지금 불러온 데이터(로컬)를 합쳐 찾는다. 데모에서는 로컬만.
  */
-export function GlobalSearch({ open, onClose, onNavigate }: Props) {
+export function GlobalSearch({ open, onClose, onNavigate, onOpenTopic }: Props) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -82,12 +86,12 @@ export function GlobalSearch({ open, onClose, onNavigate }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {open ? <PaletteBody onClose={onClose} onNavigate={onNavigate} /> : null}
+      {open ? <PaletteBody onClose={onClose} onNavigate={onNavigate} onOpenTopic={onOpenTopic} /> : null}
     </dialog>
   );
 }
 
-function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate: (route: AppRoute) => void }) {
+function PaletteBody({ onClose, onNavigate, onOpenTopic }: { onClose: () => void; onNavigate: (route: AppRoute) => void; onOpenTopic: (topicId: string) => void }) {
   const { state, requestFocus, globalSearch } = useArchiveApp();
   const { t, locale } = useTranslation();
   const today = useTodayKey();
@@ -103,12 +107,14 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
   const [, setCacheVersion] = useState(0);
   const [serverMode, setServerMode] = useState(true);
   const reqRef = useRef(0);
+  // 서버 검색 범위(GET /search?scope): 할 일 탭은 할 일만, 그 밖은 전체(회고·주제 포함).
+  const scope: SearchScope = tab === "todo" ? "todo" : "all";
 
   useEffect(() => {
     const needle = debouncedQ.trim();
-    if (!needle || cacheRef.current.has(needle)) return;
+    if (!needle || cacheRef.current.has(`${scope}:${needle}`)) return;
     const reqId = ++reqRef.current;
-    void globalSearch(needle, 6)
+    void globalSearch(needle, 6, scope)
       .then((res) => {
         if (reqId !== reqRef.current) return;
         if (res === null) {
@@ -116,7 +122,7 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
           return;
         }
         setServerMode(true);
-        cacheRef.current.set(needle, res);
+        cacheRef.current.set(`${scope}:${needle}`, res);
         if (cacheRef.current.size > 20) {
           const oldest = cacheRef.current.keys().next().value;
           if (oldest !== undefined) cacheRef.current.delete(oldest);
@@ -126,7 +132,7 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
       .catch(() => {
         /* 네트워크 오류 — 로컬 결과로 보여 준다 */
       });
-  }, [debouncedQ, globalSearch]);
+  }, [debouncedQ, globalSearch, scope]);
 
   const needle = q.trim().toLowerCase();
   const dailies = useMemo(() => state.entries.filter((e) => e.retroType === "daily"), [state.entries]);
@@ -139,19 +145,22 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
         .slice(0, 6),
     };
   }, [needle, state.todos, dailies]);
-  const server = serverMode && needle && q.trim() === debouncedQ.trim() ? cacheRef.current.get(q.trim()) : undefined;
+  const server = serverMode && needle && q.trim() === debouncedQ.trim() ? cacheRef.current.get(`${scope}:${q.trim()}`) : undefined;
   const found = server
     ? { todos: mergeById(server.todos, local.todos, 6), entries: mergeById(server.entries, local.entries, 6) }
     : local;
 
   const cmdRows: CmdRow[] = commands.map((c) => ({ ...c, label: t(c.labelKey) }));
-  const groups = buildPaletteGroups({ q, tab, todos: found.todos, entries: found.entries, commands: cmdRows, today });
+  const topicRows = (server?.topics ?? []).map((x) => ({ id: x.id, label: x.name, description: x.description }));
+  const groups = buildPaletteGroups({ q, tab, todos: found.todos, entries: found.entries, topics: topicRows, commands: cmdRows, today });
   const rows: Row[] = groups.flatMap((g): Row[] =>
     g.kind === "todo"
       ? g.items.map((item) => ({ kind: "todo", item }))
       : g.kind === "retro"
         ? g.items.map((item) => ({ kind: "retro", item }))
-        : g.items.map((item) => ({ kind: "cmd", item })),
+        : g.kind === "topic"
+          ? g.items.map((item) => ({ kind: "topic", item }))
+          : g.items.map((item) => ({ kind: "cmd", item })),
   );
   const active = rows.length ? Math.min(index, rows.length - 1) : -1;
 
@@ -179,6 +188,8 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
     } else if (row.kind === "retro") {
       requestFocus({ kind: "entry", entryId: row.item.id });
       onNavigate("retrospectives");
+    } else if (row.kind === "topic") {
+      onOpenTopic(row.item.id);
     } else {
       row.item.run();
     }
@@ -197,7 +208,9 @@ function PaletteBody({ onClose, onNavigate }: { onClose: () => void; onNavigate:
           }
         : row.kind === "retro"
           ? { icon: <DocGlyph />, label: entryDisplayTitle(row.item, locale), meta: dayText(row.item.dateKey) }
-          : {
+          : row.kind === "topic"
+            ? { icon: <DocGlyph />, label: row.item.label, meta: row.item.description ?? "" }
+            : {
               icon: <ChevronRight size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />,
               label: row.item.label,
               meta: row.item.hint ?? "",

@@ -6,9 +6,10 @@ export const PALETTE_TABS: readonly PaletteTab[] = ["all", "todo", "retro", "cmd
 type Dated = { id: string; dateKey: string };
 type Labeled = { id: string; label: string };
 
-export type PaletteGroup<T extends Dated, E extends Dated, C extends Labeled> =
+export type PaletteGroup<T extends Dated, E extends Dated, C extends Labeled, P extends Labeled = Labeled> =
   | { kind: "todo"; items: T[] }
   | { kind: "retro"; items: E[] }
+  | { kind: "topic"; items: P[] }
   | { kind: "cmd"; items: C[] };
 
 const DAY = 86_400_000;
@@ -20,14 +21,16 @@ const toTime = (k: string) => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.sl
  * - 검색어가 있으면: 이미 찾은 할 일 6개, 회고 4개(받은 순서), 이름에 검색어가 든 명령 4개.
  * 빈 묶음은 뺀다.
  */
-export function buildPaletteGroups<T extends Dated, E extends Dated, C extends Labeled>(input: {
+export function buildPaletteGroups<T extends Dated, E extends Dated, C extends Labeled, P extends Labeled = Labeled>(input: {
   q: string;
   tab: PaletteTab;
   todos: T[];
   entries: E[];
   commands: C[];
+  /** 서버 검색(GET /search)이 준 주제. 회고 탭과 전체 탭에 보인다. */
+  topics?: P[];
   today: string;
-}): Array<PaletteGroup<T, E, C>> {
+}): Array<PaletteGroup<T, E, C, P>> {
   const q = input.q.trim().toLowerCase();
   const now = toTime(input.today);
   const todos = q
@@ -45,12 +48,15 @@ export function buildPaletteGroups<T extends Dated, E extends Dated, C extends L
     ? input.commands.filter((c) => c.label.toLowerCase().includes(q)).slice(0, 4)
     : input.commands.slice(0, 5);
 
-  const all: Array<PaletteGroup<T, E, C>> = [
+  const topics = q ? (input.topics ?? []).slice(0, 4) : [];
+  const all: Array<PaletteGroup<T, E, C, P>> = [
     { kind: "todo", items: todos },
     { kind: "retro", items: entries },
+    { kind: "topic", items: topics },
     { kind: "cmd", items: commands },
   ];
-  const pick = input.tab === "all" ? all : all.filter((g) => g.kind === input.tab);
+  const pick =
+    input.tab === "all" ? all : all.filter((g) => g.kind === input.tab || (input.tab === "retro" && g.kind === "topic"));
   return pick.filter((g) => g.items.length > 0);
 }
 

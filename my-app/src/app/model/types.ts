@@ -363,6 +363,7 @@ export interface ArchiveAppContextValue {
   globalSearch: (
     q: string,
     limit?: number,
+    scope?: import("@/shared/api").SearchScope,
   ) => Promise<import("@/shared/api").GlobalSearchResult | null>;
   pushNotification: (
     type: NoticeType,

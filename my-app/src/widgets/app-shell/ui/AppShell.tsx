@@ -199,8 +199,20 @@ export function AppShell({ route, children, onNavigate, onRetroNavigate }: AppSh
       <RightPanelCtx.Provider value={rightPanel}>
         <SettingsSheetCtx.Provider value={settingsSheet}>
           {children}
-          <NotificationPanel open={notifOpen} onClose={closeNotifications} />
-          <GlobalSearch open={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={onNavigate} />
+          <NotificationPanel
+            open={notifOpen}
+            onClose={closeNotifications}
+            route={route}
+            onNavigate={onNavigate}
+            onOpenSettings={(sec) => settingsSheet.open(sec)}
+            onOpenTopic={(id) => onRetroNavigate({ area: "topic", topicId: id })}
+          />
+          <GlobalSearch
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onNavigate={onNavigate}
+            onOpenTopic={(id) => onRetroNavigate({ area: "topic", topicId: id })}
+          />
           <SettingsSheetHost />
           <KeysDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
           <PetSlot />
