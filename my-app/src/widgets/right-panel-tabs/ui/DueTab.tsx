@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import type { Todo } from "@/entities/todo/model/types";
+import { apiBatchUpdateTodos, apiErrorMessageKey, batchFailures, isApiError, revertPatchFrom } from "@/shared/api";
+import { useFeatureSource } from "@/shared/lib/serverFeatures";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTodayKey } from "@/app/providers/useToday";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -26,7 +29,10 @@ export function useDueSummary(): { n: number; late: boolean } {
  */
 export function DueTab() {
   const { t, locale } = useTranslation();
-  const { updateTodo } = useArchiveApp();
+  const { updateTodo, applyServerTodos, pushNotification } = useArchiveApp();
+  const batch = useFeatureSource("todoBatch") === "live";
+  const [undo, setUndo] = useState<Todo[] | null>(null);
+  const [busy, setBusy] = useState(false);
   const todos = useDueTodos();
   const today = useTodayKey();
   const editor = useTodoEditor();
@@ -36,7 +42,55 @@ export function DueTab() {
   const late = band[0]?.overdue ? band[0] : null;
   const all = band.flatMap((d) => d.todos);
 
-  if (!all.length) return <p className="rp-e">{t("todos.rp.dueEmpty")}</p>;
+  const fail = (e: unknown) => {
+    const key = isApiError(e) ? apiErrorMessageKey(e.code) : null;
+    const first = isApiError(e) ? batchFailures(e)[0] : undefined;
+    const firstKey = first ? apiErrorMessageKey(first.code) : null;
+    pushNotification("warning", [key ? t(key) : t("auth.error.network"), firstKey ? t(firstKey) : ""].filter(Boolean).join(" "), "", {
+      category: "system",
+      transient: true,
+    });
+  };
+  /** 지난 마감을 한꺼번에 오늘로(마감일이 있으면 마감도 오늘로). 실제 모드는 POST /todos/batch(전부 성공하거나 전부 롤백)와 되돌리기. */
+  const moveLateToToday = async () => {
+    const targets = late?.todos ?? [];
+    if (!targets.length || busy) return;
+    if (!batch) {
+      for (const x of targets) updateTodo(x.id, { dateKey: today, ...(x.dueDate ? { dueDate: today } : {}) });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await apiBatchUpdateTodos(
+        targets.map((x) => ({
+          id: x.id,
+          patch: { recurrence_scope: "this", date_key: today, ...(x.dueDate ? { due_date_key: today } : {}) },
+        })),
+      );
+      applyServerTodos(res.todos);
+      setUndo(res.previous);
+      pushNotification("success", t("attention.moved", { n: res.todos.length }), "", { category: "system", transient: true });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revert = async () => {
+    if (!undo || busy) return;
+    setBusy(true);
+    try {
+      const res = await apiBatchUpdateTodos(undo.map((prev) => ({ id: prev.id, patch: revertPatchFrom(prev) })));
+      applyServerTodos(res.todos);
+      setUndo(null);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!all.length && !undo) return <p className="rp-e">{t("todos.rp.dueEmpty")}</p>;
 
   const shown = sel === "late" ? (late?.todos ?? []) : sel ? (band.find((d) => d.dateKey === sel)?.todos ?? []) : all;
   const sub =
@@ -77,6 +131,21 @@ export function DueTab() {
         })}
       </div>
       <p className="rp-sub">{sub}</p>
+      {late && (sel === "late" || sel === null) ? (
+        <div className="rp-list">
+          <button type="button" className="rp-a" disabled={busy} onClick={() => void moveLateToToday()}>
+            {t("attention.moveToToday", { n: late.todos.length })}
+          </button>
+        </div>
+      ) : null}
+      {undo ? (
+        <div className="rp-list">
+          <span>{t("attention.undoHint", { n: undo.length })}</span>
+          <button type="button" className="rp-a" disabled={busy} onClick={() => void revert()}>
+            {t("common.undo")}
+          </button>
+        </div>
+      ) : null}
       <div className="rp-list">
         {shown.length ? (
           shown.map((x) => {
