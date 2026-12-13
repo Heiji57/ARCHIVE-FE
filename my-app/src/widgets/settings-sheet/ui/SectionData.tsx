@@ -4,13 +4,14 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { Session } from "@/entities/session/model/types";
 import { formatRelativeTime } from "@/shared/lib/date";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { DEMO_TRASH } from "../model/demo";
 import { formatMonthDay } from "../model/format";
 import { createStore } from "../model/store";
 import { useToast } from "../model/useToast";
 import { Btn, RadioList } from "./controls";
+import { ExportLive, TrashLive } from "./DataLive";
 import { Block, Card, ListLine, MoreRow } from "./Row";
 import type { RowViewProps } from "./rowTypes";
 
@@ -119,15 +120,20 @@ const exportStore = createStore<ExportState>({
   last: false,
 });
 
-/** 내보내기(서버에 없음: exports). 데모에서 화면 안 상태로 파일 만들기 흉내만. */
+/** 내보내기. 실제 모드는 POST /exports(ExportLive), 데모는 화면 안 상태로 파일 만들기 흉내만. */
 export function ExportBlock() {
+  const source = useFeatureSource("exports");
+  if (source === "live") return <ExportLive />;
+  if (source === "demo") return <ExportDemo />;
+  return null;
+}
+
+function ExportDemo() {
   const { t, locale } = useTranslation();
   const toast = useToast();
-  const on = useServerFeature("exports");
   const ai = useServerFeature("ai");
   const s = exportStore.use();
   const [now] = useState(() => new Date());
-  if (!on) return null;
   const set = (p: Partial<ExportState>) => exportStore.set((c) => ({ ...c, ...p }));
   const EXP = (["retro", "todo", "ai"] as const).filter((k) => ai || k !== "ai");
   const picked = EXP.filter((k) => s.pick[k]);
@@ -249,13 +255,18 @@ export function ExportBlock() {
 
 const trashStore = createStore(DEMO_TRASH);
 
-/** 휴지통(서버에 없음: trash). 데모 항목을 되살리기만 한다. */
+/** 휴지통. 실제 모드는 GET /trash(TrashLive), 데모는 데모 항목을 되살리기만 한다. */
 export function TrashRow({ force }: RowViewProps) {
+  const source = useFeatureSource("trash");
+  if (source === "live") return <TrashLive force={force} />;
+  if (source === "demo") return <TrashDemo force={force} />;
+  return null;
+}
+
+function TrashDemo({ force }: RowViewProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const on = useServerFeature("trash");
   const items = trashStore.use();
-  if (!on) return null;
   return (
     <MoreRow id="trash" defaultOpen={force} title={t("settingsSheet.row.trash.t")} desc={t("settingsSheet.row.trash.d")} summary={t("settingsSheet.trash.n", { n: items.length })}>
       {items.length ? (
