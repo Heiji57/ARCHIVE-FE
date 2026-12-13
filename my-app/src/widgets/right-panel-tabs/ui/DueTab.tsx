@@ -6,32 +6,33 @@ import { fromDateKey } from "@/shared/lib/date";
 import { fmtMonthDayShort, formatKey, useTodoDrag } from "@/widgets/calendar-dashboard";
 import { useTodoEditor } from "@/widgets/todo-editor";
 import { dueBand, dueTag, nextDay } from "../model/dueBand";
+import { useDueTodos } from "../model/useDueTodos";
 import { PanelRow } from "./PanelRow";
 
 /** 마감 탭 숫자(지난 마감 + 7일 안)와 지난 마감이 있는지. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useDueSummary(): { n: number; late: boolean } {
-  const { state } = useArchiveApp();
+  const todos = useDueTodos();
   const today = useTodayKey();
   return useMemo(() => {
-    const b = dueBand(state.todos, today);
+    const b = dueBand(todos, today);
     return { n: b.reduce((a, d) => a + d.todos.length, 0), late: b[0]?.overdue ?? false };
-  }, [state.todos, today]);
+  }, [todos, today]);
 }
 
 /**
  * 마감 탭(시안 rpanel.js 마감 2번 일주일 띠): 지남 칸과 오늘부터 7일, 날을 누르면 그날 마감만.
- * 실제 모드는 불러온 범위(state.todos) 안에서만 계산한다. 서버에 지난 마감 조회가 생기면
- * (`overdueQuery`) 지남 칸을 그 결과로 바꾼다.
+ * 실제 모드는 서버의 지난 마감·마감 조회(`overdueQuery`)로 불러온 범위 밖의 마감도 채운다(useDueTodos).
  */
 export function DueTab() {
   const { t, locale } = useTranslation();
-  const { state, updateTodo } = useArchiveApp();
+  const { updateTodo } = useArchiveApp();
+  const todos = useDueTodos();
   const today = useTodayKey();
   const editor = useTodoEditor();
   const drag = useTodoDrag();
   const [sel, setSel] = useState<string | null>(null);
-  const band = useMemo(() => dueBand(state.todos, today), [state.todos, today]);
+  const band = useMemo(() => dueBand(todos, today), [todos, today]);
   const late = band[0]?.overdue ? band[0] : null;
   const all = band.flatMap((d) => d.todos);
 

@@ -17,8 +17,7 @@ const open = (todos: Todo[]) =>
 
 /**
  * 마감 탭 일주일 띠(시안 rpanel.js 마감 2번): 지난 마감 묶음(있을 때만)이 앞, 그 뒤로 오늘부터 7일.
- * 실제 모드는 불러온 범위(state.todos) 안에서만 계산한다. 서버에 지난 마감 조회가 생기면
- * (`useServerFeature("overdueQuery")`) 지난 마감 묶음은 그 결과로 바꾼다.
+ * 넘겨 받은 할 일만 계산한다. 실제 모드는 useDueTodos 가 서버 조회(GET /todos?overdue, ?due)를 합쳐 넘긴다.
  */
 export function dueBand(todos: Todo[], today: string): DueBandDay[] {
   const list = open(todos);
