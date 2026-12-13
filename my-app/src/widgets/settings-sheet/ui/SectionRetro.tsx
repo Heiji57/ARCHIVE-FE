@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { Plus } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { DEMO_SCHED } from "../model/demo";
 import { formatHm, formatMonthDay } from "../model/format";
@@ -173,7 +173,8 @@ export function AutoSummaryBlock({ onPer }: { onPer?: (p: Period) => void }) {
 export function DayEndBlock() {
   const { t, locale } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const ai = useServerFeature("ai");
+  // 예약 실행 예시 문구는 데모 데이터라 데모에서만 보인다(실제 모드는 설정 > AI 비서의 실제 예약).
+  const ai = useFeatureSource("ai") === "demo";
   const [p, set] = usePrefs();
   if (!on) return null;
   return (

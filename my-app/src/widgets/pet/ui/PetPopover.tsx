@@ -20,7 +20,7 @@ function usePageName(): string {
  * - Ctrl+/ 단축키로 열고 닫기
  * - prefers-reduced-motion 반영은 pet.css에서
  */
-export function PetPopover() {
+export function PetPopover({ onAsk }: { onAsk?: (text: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -83,11 +83,18 @@ export function PetPopover() {
 
   const handleSend = useCallback(() => {
     if (!input.trim()) return;
+    // 실제 모드: 부탁은 AI 탭의 서버 대화로 넘긴다(대화·제안·확인 절차는 거기서).
+    if (onAsk) {
+      onAsk(input.trim());
+      setInput("");
+      setOpen(false);
+      return;
+    }
     setPetState("think");
     setInput("");
     // 데모: 짧은 지연 후 done
     setTimeout(() => setPetState("done"), 1600);
-  }, [input]);
+  }, [input, onAsk]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

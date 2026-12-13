@@ -35,7 +35,16 @@ function AiWorkspaceInner() {
   const { t } = useTranslation();
   const [initialId] = useState(conversationIdFromUrl);
   const chat = useAiChat(initialId);
-  const [draft, setDraft] = useState("");
+  // 빗금이에게 부탁한 말이 있으면 입력창을 채워 연다(한 번만).
+  const [draft, setDraft] = useState(() => {
+    try {
+      const v = sessionStorage.getItem("archive.aiPrefill") ?? "";
+      sessionStorage.removeItem("archive.aiPrefill");
+      return v;
+    } catch {
+      return "";
+    }
+  });
   const [sendError, setSendError] = useState<string | null>(null);
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
