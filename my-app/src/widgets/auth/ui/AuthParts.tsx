@@ -59,7 +59,7 @@ export function AuthSwitch({
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
-  label: string;
+  label: ReactNode;
 }) {
   return (
     <label className="auth-sw">

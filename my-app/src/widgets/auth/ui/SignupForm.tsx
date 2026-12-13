@@ -8,6 +8,7 @@ import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { PasswordField, TextField } from "@/shared/ui";
 import { CODE_LENGTH } from "../model/code";
 import { useEmailVerification } from "../model/useEmailVerification";
+import { TermsDialog } from "./TermsDialog";
 import { AuthAlert, AuthHeading, AuthSteps, AuthSwitch } from "./AuthParts";
 import { CodeBoxes } from "./CodeBoxes";
 import { CountryRegionFields } from "./CountryRegionFields";
@@ -48,6 +49,7 @@ export function SignupForm({ onAuthNavigate }: SignupFormProps) {
   const [country, setCountry] = useState("");
   const [region, setRegion] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -292,7 +294,28 @@ export function SignupForm({ onAuthNavigate }: SignupFormProps) {
             onRegionChange={setRegion}
           />
           <div className="auth-row">
-            <AuthSwitch checked={termsAccepted} onChange={setTermsAccepted} label={t("auth.signup.terms")} />
+            <AuthSwitch
+              checked={termsAccepted}
+              onChange={setTermsAccepted}
+              label={
+                <>
+                  {t("auth.signup.terms")}{" "}
+                  <button
+                    type="button"
+                    className="auth-link"
+                    onClick={(e) => {
+                      // 라벨 안의 버튼 — 눌러도 동의 스위치가 바뀌지 않게 라벨 동작을 막는다.
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setTermsOpen(true);
+                    }}
+                  >
+                    {t("auth.signup.termsView")}
+                  </button>
+                </>
+              }
+            />
+            <TermsDialog open={termsOpen} onClose={() => setTermsOpen(false)} />
           </div>
           <div className="auth-row">
             <AuthSwitch checked={rememberMe} onChange={setRememberMe} label={t("auth.login.rememberMe")} />
