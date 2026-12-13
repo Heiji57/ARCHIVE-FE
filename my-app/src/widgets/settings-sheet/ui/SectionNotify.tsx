@@ -2,7 +2,8 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useServerFeature } from "@/shared/lib/serverFeatures";
 import { formatHm } from "../model/format";
-import { useLocalPrefs, type LocalPrefs } from "../model/localPrefs";
+import type { LocalPrefs } from "../model/localPrefs";
+import { usePrefs } from "../model/usePrefs";
 import { useToast } from "../model/useToast";
 import { Btn, Seg, TimeInput, Toggle } from "./controls";
 import { Card, ListLine, MoreRow, Row, Sub } from "./Row";
@@ -20,7 +21,7 @@ export function KindsRow() {
   const { t } = useTranslation();
   const on = useServerFeature("notificationPrefs");
   const ai = useServerFeature("ai");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   return (
     <Row id="kinds" wide title={t("settingsSheet.row.kinds.t")} desc={t("settingsSheet.row.kinds.d")}>
@@ -54,7 +55,7 @@ export function BrowserRow({ force }: RowViewProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   return (
     <MoreRow
@@ -84,7 +85,7 @@ export function BrowserRow({ force }: RowViewProps) {
 export function DndRow({ force }: RowViewProps) {
   const { t, locale } = useTranslation();
   const on = useServerFeature("notificationPrefs");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const f24 = p.timeFmt === "24";
   return (
@@ -113,7 +114,7 @@ export function DndRow({ force }: RowViewProps) {
 export function MailRow({ force }: RowViewProps) {
   const { t } = useTranslation();
   const on = useServerFeature("notificationPrefs");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   return (
     <MoreRow id="mail" defaultOpen={force} title={t("settingsSheet.row.mail.t")} desc={t("settingsSheet.row.mail.d")} summary={t(p.mail ? "settingsSheet.on" : "settingsSheet.off")}>

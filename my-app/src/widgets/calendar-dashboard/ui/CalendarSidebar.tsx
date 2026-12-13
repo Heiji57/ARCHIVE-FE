@@ -8,7 +8,7 @@ import { useTranslation } from "@/shared/lib/i18n";
 import { useSettingsSheet, useShell } from "@/widgets/app-shell";
 import { calendarFilterActions, useCalendarFilter } from "../model/calendarFilter";
 import { isMultiDay } from "../model/eventInfo";
-import { weekStartPreference } from "../model/weekDays";
+import { useWeekStartPreference } from "../model/useWeekStartPreference";
 import { CalendarList } from "./CalendarList";
 import { MiniMonth } from "./MiniMonth";
 import { SyncIssues, type SyncIssue } from "./SyncIssues";
@@ -37,6 +37,7 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
   const { t } = useTranslation();
   const todayKey = useTodayKey();
   const filter = useCalendarFilter();
+  const weekStart = useWeekStartPreference();
   const tagAdmin = useServerFeature("tagAdmin");
   const [resent, setResent] = useState<ReadonlySet<string>>(new Set());
   const todos = state.todos;
@@ -103,7 +104,7 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       <MiniMonth
         selected={selectedDate}
         todayKey={todayKey}
-        weekStart={weekStartPreference()}
+        weekStart={weekStart}
         hasTodo={(d) => todoDays.has(d)}
         hasRetro={(d) => retroEntries.has(d)}
         onPick={onPickDate}

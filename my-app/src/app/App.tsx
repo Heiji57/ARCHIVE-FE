@@ -25,7 +25,7 @@ import { useUserColorsLoader } from "@/app/providers/useUserColorsLoader";
 import { UserColorsProvider } from "@/shared/lib/userColors";
 import type { Todo } from "@/entities/todo/model/types";
 import { AppShell, ShellPage, useSettingsSheet } from "@/widgets/app-shell";
-import { calendarColorVar, userCalendarActions, useUserCalendars } from "@/widgets/calendar-dashboard";
+import { calendarColorVar, useUserCalendarActions, useUserCalendars } from "@/widgets/calendar-dashboard";
 import { useRegisterPaletteCommand } from "@/widgets/global-search";
 import { TodoEditorProvider, useTodoEditor } from "@/widgets/todo-editor";
 import { useServerFeature } from "@/shared/lib/serverFeatures";
@@ -309,7 +309,7 @@ function AppContent({
           {/* 페이지 청크를 불러오는 동안에도 셸 틀은 그린다.
               key 로 같은 화면 탭을 다시 눌러도 페이지가 새로 마운트되게 한다. */}
           <Suspense fallback={<ShellPage rail={page === "calendar" || page === "todos"} />}>
-            <PageRenderer key={page} page={page} pages={pages} />
+            <PageRenderer key={`${page}:${state.settings.weekStart}`} page={page} pages={pages} />
           </Suspense>
         </TodoEditorHost>
       </AppShell>
@@ -330,6 +330,7 @@ type PageKey = "ai" | "calendar" | "todos" | "retrospectives";
 function TodoEditorHost({ children }: { children: ReactNode }) {
   const sheet = useSettingsSheet();
   const uc = useUserCalendars();
+  const ucActions = useUserCalendarActions();
   const calendars = useMemo(
     () => uc.calendars.map((c) => ({ id: c.id, name: c.name, color: calendarColorVar(c.color), isDefault: c.isDefault })),
     [uc.calendars],
@@ -340,7 +341,7 @@ function TodoEditorHost({ children }: { children: ReactNode }) {
     <TodoEditorProvider
       calendars={calendars}
       calendarOf={calendarIdOf}
-      onCalendarChange={userCalendarActions.assignTodo}
+      onCalendarChange={ucActions.assignTodo}
       onOpenSettings={sheet.open}
     >
       {children}

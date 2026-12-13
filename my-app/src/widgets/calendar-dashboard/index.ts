@@ -12,12 +12,13 @@ export {
 } from "./model/useCalendarController";
 export { useCalendarFilter, passesFilter, calendarFilterActions, type CalendarFilterState } from "./model/calendarFilter";
 export { useUserCalendars, type UserCalendarsApi } from "./model/userCalendars";
-export { weekDays, weekStartPreference, type WeekStart } from "./model/weekDays";
+export { weekDays, type WeekStart } from "./model/weekDays";
+export { useWeekStartPreference } from "./model/useWeekStartPreference";
 export { fmtLongDay } from "./model/dateFormat";
 export { DaySchedule } from "./ui/DaySchedule";
 export { useTodoDrag } from "./model/useTodoDrag";
 export { applyPreview, type DragPreview } from "./model/useCalendarDrag";
-export { userCalendarActions, calendarColorVar } from "./model/userCalendars";
+export { useUserCalendarActions, type UserCalendarActions, calendarColorVar } from "./model/userCalendars";
 export { STATUS_COLOR, STATUS_KEY, dueText } from "./model/eventLabels";
 export {
   addDaysKey,

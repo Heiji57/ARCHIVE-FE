@@ -146,5 +146,5 @@ function TrashButton() {
 - 거르기(태그, 숨긴 캘린더)는 화면 사이에 공유: `useCalendarFilter()`, `passesFilter(todo, filter, calendarId)`, `useUserCalendars().calendarOf(todo)`(기능이 꺼지면 null).
 - 할 일 카드: `<EventCard todo variant="week"|"month"|"allday" ghost? layout? />`. `ghost` 는 눌리지 않는 흐린 칸.
 - 흐린 칸 자리(Task 10): `setCalendarOverlay(id, items | null)`, `items: { key, todo }[]`. 캘린더의 `CalendarOverlaySlot` 이 날짜마다 `EventCard ghost` 로 그린다(시간 있으면 시간 칸, 없으면 종일 줄·월간 칸).
-- 주 시작 요일: `weekStartPreference()`(지금 "sun"), `weekDays(anchor, weekStart)`.
+- 주 시작 요일: `useWeekStartPreference()`(설정 값, 데모 처음 값 "sun"), `weekDays(anchor, weekStart)`.
 - 팔레트 명령: 오늘로 이동(20), 주간(30), 월간(40)을 캘린더가 등록한다. 단축키 t, j, k.

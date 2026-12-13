@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useTodayKey } from "@/app/providers/useToday";
 import { addDaysKey, daysBetween } from "./eventInfo";
-import { monthGridStart, weekStartOf, weekStartPreference, type WeekStart } from "./weekDays";
+import { useWeekStartPreference } from "./useWeekStartPreference";
+import { monthGridStart, weekStartOf, type WeekStart } from "./weekDays";
 
 export type CalendarView = "day" | "week" | "month";
 
@@ -56,7 +57,7 @@ const monthOk = (r: DayRange, d: string) => {
  */
 export function useCalendarController(initialView: CalendarView = "week"): CalendarController {
   const todayKey = useTodayKey();
-  const weekStart = weekStartPreference();
+  const weekStart = useWeekStartPreference();
   const [s, setS] = useState(() => ({
     view: initialView,
     date: todayKey,

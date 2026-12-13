@@ -2,7 +2,7 @@ import { isDemoMode } from "@/app/config/demo";
 import { retroSeedEntries, retroSeedFolders } from "@/app/config/seed/retroSeed";
 import { seedState } from "@/app/config/seedState";
 import { loadAppState } from "@/app/lib/storage";
-import { DEFAULT_SETTINGS } from "@/app/model/settings";
+import { DEFAULT_SETTINGS, type AppSettings } from "@/app/model/settings";
 import type { AppState, PersistedAppState } from "@/app/model/types";
 import { INITIAL_CALENDAR_STATE } from "@/entities/calendar/model/types";
 import { DEMO_GITHUB_STATE } from "@/entities/github/model/demo";
@@ -14,6 +14,14 @@ import {
 } from "@/entities/template";
 import { USE_API } from "@/shared/api";
 import { initialGuestLocale } from "@/shared/lib/i18n";
+
+/** 데모(?demo=true)의 처음 설정 — 시안(d-settings.html)의 처음 값. 실제 모드에는 쓰지 않는다. */
+const DEMO_SETTINGS: Partial<AppSettings> = {
+  weekStart: "sun",
+  defaultTodoMinutes: 60,
+  dayEndReminder: { enabled: true, at: "21:00" },
+  quietHours: { enabled: true, from: "22:00", to: "08:00" },
+};
 
 export function getInitialAppState(): AppState {
   // 데모 모드(?demo=true): localStorage 없이 시작(일회성 체험). 기본 설정·기본 템플릿과
@@ -30,7 +38,7 @@ export function getInitialAppState(): AppState {
       entries: demo ? retroSeedEntries() : [],
       folders: demo ? retroSeedFolders() : [],
       notifications: [],
-      settings: { ...DEFAULT_SETTINGS, locale },
+      settings: demo ? { ...DEFAULT_SETTINGS, ...DEMO_SETTINGS, locale } : { ...DEFAULT_SETTINGS, locale },
       pendingSummary: null,
       currentUser: null,
       rememberMe: false,

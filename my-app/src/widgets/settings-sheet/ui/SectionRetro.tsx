@@ -1,13 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Plus } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { isDemoMode } from "@/shared/lib/demoMode";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { DEMO_SCHED } from "../model/demo";
 import { formatHm, formatMonthDay } from "../model/format";
-import { useLocalPrefs } from "../model/localPrefs";
+import { usePrefs } from "../model/usePrefs";
 import { headingsOf } from "../model/templateMarkdown";
 import { PERIODS, perKey, useRetroTemplates, type Period, type Tpl } from "../model/useRetroTemplates";
 import { useToast } from "../model/useToast";
@@ -140,9 +139,9 @@ const SUMS: ReadonlyArray<{ key: "weekly" | "monthly" | "yearly"; label: Transla
 export function AutoSummaryBlock({ onPer }: { onPer?: (p: Period) => void }) {
   const { state, setAutoSummary } = useArchiveApp();
   const { t, locale } = useTranslation();
-  const [p] = useLocalPrefs();
+  const [p] = usePrefs();
   const tpls = useRetroTemplates();
-  const next = nextSummaries(locale, isDemoMode() ? p.weekStart : "mon");
+  const next = nextSummaries(locale, p.weekStart);
   const a = state.settings.autoSummary;
   return (
     <Block id="autoSummary" title={t("settingsSheet.row.autoSummary.t")} desc={t("settingsSheet.row.autoSummary.d")}>
@@ -175,7 +174,7 @@ export function DayEndBlock() {
   const { t, locale } = useTranslation();
   const on = useServerFeature("settingsExt");
   const ai = useServerFeature("ai");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   return (
     <Block id="dayEnd" title={t("settingsSheet.row.dayEnd.t")} desc={t("settingsSheet.row.dayEnd.d")}>
@@ -204,7 +203,7 @@ export function FolderRow() {
   const { state } = useArchiveApp();
   const { t } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const opts = [{ value: "", label: t("settingsSheet.folder.none") }, ...state.folders.map((f) => ({ value: f.id, label: f.name }))];
   return (

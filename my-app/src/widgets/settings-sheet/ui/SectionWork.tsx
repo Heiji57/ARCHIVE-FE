@@ -1,17 +1,18 @@
 import { useMemo } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { isDemoMode } from "@/shared/lib/demoMode";
 import { useTranslation } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { DEMO_CALENDARS, DEMO_TAGS } from "../model/demo";
 import { formatDuration, formatHm, weekdayName } from "../model/format";
-import { useLocalPrefs, type LocalPrefs } from "../model/localPrefs";
+import type { LocalPrefs } from "../model/localPrefs";
+import { usePrefs } from "../model/usePrefs";
 import { useToast } from "../model/useToast";
 import { hourOf, niceHours, stepTime, weekOrder, workSummary } from "../model/workHours";
 import { Btn, IconBtn, RadioList, Seg } from "./controls";
 import { RangeRuler } from "./RangeRuler";
+import { CalendarsLive, TagsLive } from "./WorkLive";
 import { Block, Card, ListLine, Row, Sub } from "./Row";
 
 const ico = { size: 16, strokeWidth: ICON_STROKE, "aria-hidden": true } as const;
@@ -20,7 +21,7 @@ const ico = { size: 16, strokeWidth: ICON_STROKE, "aria-hidden": true } as const
 export function WorkHoursBlock() {
   const { t, locale } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const from = hourOf(p.wFrom);
   const to = hourOf(p.wTo);
@@ -92,7 +93,7 @@ export function WorkHoursBlock() {
 export function TodoDefaultsBlock() {
   const { t } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const done = (["keep", "dim", "hide"] as const).map((v) => ({
     value: v,
@@ -129,7 +130,7 @@ export function TodoDefaultsBlock() {
 export function WeekStartRow() {
   const { t } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const opts = [
     ["mon", t("settingsSheet.work.mon")],
@@ -155,8 +156,9 @@ export function TodoRangeRow() {
 export function CalendarsList() {
   const { t } = useTranslation();
   const toast = useToast();
-  const on = useServerFeature("userCalendars");
-  if (!on) return null;
+  const source = useFeatureSource("userCalendars");
+  if (source === "off") return null;
+  if (source === "live") return <CalendarsLive />;
   return (
     <div>
       <ul className="sx-list">
@@ -190,15 +192,16 @@ export function CalendarsList() {
 export function TagsList() {
   const { t } = useTranslation();
   const toast = useToast();
-  const on = useServerFeature("tagAdmin");
+  const source = useFeatureSource("tagAdmin");
   const { state } = useArchiveApp();
   const tags = useMemo(() => {
     const m = new Map<string, number>();
     state.todos.forEach((x) => x.tags?.forEach((g) => m.set(g, (m.get(g) ?? 0) + 1)));
     return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
   }, [state.todos]);
-  if (!on) return null;
-  const list = tags.length || !isDemoMode() ? tags : DEMO_TAGS.map((x) => ({ name: t(x.name), count: x.count }));
+  if (source === "off") return null;
+  if (source === "live") return <TagsLive />;
+  const list = tags.length ? tags : DEMO_TAGS.map((x) => ({ name: t(x.name), count: x.count }));
   return (
     <div>
       <ul className="sx-list">

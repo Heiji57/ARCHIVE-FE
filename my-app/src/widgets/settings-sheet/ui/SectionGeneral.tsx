@@ -6,7 +6,8 @@ import { countryName, sortedCountries, supportedTimeZones } from "@/shared/lib/g
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useServerFeature } from "@/shared/lib/serverFeatures";
 import { tzLabel } from "../model/format";
-import { useLocalPrefs, type LocalPrefs } from "../model/localPrefs";
+import type { LocalPrefs } from "../model/localPrefs";
+import { usePrefs } from "../model/usePrefs";
 import { useToast } from "../model/useToast";
 import { Btn, Seg, Select } from "./controls";
 import { Card, MoreRow, Row, Sub } from "./Row";
@@ -163,7 +164,7 @@ export function StartTabRow({ force }: RowViewProps) {
   const { t } = useTranslation();
   const on = useServerFeature("settingsExt");
   const ai = useServerFeature("ai");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const opts = TABS.filter((x) => ai || x !== "ai").map((x) => [x, t(tabKey(x))] as const);
   return (
@@ -182,7 +183,7 @@ export function StartTabRow({ force }: RowViewProps) {
 export function TimeFmtRow({ force }: RowViewProps) {
   const { t } = useTranslation();
   const on = useServerFeature("settingsExt");
-  const [p, set] = useLocalPrefs();
+  const [p, set] = usePrefs();
   if (!on) return null;
   const opts = [
     ["12", t("settingsSheet.gen.fmt12")],
