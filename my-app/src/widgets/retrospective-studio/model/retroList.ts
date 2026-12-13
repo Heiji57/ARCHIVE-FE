@@ -1,9 +1,11 @@
 /**
  * 회고 목록의 순수 계산(시안 d-retro2.html 회고 영역).
- * 요약(주간/월간/연간)의 dateKey 는 기간의 마지막 날이고 주는 ISO(월~일)다(서버 계약).
+ * 요약(주간/월간/연간)의 dateKey 는 서버의 period_start(기간 시작일)이고 period_end 가 periodEnd 로 온다.
+ * 주간 요약의 주 시작은 현재 설정이 아니라 요약 자신의 시작일 요일(일요일이면 일 시작, 아니면 월 시작)로 정한다
+ * — 만든 뒤 주 시작 설정이 바뀌어도 요약은 다시 계산되지 않기 때문(백엔드 week_start_of_date 와 같은 규칙).
  */
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
-import { addDays, endOfISOWeek, endOfMonth, fromDateKey, startOfISOWeek, toDateKey } from "@/shared/lib/date";
+import { addDays, endOfMonth, fromDateKey, startOfWeekFor, toDateKey, weekStartOfDate } from "@/shared/lib/date";
 
 export interface RetroPeriod {
   start: string;
@@ -11,11 +13,14 @@ export interface RetroPeriod {
 }
 
 /** 회고 한 편이 덮는 기간. */
-export function retroPeriod(type: RetrospectiveType, dateKey: string): RetroPeriod {
+export function retroPeriod(type: RetrospectiveType, dateKey: string, periodEnd?: string | null): RetroPeriod {
   const d = fromDateKey(dateKey);
   switch (type) {
-    case "weekly":
-      return { start: toDateKey(startOfISOWeek(d)), end: toDateKey(endOfISOWeek(d)) };
+    case "weekly": {
+      // 주 시작 설정을 바꾼 직후 주는 6~8일일 수 있어 서버 period_end 가 있으면 그대로 쓴다.
+      const start = startOfWeekFor(d, weekStartOfDate(d));
+      return { start: toDateKey(start), end: periodEnd ?? toDateKey(addDays(start, 6)) };
+    }
     case "monthly":
       return { start: `${dateKey.slice(0, 7)}-01`, end: toDateKey(endOfMonth(d)) };
     case "yearly":
@@ -25,7 +30,7 @@ export function retroPeriod(type: RetrospectiveType, dateKey: string): RetroPeri
   }
 }
 
-const startOf = (x: JournalEntry) => retroPeriod(x.retroType, x.dateKey).start;
+const startOf = (x: JournalEntry) => retroPeriod(x.retroType, x.dateKey, x.periodEnd).start;
 
 /** 목록 순서: 기간 시작일 최신순(같으면 id 역순으로 고정). */
 export function sortForList(entries: JournalEntry[]): JournalEntry[] {
@@ -67,8 +72,8 @@ export type CardHead =
 const md = (k: string) => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
 
 /** 카드 머리의 큰 날짜 자리(일간 날짜, 주간 M/D ~ M/D, 월간 달, 연간 해). */
-export function cardHead(x: Pick<JournalEntry, "retroType" | "dateKey">): CardHead {
-  const p = retroPeriod(x.retroType, x.dateKey);
+export function cardHead(x: Pick<JournalEntry, "retroType" | "dateKey" | "periodEnd">): CardHead {
+  const p = retroPeriod(x.retroType, x.dateKey, x.periodEnd);
   switch (x.retroType) {
     case "weekly":
       return { kind: "range", start: md(p.start), end: md(p.end) };
@@ -120,11 +125,11 @@ export function periodRange(year: string, month: string, week: string): PeriodRa
 }
 
 /** 기간이 겹치면 true. 월을 고르면 연간 요약, 주를 고르면 월간 요약도 뺀다. */
-export function entryInRange(x: Pick<JournalEntry, "retroType" | "dateKey">, r: PeriodRange | null): boolean {
+export function entryInRange(x: Pick<JournalEntry, "retroType" | "dateKey" | "periodEnd">, r: PeriodRange | null): boolean {
   if (!r) return true;
   if (r.level !== "year" && x.retroType === "yearly") return false;
   if (r.level === "week" && x.retroType === "monthly") return false;
-  const p = retroPeriod(x.retroType, x.dateKey);
+  const p = retroPeriod(x.retroType, x.dateKey, x.periodEnd);
   return p.start <= r.to && p.end >= r.from;
 }
 

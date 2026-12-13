@@ -30,8 +30,14 @@ describe("retroPeriod", () => {
   it("일간은 그날 하루", () => {
     expect(retroPeriod("daily", "2026-11-02")).toEqual({ start: "2026-11-02", end: "2026-11-02" });
   });
-  it("주간은 dateKey 가 든 ISO 주(월~일)", () => {
-    expect(retroPeriod("weekly", "2026-11-01")).toEqual({ start: "2026-10-26", end: "2026-11-01" });
+  it("주간은 dateKey(기간 시작일)에서 시작하는 7일, 시작 요일은 그 날의 요일로 정한다", () => {
+    expect(retroPeriod("weekly", "2026-10-26")).toEqual({ start: "2026-10-26", end: "2026-11-01" });
+    // 일요일 시작 주간 요약
+    expect(retroPeriod("weekly", "2026-11-01")).toEqual({ start: "2026-11-01", end: "2026-11-07" });
+  });
+  it("서버 period_end 가 있으면 끝을 그대로 쓴다(주 시작을 바꾼 직후 주는 6~8일)", () => {
+    expect(retroPeriod("weekly", "2026-10-26", "2026-11-01")).toEqual({ start: "2026-10-26", end: "2026-11-01" });
+    expect(retroPeriod("weekly", "2026-10-26", "2026-11-02").end).toBe("2026-11-02");
   });
   it("월간은 그 달, 연간은 그 해", () => {
     expect(retroPeriod("monthly", "2026-10-31")).toEqual({ start: "2026-10-01", end: "2026-10-31" });
@@ -45,7 +51,7 @@ describe("sortForList / groupByMonth", () => {
     e("d1020", "daily", "2026-10-20"),
     e("m10", "monthly", "2026-10-31"),
     e("d1102", "daily", "2026-11-02"),
-    e("w1101", "weekly", "2026-11-01"),
+    e("w1101", "weekly", "2026-10-26"),
     e("d1101", "daily", "2026-11-01"),
     e("d1030", "daily", "2026-10-30"),
   ]);
@@ -74,7 +80,7 @@ describe("cardHead", () => {
     expect(cardHead(e("a", "daily", "2026-11-02"))).toEqual({ kind: "day", day: 2, dateKey: "2026-11-02" });
   });
   it("주간: 시작 M/D 와 끝 M/D", () => {
-    expect(cardHead(e("a", "weekly", "2026-11-01"))).toEqual({ kind: "range", start: "10/26", end: "11/1" });
+    expect(cardHead(e("a", "weekly", "2026-10-26"))).toEqual({ kind: "range", start: "10/26", end: "11/1" });
   });
   it("월간: 달 숫자와 해, 연간: 해", () => {
     expect(cardHead(e("a", "monthly", "2026-10-31"))).toEqual({ kind: "month", month: 10, year: 2026 });
@@ -84,9 +90,9 @@ describe("cardHead", () => {
 
 describe("summaryWeekNo", () => {
   it("주간 요약 제목의 'n주차'는 시작일이 그 달 몇째 칠일인지", () => {
-    expect(summaryWeekNo("2026-11-01")).toEqual({ month: 10, week: 4 });
-    expect(summaryWeekNo("2026-10-25")).toEqual({ month: 10, week: 3 });
-    expect(summaryWeekNo("2026-11-08")).toEqual({ month: 11, week: 1 });
+    expect(summaryWeekNo("2026-10-26")).toEqual({ month: 10, week: 4 });
+    expect(summaryWeekNo("2026-10-19")).toEqual({ month: 10, week: 3 });
+    expect(summaryWeekNo("2026-11-02")).toEqual({ month: 11, week: 1 });
   });
 });
 
@@ -112,7 +118,7 @@ describe("periodRange / entryInRange", () => {
   });
   it("기간이 겹치면 들어가고, 월을 고르면 연간, 주를 고르면 월간도 뺀다", () => {
     const oct = periodRange("2026", "10", "all")!;
-    expect(entryInRange(e("w", "weekly", "2026-11-01"), oct)).toBe(true);
+    expect(entryInRange(e("w", "weekly", "2026-10-26"), oct)).toBe(true);
     expect(entryInRange(e("m", "monthly", "2026-10-31"), oct)).toBe(true);
     expect(entryInRange(e("y", "yearly", "2026-12-31"), oct)).toBe(false);
     expect(entryInRange(e("d", "daily", "2026-11-02"), oct)).toBe(false);

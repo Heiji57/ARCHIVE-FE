@@ -27,7 +27,7 @@ export function RetroRailView() {
     let lastP = -99;
     let gap = 7;
     list.forEach((e, i) => {
-      const m = retroPeriod(e.retroType, e.dateKey).end.slice(0, 7);
+      const m = retroPeriod(e.retroType, e.dateKey, e.periodEnd).end.slice(0, 7);
       const pc = ((i + 0.5) / (list.length + 1)) * 100;
       if (m !== lastM && pc - lastP > gap) {
         const other = m.slice(0, 4) !== s.today.slice(0, 4);

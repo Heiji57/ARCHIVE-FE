@@ -125,7 +125,7 @@ export function useRetroList(query: RetroListQuery): RetroListResult {
 
   // 넘기기: 기간 끝날 순서(오래된 것부터, 시안 railKey = until || date)
   const railAll = useMemo(() => {
-    const end = (e: JournalEntry) => retroPeriod(e.retroType, e.dateKey).end;
+    const end = (e: JournalEntry) => retroPeriod(e.retroType, e.dateKey, e.periodEnd).end;
     const src = mode === true ? all : filterLocal(state.entries, false);
     return [...src].sort((a, b) => end(a).localeCompare(end(b)) || a.id.localeCompare(b.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -41,8 +41,8 @@ export const groupLabel = (locale: Locale, monthKey: string) =>
     : new Intl.DateTimeFormat(tag(locale), { year: "numeric", month: "long" }).format(new Date(+monthKey.slice(0, 4), +monthKey.slice(5, 7) - 1, 1, 12));
 
 /** 제목이 비었을 때 쓰는 이름(시안: "11월 1일 회고", "10월 4주차 회고", "10월 회고", "2025년 회고"). */
-export function defaultTitle(t: TranslateFn, locale: Locale, type: RetrospectiveType, dateKey: string): string {
-  const p = retroPeriod(type, dateKey);
+export function defaultTitle(t: TranslateFn, locale: Locale, type: RetrospectiveType, dateKey: string, periodEnd?: string | null): string {
+  const p = retroPeriod(type, dateKey, periodEnd);
   switch (type) {
     case "weekly": {
       const w = summaryWeekNo(dateKey);

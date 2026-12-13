@@ -5,8 +5,8 @@ import type { Folder } from "@/entities/folder/model/types";
  * 회고 데모 데이터(시안 d-retro2.html 의 회고 목록 그대로, 2026년 10~11월).
  * seedState(mock 모드)와 데모 모드 시작 상태가 같이 쓴다.
  *
- * 시안과 다른 점: 요약의 dateKey 는 서버 계약대로 기간의 마지막 날이고 주는 ISO(월~일)다.
- * 그래서 시안의 "10/25 ~ 10/31" 주간은 10/26 ~ 11/1(dateKey 11/1), "10/18 ~ 10/24" 는 10/19 ~ 10/25 로 옮겼다.
+ * 시안과 다른 점: 요약의 dateKey 는 서버 계약대로 기간의 시작일(period_start)이고 끝은 periodEnd, 주는 ISO(월~일)다.
+ * 그래서 시안의 "10/25 ~ 10/31" 주간은 10/26 ~ 11/1(dateKey 10/26), "10/18 ~ 10/24" 는 10/19 ~ 10/25 로 옮겼다.
  * 시안 본문의 [[회고 링크]]와 #태그는 앱에 없는 기능이라 평문으로 바꿨다.
  */
 
@@ -17,6 +17,7 @@ export const RETRO_SEED_FOLDERS: Folder[] = [
 ];
 
 type Seed = Pick<JournalEntry, "id" | "dateKey" | "title" | "retroType" | "content"> & {
+  periodEnd?: string;
   folderId?: string | null;
   synced?: boolean;
 };
@@ -26,6 +27,7 @@ const seed = (x: Seed): JournalEntry => ({
   githubPush: null,
   synced: x.synced ?? true,
   isSummary: x.retroType !== "daily",
+  periodEnd: x.periodEnd ?? null,
   status: x.retroType === "daily" ? null : "completed",
   folderId: x.folderId === undefined ? "folder-dev" : x.folderId,
   ...x,
@@ -130,7 +132,8 @@ export const RETRO_SEED_ENTRIES: JournalEntry[] = [
   }),
   seed({
     id: "w1025",
-    dateKey: "2026-11-01",
+    dateKey: "2026-10-26",
+    periodEnd: "2026-11-01",
     retroType: "weekly",
     title: "",
     content: `## 한 주 요약
@@ -146,7 +149,8 @@ export const RETRO_SEED_ENTRIES: JournalEntry[] = [
   }),
   seed({
     id: "w1018",
-    dateKey: "2026-10-25",
+    dateKey: "2026-10-19",
+    periodEnd: "2026-10-25",
     retroType: "weekly",
     title: "",
     content: `## 한 주 요약
