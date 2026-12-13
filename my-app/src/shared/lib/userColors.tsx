@@ -20,11 +20,13 @@ export interface UserColors {
   /** 태그 이름 → 색 코드(c1~c8). 지정 안 된 태그는 없음. */
   tags: Record<string, string>;
   calendars: UserCalendarColor[];
+  /** 태그 이름을 서버 순서(설정 > 태그 관리에서 정한 순서)대로. */
+  tagOrder: string[];
   /** 태그·캘린더 설정을 바꾼 뒤 다시 불러온다. */
   refresh: () => void;
 }
 
-const EMPTY: UserColors = { tags: {}, calendars: [], refresh: () => {} };
+const EMPTY: UserColors = { tags: {}, calendars: [], tagOrder: [], refresh: () => {} };
 const UserColorsContext = createContext<UserColors>(EMPTY);
 
 export function UserColorsProvider({ value, children }: { value: UserColors; children: ReactNode }) {

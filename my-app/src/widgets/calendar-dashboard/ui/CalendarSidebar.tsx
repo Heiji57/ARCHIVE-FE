@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTodayKey } from "@/app/providers/useToday";
+import type { Todo } from "@/entities/todo/model/types";
 import { DEMO_TAG_ORDER } from "@/entities/todo/model/demo";
 import { canUseGithub } from "@/shared/lib/permissions";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { apiLinkCalendarTodo } from "@/shared/api";
+import { useUserColors } from "@/shared/lib/userColors";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { useTranslation } from "@/shared/lib/i18n";
 import { useSettingsSheet, useShell } from "@/widgets/app-shell";
 import { calendarFilterActions, useCalendarFilter } from "../model/calendarFilter";
 import { isMultiDay } from "../model/eventInfo";
+import { useFailedPush } from "../model/useFailedPush";
 import { useWeekStartPreference } from "../model/useWeekStartPreference";
 import { CalendarList } from "./CalendarList";
 import { MiniMonth } from "./MiniMonth";
@@ -39,8 +43,11 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
   const filter = useCalendarFilter();
   const weekStart = useWeekStartPreference();
   const tagAdmin = useServerFeature("tagAdmin");
+  const demoTags = useFeatureSource("tagAdmin") === "demo";
+  const colors = useUserColors();
   const [resent, setResent] = useState<ReadonlySet<string>>(new Set());
   const todos = state.todos;
+  const failedServer = useFailedPush(todos);
 
   const todoDays = useMemo(() => {
     const s = new Set<string>();
@@ -66,8 +73,8 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       total++;
       for (const tag of td.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
-    // 태그 순서·색은 서버에 아직 없다(tagAdmin). 데모는 시안 순서, 실제 모드는 가나다순.
-    const order = tagAdmin ? DEMO_TAG_ORDER : [];
+    // 태그 순서: 데모는 시안 순서, 실제 모드는 서버 순서(설정 > 태그 관리), 정해지지 않은 것은 가나다순.
+    const order = tagAdmin ? (demoTags ? DEMO_TAG_ORDER : colors.tagOrder) : [];
     const tags = [...all].sort((a, b) => {
       const ia = order.indexOf(a);
       const ib = order.indexOf(b);
@@ -75,10 +82,14 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       return a.localeCompare(b);
     });
     return { tags, counts, total };
-  }, [todos, tagAdmin]);
+  }, [todos, tagAdmin, demoTags, colors.tagOrder]);
 
   const issues: SyncIssue[] = [];
-  const failed = todos.filter((td) => td.calendarPushStatus === "failed" && !resent.has(td.id));
+  const failedById = new Map<string, Todo>();
+  for (const td of [...failedServer, ...todos]) {
+    if (td.calendarPushStatus === "failed" && !resent.has(td.id)) failedById.set(td.id, td);
+  }
+  const failed = [...failedById.values()];
   if (failed.length) {
     issues.push({
       kind: "gcal",
@@ -89,7 +100,15 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       fix: () => {
         // 다시 보내기 = POST /todos/{id}/calendar-link (멱등). 데모는 화면에서만 지운다.
         setResent((p) => new Set([...p, ...failed.map((td) => td.id)]));
-        for (const td of failed) if (!td.calendarLinked) toggleTodoCalendarLink(td.id);
+        const loaded = new Set(todos.map((x) => x.id));
+        for (const td of failed) {
+          if (loaded.has(td.id)) {
+            if (!td.calendarLinked) toggleTodoCalendarLink(td.id);
+          } else {
+            // 불러온 범위 밖의 할 일은 서버에 바로 다시 보낸다.
+            void apiLinkCalendarTodo(td.id).catch(() => {});
+          }
+        }
       },
     });
   }
