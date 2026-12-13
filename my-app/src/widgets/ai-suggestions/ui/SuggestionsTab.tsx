@@ -10,10 +10,16 @@ const KINDS: AiSuggestion["kind"][] = ["overdue", "free_slot", "commit_match"];
 export function SuggestionsTab() {
   const { t } = useTranslation();
   const { open } = useRightPanel();
-  const { items, applied, apply, dismiss } = useSuggestions(open);
+  const { items, applied, loading, error, apply, undo, dismiss } = useSuggestions(open);
 
+  if (loading) return <p className="asg-empty">{t("common.loading")}</p>;
   if (items.length === 0) {
-    return <p className="asg-empty">{t("ai.sug.empty")}</p>;
+    return (
+      <>
+        <p className="asg-empty">{t("ai.sug.empty")}</p>
+        {error ? <p className="asg-empty">{error}</p> : null}
+      </>
+    );
   }
 
   return (
@@ -28,10 +34,12 @@ export function SuggestionsTab() {
             items={group}
             applied={applied}
             onApply={apply}
+            onUndo={undo}
             onDismiss={dismiss}
           />
         );
       })}
+      {error ? <p className="asg-empty" role="alert">{error}</p> : null}
     </div>
   );
 }

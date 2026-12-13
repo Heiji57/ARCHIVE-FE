@@ -1,6 +1,10 @@
-/** 데모 고정 추천 목록 (be-request 11 §2 모양). */
+/**
+ * 추천 한 건(화면 모양). 데모는 아래 DEMO_SUGGESTIONS, 실제 모드는 GET /ai/suggestions 를 이 모양으로 바꾼다
+ * (useSuggestions.ts). 서버 추천은 learned(내 패턴 반영)와 status 를 더 준다.
+ */
 export interface AiSuggestion {
   id: string;
+  learned?: boolean;
   kind: "overdue" | "free_slot" | "commit_match";
   todoId: string | null;
   title: string;

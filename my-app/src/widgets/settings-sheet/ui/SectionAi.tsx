@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { CalendarDays, CheckSquare, FileText } from "lucide-react";
 import { useTranslation } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { DEMO_SCHED } from "../model/demo";
 import { useLocalPrefs, type LocalPrefs } from "../model/localPrefs";
@@ -11,6 +11,7 @@ import { useToast } from "../model/useToast";
 import { GithubMark } from "./brand";
 import { Btn, ChoiceCards, Toggle } from "./controls";
 import { Card, ListLine, MoreRow, Row, Sub } from "./Row";
+import { SectionAiLive } from "./SectionAiLive";
 import type { RowViewProps } from "./rowTypes";
 
 /**
@@ -209,8 +210,9 @@ export function HistoryRow({ force }: RowViewProps) {
 
 export function SectionAi({ onGoAi }: { onGoAi?: () => void }) {
   const { t } = useTranslation();
-  const aiOn = useServerFeature("ai");
-  if (!aiOn) return null;
+  const source = useFeatureSource("ai");
+  if (source === "off") return null;
+  if (source === "live") return <SectionAiLive />;
   return (
     <>
       <p className="sx-note">{t("settingsSheet.ai.note")}</p>

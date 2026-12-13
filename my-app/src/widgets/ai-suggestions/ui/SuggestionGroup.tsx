@@ -6,6 +6,7 @@ interface Props {
   items: AiSuggestion[];
   applied: Set<string>;
   onApply(id: string, actionCode: string): void;
+  onUndo?(id: string): void;
   onDismiss(id: string): void;
 }
 
@@ -15,7 +16,7 @@ const KIND_LABEL_KEY = {
   commit_match: "ai.sug.kindCommitMatch",
 } as const;
 
-export function SuggestionGroup({ kind, items, applied, onApply, onDismiss }: Props) {
+export function SuggestionGroup({ kind, items, applied, onApply, onUndo, onDismiss }: Props) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
 
@@ -29,6 +30,7 @@ export function SuggestionGroup({ kind, items, applied, onApply, onDismiss }: Pr
             <li key={s.id} className={`asg-item${isApplied ? " asg-item--applied" : ""}`}>
               <div className="asg-item-title">{s.title}</div>
               <div className="asg-item-reason">{s.reason}</div>
+              {s.learned ? <div className="asg-item-reason">{t("ai.suggestion.learned")}</div> : null}
               {!isApplied && (
                 <div className="asg-item-actions">
                   {s.actions.map((a) => (
@@ -52,7 +54,14 @@ export function SuggestionGroup({ kind, items, applied, onApply, onDismiss }: Pr
                 </div>
               )}
               {isApplied && (
-                <div className="asg-applied-label">{t("ai.sug.applied")}</div>
+                <div className="asg-applied-label">
+                  {t("ai.sug.applied")}
+                  {onUndo ? (
+                    <button type="button" className="asg-action-btn" onClick={() => onUndo(s.id)}>
+                      {t("common.undo")}
+                    </button>
+                  ) : null}
+                </div>
               )}
             </li>
           );

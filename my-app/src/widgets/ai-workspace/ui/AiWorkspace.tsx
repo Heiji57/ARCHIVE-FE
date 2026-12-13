@@ -8,11 +8,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquarePlus, Send, Trash2 } from "lucide-react";
-import { useServerFeature } from "@/app/providers/useServerFeature";
 import type { AiUsage } from "@/entities/ai/model/types";
 import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
-import { ServerOnlyNotice } from "@/shared/ui";
 import { OPEN_CONVERSATION_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { ABORTED, SENT_ELSEWHERE, useAiChat, type SendFailure } from "../model/useAiChat";
 import { PlainText, ToolCallsText } from "./PlainText";
@@ -28,16 +26,8 @@ function conversationIdFromUrl(): string | null {
   }
 }
 
+/** 실제 모드의 AI 비서 화면(AiPage 가 데모가 아닐 때만 그린다). */
 export function AiWorkspace() {
-  const enabled = useServerFeature();
-  const { t } = useTranslation();
-  if (!enabled) {
-    return (
-      <div className="page ai-page">
-        <ServerOnlyNotice message={t("integration.serverOnly")} />
-      </div>
-    );
-  }
   return <AiWorkspaceInner />;
 }
 
