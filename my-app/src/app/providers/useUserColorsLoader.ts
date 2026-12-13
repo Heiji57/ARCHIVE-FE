@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { useServerFeature } from "@/app/providers/useServerFeature";
 import { apiListTags, apiListUserCalendars } from "@/shared/api";
+import { isLiveApi } from "@/shared/lib/serverFeatures";
 import type { UserCalendarColor, UserColors } from "@/shared/lib/userColors";
 
 /**
  * 태그·사용자 캘린더 색을 한 번 불러와 UserColorsProvider 에 넣을 값을 만든다.
- * 서버 전용 — mock/데모·로그아웃 상태에서는 빈 값(해시 색 그대로).
+ * 서버 전용 — mock/데모·로그아웃 상태에서는 빈 값(해시 색 그대로). 사용자 캘린더 목록은
+ * 캘린더 사이드바·할 일 창·설정이 같이 읽는다(widgets/calendar-dashboard `useUserCalendars`).
  */
 const EMPTY_TAGS: Record<string, string> = {};
 const EMPTY_CALENDARS: UserCalendarColor[] = [];
 
 export function useUserColorsLoader(): UserColors {
-  const enabled = useServerFeature();
+  const enabled = isLiveApi();
   const { state } = useArchiveApp();
   const userId = state.currentUser?.id ?? null;
   // 불러온 값에 사용자 id 를 함께 둔다 — 계정이 바뀌면(다른 계정 로그인) 이전 사용자의 값을 바로 버린다.
@@ -47,7 +48,7 @@ export function useUserColorsLoader(): UserColors {
         if (alive)
           setCalendars({
             userId,
-            list: list.map((c) => ({ id: c.id, name: c.name, color: c.color, isDefault: c.isDefault })),
+            list: list.map((c) => ({ ...c })),
           });
       })
       .catch(() => {

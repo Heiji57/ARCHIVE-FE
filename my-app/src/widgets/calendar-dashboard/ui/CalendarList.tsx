@@ -5,7 +5,7 @@ import type { Todo } from "@/entities/todo/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { calendarFilterActions, useCalendarFilter } from "../model/calendarFilter";
-import { calendarColorVar, userCalendarActions, useUserCalendars } from "../model/userCalendars";
+import { calendarColorVar, useUserCalendarActions, useUserCalendars, type UserCalendarActions } from "../model/userCalendars";
 
 /**
  * 사이드바 캘린더 목록(시안 planner.js 캘린더 여러 개): 보이기/숨기기, 이것만 보기, 설정, 관리.
@@ -14,12 +14,13 @@ import { calendarColorVar, userCalendarActions, useUserCalendars } from "../mode
 export function CalendarList({ todos }: { todos: Todo[] }) {
   const { t } = useTranslation();
   const { enabled, calendars, calendarOf } = useUserCalendars();
+  const actions = useUserCalendarActions();
   const filter = useCalendarFilter();
   const [manage, setManage] = useState<string | null>(null);
   if (!enabled) return null;
   const ids = calendars.map((c) => c.id);
   const open = (n: string) => todos.filter((td) => td.status !== "done" && calendarOf(td)?.id === n).length;
-  const newCal = () => setManage(userCalendarActions.add(""));
+  const newCal = () => void actions.add("").then((id) => id && setManage(id));
 
   return (
     <section aria-label={t("cal.cals.title")}>
@@ -75,6 +76,7 @@ export function CalendarList({ todos }: { todos: Todo[] }) {
           current={manage}
           todos={todos}
           calendarOf={calendarOf}
+          actions={actions}
           onSelect={setManage}
           onNew={newCal}
           onClose={() => setManage(null)}
@@ -89,6 +91,7 @@ function CalendarManager({
   current,
   todos,
   calendarOf,
+  actions,
   onSelect,
   onNew,
   onClose,
@@ -97,6 +100,7 @@ function CalendarManager({
   current: string;
   todos: Todo[];
   calendarOf(t: Todo): UserCalendar | null;
+  actions: UserCalendarActions;
   onSelect(id: string): void;
   onNew(): void;
   onClose(): void;
@@ -115,7 +119,7 @@ function CalendarManager({
   }, []);
 
   const close = () => {
-    for (const x of calendars) if (!x.name.trim()) userCalendarActions.update(x.id, { name: t("cal.cm.newName") });
+    for (const x of calendars) if (!x.name.trim()) void actions.update(x.id, { name: t("cal.cm.newName") });
     onClose();
   };
   if (!c) return null;
@@ -172,12 +176,22 @@ function CalendarManager({
           <div className="cal-cm-name">
             <i aria-hidden="true" />
             <input
-              value={c.name}
+              key={c.id}
+              defaultValue={c.name}
+              readOnly={!actions.canSetDefault && c.isDefault}
               placeholder={t("cal.cm.name")}
               aria-label={t("cal.cm.name")}
               autoComplete="off"
               autoFocus={!c.name}
-              onChange={(e) => userCalendarActions.update(c.id, { name: e.target.value })}
+              // 이름은 입력이 끝났을 때(포커스를 잃거나 Enter) 저장한다 — 서버는 같은 이름을 409 로 막는다.
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v && v !== c.name) void actions.update(c.id, { name: v });
+                else e.target.value = c.name;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
             />
           </div>
           <div className="cal-cm-row">
@@ -191,7 +205,7 @@ function CalendarManager({
                   aria-checked={col === c.color}
                   aria-label={t("cal.cm.colorN", { n: i + 1 })}
                   style={{ "--sw": calendarColorVar(col) } as CSSProperties}
-                  onClick={() => userCalendarActions.update(c.id, { color: col })}
+                  onClick={() => void actions.update(c.id, { color: col })}
                 />
               ))}
             </div>
@@ -212,12 +226,26 @@ function CalendarManager({
             <span>{t("cal.cm.default")}</span>
             {c.isDefault ? (
               <p className="cal-cm-note">{t("cal.cm.isDefault")}</p>
-            ) : (
-              <button type="button" className="sh-btn" onClick={() => userCalendarActions.setDefault(c.id)}>
+            ) : actions.canSetDefault ? (
+              <button type="button" className="sh-btn" onClick={() => actions.setDefault(c.id)}>
                 {t("cal.cm.makeDefault")}
               </button>
-            )}
+            ) : null /* 서버에 기본 캘린더 바꾸기가 없다(api.yaml) */}
           </div>
+          {!actions.canSetDefault ? (
+            <div className="cal-cm-row">
+              <span>{t("calendars.pushToGoogle")}</span>
+              <button
+                type="button"
+                className="cal-cm-tgl"
+                aria-pressed={c.pushToGoogle}
+                onClick={() => void actions.update(c.id, { pushToGoogle: !c.pushToGoogle })}
+              >
+                <i aria-hidden="true" />
+                {t(c.pushToGoogle ? "settingsSheet.on" : "settingsSheet.off")}
+              </button>
+            </div>
+          ) : null}
           <div className="cal-cm-row">
             <span>{t("cal.cm.todos")}</span>
             <p className="cal-cm-note">{t("cal.cm.stats", st)}</p>
@@ -232,7 +260,7 @@ function CalendarManager({
                   type="button"
                   className="cal-cm-delb"
                   onClick={() => {
-                    userCalendarActions.remove(c.id);
+                    void actions.remove(c.id);
                     if (def) onSelect(def.id);
                   }}
                 >

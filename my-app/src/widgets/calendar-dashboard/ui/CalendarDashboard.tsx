@@ -23,7 +23,7 @@ export function CalendarDashboard({ ctl }: { ctl: CalendarController }) {
   const { state, loadTodosForView, focusTarget, clearFocus } = useArchiveApp();
   const editor = useTodoEditor();
   const filter = useCalendarFilter();
-  const { calendarOf, defaultId } = useUserCalendars();
+  const { calendarOf, defaultId, demo: demoCals } = useUserCalendars();
   const nowMin = useNowMinutes();
 
   const visible = useMemo(
@@ -62,7 +62,8 @@ export function CalendarDashboard({ ctl }: { ctl: CalendarController }) {
   // 새로 만든 할 일은 기본 캘린더에(데모의 사용자 캘린더). 할 일 창이 만든 id 를 모르므로 처음 보이는 id 를 배정.
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
-    if (!defaultId) return;
+    // 실제 모드는 서버가 calendar_id 없는 할 일을 기본 캘린더로 둔다 — 화면에서 배정하지 않는다.
+    if (!defaultId || !demoCals) return;
     if (!known.current) {
       known.current = new Set(state.todos.map((td) => td.id));
       return;
@@ -72,7 +73,7 @@ export function CalendarDashboard({ ctl }: { ctl: CalendarController }) {
       known.current.add(td.id);
       userCalendarActions.assignTodo(td.id, defaultId);
     }
-  }, [state.todos, defaultId]);
+  }, [state.todos, defaultId, demoCals]);
 
   // 검색에서 할 일을 고르면: 그 날짜로 옮기고 할 일 창을 연다.
   useEffect(() => {

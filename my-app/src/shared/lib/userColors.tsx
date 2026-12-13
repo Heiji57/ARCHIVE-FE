@@ -10,6 +10,10 @@ export interface UserCalendarColor {
   /** c1~c8 */
   color: string;
   isDefault: boolean;
+  sortOrder: number;
+  /** 이 캘린더의 할 일을 Google 캘린더로 자동으로 보낼지(설정에서 자동 보내기를 켰을 때). */
+  pushToGoogle: boolean;
+  createdAt: string;
 }
 
 export interface UserColors {
