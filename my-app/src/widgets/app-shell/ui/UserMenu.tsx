@@ -97,7 +97,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         onClick={() => (open ? close(false) : setOpen(true))}
       >
         <span className="sh-av" aria-hidden="true">
-          {initial}
+          {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initial}
         </span>
         {compact ? null : (
           <>
@@ -129,7 +129,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             <div ref={menu} className="um-menu" role="menu" aria-label={t("shell.um.label")}>
               <button type="button" role="menuitem" className="um-me" onClick={() => go(() => sheet.open("account"))}>
                 <span className="sh-av um-av" aria-hidden="true">
-                  {initial}
+                  {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initial}
                 </span>
                 <span>
                   <b>{name}</b>
