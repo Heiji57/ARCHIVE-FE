@@ -44,7 +44,7 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
   const weekStart = useWeekStartPreference();
   const tagAdmin = useServerFeature("tagAdmin");
   const demoTags = useFeatureSource("tagAdmin") === "demo";
-  const colors = useUserColors();
+  const serverTagOrder = useUserColors().tagOrder;
   const [resent, setResent] = useState<ReadonlySet<string>>(new Set());
   const todos = state.todos;
   const failedServer = useFailedPush(todos);
@@ -74,7 +74,7 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       for (const tag of td.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
     // 태그 순서: 데모는 시안 순서, 실제 모드는 서버 순서(설정 > 태그 관리), 정해지지 않은 것은 가나다순.
-    const order = tagAdmin ? (demoTags ? DEMO_TAG_ORDER : colors.tagOrder) : [];
+    const order = tagAdmin ? (demoTags ? DEMO_TAG_ORDER : serverTagOrder) : [];
     const tags = [...all].sort((a, b) => {
       const ia = order.indexOf(a);
       const ib = order.indexOf(b);
@@ -82,7 +82,7 @@ export function CalendarSidebar({ selectedDate, onPickDate, onWriteRetro }: Cale
       return a.localeCompare(b);
     });
     return { tags, counts, total };
-  }, [todos, tagAdmin, demoTags, colors.tagOrder]);
+  }, [todos, tagAdmin, demoTags, serverTagOrder]);
 
   const issues: SyncIssue[] = [];
   const failedById = new Map<string, Todo>();
