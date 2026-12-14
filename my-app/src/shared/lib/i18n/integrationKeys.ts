@@ -177,7 +177,6 @@ export type IntegrationKey =
   | "ai.untitled"
   | "ai.empty"
   | "ai.placeholder"
-  | "ai.send"
   | "ai.thinking"
   | "ai.toolCalls"
   | "ai.usage"

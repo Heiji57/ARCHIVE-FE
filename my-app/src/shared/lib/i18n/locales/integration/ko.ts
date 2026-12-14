@@ -171,7 +171,6 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "ai.untitled": "제목 없는 대화",
   "ai.empty": "일정·할 일·회고에 대해 물어보세요. 바꿀 일이 있으면 제안으로 보여 드려요.",
   "ai.placeholder": "메시지 입력 (Enter 보내기, Shift+Enter 줄바꿈)",
-  "ai.send": "보내기",
   "ai.thinking": "생각하는 중…",
   "ai.toolCalls": "AI 가 쓴 도구 기록",
   "ai.usage": "오늘 {used}/{limit}회",

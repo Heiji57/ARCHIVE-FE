@@ -171,7 +171,6 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "ai.untitled": "Untitled conversation",
   "ai.empty": "Ask about your schedule, tasks or retrospectives. Changes come as proposals for you to review.",
   "ai.placeholder": "Type a message (Enter to send, Shift+Enter for a new line)",
-  "ai.send": "Send",
   "ai.thinking": "Thinking…",
   "ai.toolCalls": "Tools the AI used",
   "ai.usage": "Today {used}/{limit}",

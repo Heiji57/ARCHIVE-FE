@@ -8,11 +8,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquarePlus, Send, Trash2 } from "lucide-react";
-import { useServerFeature } from "@/app/providers/useServerFeature";
 import type { AiUsage } from "@/entities/ai/model/types";
 import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
-import { ServerOnlyNotice } from "@/shared/ui";
 import { OPEN_CONVERSATION_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { ABORTED, SENT_ELSEWHERE, useAiChat, type SendFailure } from "../model/useAiChat";
 import { PlainText, ToolCallsText } from "./PlainText";
@@ -28,16 +26,8 @@ function conversationIdFromUrl(): string | null {
   }
 }
 
+/** 실제 모드의 AI 비서 화면(AiPage 가 데모가 아닐 때만 그린다). */
 export function AiWorkspace() {
-  const enabled = useServerFeature();
-  const { t } = useTranslation();
-  if (!enabled) {
-    return (
-      <div className="page ai-page">
-        <ServerOnlyNotice message={t("integration.serverOnly")} />
-      </div>
-    );
-  }
   return <AiWorkspaceInner />;
 }
 
@@ -45,7 +35,16 @@ function AiWorkspaceInner() {
   const { t } = useTranslation();
   const [initialId] = useState(conversationIdFromUrl);
   const chat = useAiChat(initialId);
-  const [draft, setDraft] = useState("");
+  // 빗금이에게 부탁한 말이 있으면 입력창을 채워 연다(한 번만).
+  const [draft, setDraft] = useState(() => {
+    try {
+      const v = sessionStorage.getItem("archive.aiPrefill") ?? "";
+      sessionStorage.removeItem("archive.aiPrefill");
+      return v;
+    } catch {
+      return "";
+    }
+  });
   const [sendError, setSendError] = useState<string | null>(null);
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
