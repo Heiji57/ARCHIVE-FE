@@ -48,3 +48,10 @@ export interface UserCalendar {
   pushToGoogle: boolean;
   createdAt: string;
 }
+
+/**
+ * 리디자인 화면이 쓰는 이름. 색 팔레트는 서버 CalendarResponse.color 와 같은 c1~c8 이다
+ * (토큰 `--cal-<color>` — app/styles/tokens/redesign.css). 데모 캘린더(개인, ARCHIVE 팀, 스터디)도 같은 모양.
+ */
+export type CalendarColor = PaletteColor;
+export const CALENDAR_COLORS = PALETTE_COLORS;

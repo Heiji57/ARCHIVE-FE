@@ -52,12 +52,13 @@ import {
   type SummaryKind,
   type SummaryReadiness,
 } from "@/entities/summary/model/types";
-import type { Todo } from "@/entities/todo/model/types";
+import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
 import type { Topic } from "@/entities/topic/model/types";
 import { boardRangeWindow } from "@/entities/todo/lib/boardRange";
 import { getTodosInRange, sortTodos } from "@/entities/todo/lib/selectors";
 import { getEntriesInRange } from "@/entities/entry/lib/selectors";
 import { DEMO_ANCHOR_DATE_KEY, isDemoMode } from "@/app/config/demo";
+import { DEMO_GITHUB_STATE, demoCommitsOn } from "@/entities/github/model/demo";
 import {
   addDays,
   computeAutoTodoTime,
@@ -114,6 +115,7 @@ import {
   apiListAvailableRepos,
   apiGetEntry,
   apiGlobalSearch,
+  type SearchScope,
   apiUpdateSummaryContent,
   apiListEntries,
   apiListEntriesPaginated,
@@ -285,7 +287,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // API 모드: 자동 요약은 서버 Cron 이 담당한다 (CLAUDE.md §7). 로컬 스케줄러가
     // 돌면 새로고침마다 lastScheduleCheckAt=null 로 밀린 요약을 오인 감지해
     // AI 요약 오버레이가 떠버린다 → API 모드에서는 비활성화.
-    if (USE_API) return;
+    // 데모(?demo=true)도 일회성 체험이라 돌리지 않는다 — 처음 화면을 가리는 요약 창이 뜬다.
+    if (USE_API || isDemoMode()) return;
     if (scheduleRanRef.current) return;
     scheduleRanRef.current = true;
 
@@ -678,18 +681,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const runGitHubRefresh = () => {
-    // 데모: GitHub 연결을 제공하지 않는다(가짜 연결/목 데이터 없이 미연결 유지).
+    // 데모: 시안과 같은 데모 연결 상태(entities/github/model/demo). 서버는 부르지 않는다.
     if (isDemoMode()) {
       dispatch({
         type: "github/setLinked",
         payload: {
-          status: "not-connected",
-          repositories: [],
-          login: null,
-          pushTargetRepositoryId: null,
-          hasVerifiedEmails: false,
+          status: DEMO_GITHUB_STATE.status,
+          repositories: DEMO_GITHUB_STATE.linkedRepositories,
+          login: DEMO_GITHUB_STATE.login,
+          pushTargetRepositoryId: DEMO_GITHUB_STATE.pushTargetRepositoryId,
+          hasVerifiedEmails: DEMO_GITHUB_STATE.hasVerifiedEmails,
         },
       });
+      dispatch({ type: "github/setCommits", payload: { commits: DEMO_GITHUB_STATE.commits } });
       return;
     }
     if (!USE_API) {
@@ -888,9 +892,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 통합검색(GET /search) — nav 빠른 이동용. 결과를 state 에 병합해 검색 결과를
   // 클릭했을 때(하이드레이션 범위 밖의 오래된 항목이어도) id 로 바로 조회 가능하게 한다.
   // 데모/mock 은 null(호출부가 로컬 필터로 폴백). useCallback([]) 으로 안정화.
-  const globalSearch = useCallback(async (q: string, limit?: number) => {
+  const globalSearch = useCallback(async (q: string, limit?: number, scope?: SearchScope) => {
     if (!USE_API || isDemoMode()) return null;
-    const res = await apiGlobalSearch(q, limit);
+    const res = await apiGlobalSearch(q, limit, scope);
     for (const todo of res.todos) {
       dispatch({ type: "todo/upsert", payload: { todo } });
     }
@@ -966,7 +970,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadTopics = useCallback(async (): Promise<Topic[]> => {
     // 데모(게스트) 모드는 주제 기능에 대응하는 mock 이 없다 → 서버 호출 없이 빈 목록.
     if (!apiActive) return [];
-    return apiListTopics();
+    // include=recent: 카드의 한 줄 요약·기간·새 회고 수·최근에 한 일(api.yaml GET /topics).
+    return apiListTopics({ includeRecent: true });
   }, [apiActive]);
   const createTopic = useCallback(
     (name: string, description: string) => apiCreateTopic(name, description),
@@ -995,6 +1000,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       apiGetTopicSources(topicId, params),
     [],
   );
+
+  // 데모/mock: 반복 규칙을 로컬 한 건에만 적는다(서버 반복 펼치기 없음).
+  const setLocalRecurrence = (id: string, rule: RecurrenceRule) => {
+    const todo = state.todos.find((t) => t.id === id);
+    if (todo) dispatch({ type: "todo/upsert", payload: { todo: { ...todo, recurrenceRule: rule } } });
+  };
 
   // ─── Context value ────────────────────────────────────────────────────────
   const sortedTodos = useMemo(() => sortTodos(state.todos), [state.todos]);
@@ -1102,8 +1113,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     updateTodoRecurrence: async (id, rule) => {
-      // 데모/mock 은 반복 확장(가상 인스턴스 생성) 로직 자체가 없어 지원하지 않는다.
-      if (!apiActive) return null;
+      // 데모/mock 은 반복 확장(가상 인스턴스 생성) 로직이 없다. 보이는 한 건에 규칙만 적어 둔다(표시용).
+      if (!apiActive) {
+        setLocalRecurrence(id, rule);
+        return null;
+      }
       // 큐를 거치지 않고 즉시 전송 — following 스코프는 서버가 새 시리즈(새 id)를
       // 만드는 1회성 명시적 액션이라 디바운스 코얼레싱 대상이 아니다.
       try {
@@ -1121,8 +1135,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     convertTodoToRecurring: async (id, rule) => {
-      // 데모/mock 은 반복 확장 로직 자체가 없어 지원하지 않는다.
-      if (!apiActive) return null;
+      // 데모/mock 은 반복 확장 로직이 없다. 보이는 한 건에 규칙만 적어 둔다(표시용, addTodo 와 같음).
+      if (!apiActive) {
+        setLocalRecurrence(id, rule);
+        return null;
+      }
       // scope 를 지정하지 않는다 — 대상이 어떤 시리즈에도 속하지 않은 단독 항목일 때만
       // 서버가 이 규칙을 받아 그 자리에서 시리즈 base 로 전환한다(recurrence_scope 무관).
       try {
@@ -1442,6 +1459,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 결과를 전역 state 에 저장하지 않고 직접 반환한다.
       // RetroEditor 가 로컬 useState 로 관리하므로, 다른 날짜 회고로 이동해도
       // 각 에디터 인스턴스(key=entry.id 로 재마운트)가 독립적인 커밋 목록을 가진다.
+      // 데모: 서버를 부르지 않고 데모 커밋(서버 없는 mock 빌드에서도 데모는 데모 커밋).
+      if (isDemoMode()) return demoCommitsOn(date);
       if (!USE_API) {
         return MOCK_COMMITS;
       }
