@@ -287,7 +287,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // API 모드: 자동 요약은 서버 Cron 이 담당한다 (CLAUDE.md §7). 로컬 스케줄러가
     // 돌면 새로고침마다 lastScheduleCheckAt=null 로 밀린 요약을 오인 감지해
     // AI 요약 오버레이가 떠버린다 → API 모드에서는 비활성화.
-    if (USE_API) return;
+    // 데모(?demo=true)도 일회성 체험이라 돌리지 않는다 — 처음 화면을 가리는 요약 창이 뜬다.
+    if (USE_API || isDemoMode()) return;
     if (scheduleRanRef.current) return;
     scheduleRanRef.current = true;
 
