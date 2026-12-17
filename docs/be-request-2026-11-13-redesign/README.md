@@ -4,7 +4,7 @@
 ARCHIVE-BE 도메인(모듈)별로 나눠 적었다. 각 문서는 그 모듈 작업 세션에 그대로 넘길 수 있게
 "지금 → 바꿀 것 → API → 저장소 → 작업(워커) → 오류 코드 → 테스트 → 열린 질문" 순서로 썼다.
 
-- 이전 문서 `docs/be-request-2026-11-10-app-redesign-api.md`(기능 묶음 A~G)를 대체한다.
+- 이전 문서(기능 묶음 A~G, 2026-11-10 초안)를 대체한다. 이전 문서는 정리하며 삭제했고 git 히스토리에 남아 있다.
   묶음 A~G는 아래 "이전 묶음과의 대응"에서 어느 문서로 갔는지 찾을 수 있다.
 - FE 명세: `docs/superpowers/specs/2026-11-10-app-redesign-publishing-design.md`
 - 기준 화면: `prototypes/linear-shell/final.html`
