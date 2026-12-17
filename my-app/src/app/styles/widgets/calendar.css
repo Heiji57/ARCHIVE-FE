@@ -465,6 +465,14 @@
   height: 6px;
   cursor: ns-resize;
 }
+/* 위 가장자리: 시작 시각 바꾸기. 작은 블록은 옮기기로 잡을 자리를 남기게 얇게. */
+.cal-ev-rs.top {
+  top: 0;
+  bottom: auto;
+}
+.cal-ev.xs .cal-ev-rs {
+  height: 4px;
+}
 /* 캘린더 색 책갈피(상태 색과 겹치지 않게 오른쪽 위 작은 리본) */
 .cal-ev[data-cal]::after,
 .cal-adb[data-cal]::after {
@@ -1338,4 +1346,35 @@
   .cal-cm-tgl i::after {
     transition: none !important;
   }
+}
+
+/* ---------- 오른쪽 패널 "시간표" 탭(DaySchedule): 종일 줄 + 시간 칸 한 열 ---------- */
+.cal-d1 {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--canvas);
+}
+.cal-d1[data-dragging],
+.cal-d1[data-dragging] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.cal-d1-ad {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 6px 56px;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+.cal-d1-g {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
 }
