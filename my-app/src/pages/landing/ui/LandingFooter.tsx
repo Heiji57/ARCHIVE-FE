@@ -121,6 +121,11 @@ export function LandingFooter({ onNavigateAuth, onDemo }: LandingFooterProps) {
 
         <div className="lp-footer-bottom">
           <span>{t("landing.footer.copyright")}</span>
+          {/* 공개 약관 페이지(빌드 때 만드는 정적 HTML — vite.config.ts legalPages) */}
+          <span className="lp-footer-legal">
+            <a href="/terms">{t("terms.tab.terms")}</a>
+            <a href="/privacy">{t("terms.tab.privacy")}</a>
+          </span>
           <span>Built on dark · Built for one developer at a time.</span>
         </div>
       </div>

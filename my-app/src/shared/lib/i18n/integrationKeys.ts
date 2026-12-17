@@ -312,4 +312,6 @@ export type IntegrationKey =
   | "terms.p7.title"
   | "terms.p7.body"
   | "terms.p8.title"
-  | "terms.p8.body";
+  | "terms.p8.body"
+  | "terms.p9.title"
+  | "terms.p9.body";

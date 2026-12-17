@@ -275,7 +275,7 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "terms.tab.terms": "이용약관",
   "terms.tab.privacy": "개인정보 처리방침",
   "terms.close": "닫기",
-  "terms.effective": "시행일: 2026년 12월 12일",
+  "terms.effective": "시행일: 2026년 12월 17일",
   "terms.t1.title": "서비스 내용",
   "terms.t1.body": "ARCHIVE는 할 일·일정 관리, 회고 기록, AI 요약과 AI 비서, GitHub·Google 캘린더 연동 기능을 제공합니다.\n연동 기능은 사용자가 직접 연결했을 때만 동작합니다.",
   "terms.t2.title": "계정",
@@ -306,4 +306,6 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "terms.p7.body": "모든 통신은 HTTPS로 암호화합니다.\n비밀번호는 되돌릴 수 없는 방식으로 변환해 저장합니다.\n로그인 시도 횟수를 제한하고, 설정에서 다른 기기의 로그인을 확인하고 끊을 수 있습니다.",
   "terms.p8.title": "문의",
   "terms.p8.body": "개인정보 관련 문의: {contact}",
+  "terms.p9.title": "Google 사용자 데이터",
+  "terms.p9.body": "Google 로그인으로는 Google 계정 ID와 이메일만 받아 계정을 만들고 로그인하는 데 씁니다.\nGoogle 캘린더를 연동하면 일정의 제목·설명·장소·시간을 읽어 ARCHIVE 할 일로 보여 주고, ARCHIVE에서 만들거나 고친 할 일을 사용자의 캘린더에 기록합니다. 이 밖의 목적으로는 쓰지 않습니다.\n가져온 일정은 사용자의 다른 기록과 같이 다뤄지며, 사용자가 AI 기능을 쓸 때 그 기능에 필요한 만큼만 AI 처리 업체(Google Gemini API)로 전달될 수 있습니다.\nGoogle 사용자 데이터를 광고에 쓰거나 판매하지 않고, 범용 AI·머신러닝 모델을 개발·개선·학습하는 데 쓰지 않습니다.\n보안 확인, 법령 준수, 사용자의 명시적 요청이 있는 경우를 제외하고 사람이 이 데이터를 열람하지 않습니다.\n설정에서 Google 캘린더 연동을 해제하면 접근·갱신 토큰과 저장된 일정 정보를 바로 지웁니다. 이미 할 일로 가져온 항목은 사용자의 기록으로 남으며 직접 삭제할 수 있고, 탈퇴하면 30일 뒤 모두 삭제됩니다. Google 계정의 보안 설정(myaccount.google.com/permissions)에서도 접근 권한을 철회할 수 있습니다.\nARCHIVE가 Google API로 받은 정보를 사용하고 다른 앱으로 전송하는 방식은 제한적 사용(Limited Use) 요구사항을 포함한 Google API 서비스 사용자 데이터 정책(developers.google.com/terms/api-services-user-data-policy)을 따릅니다.",
 };

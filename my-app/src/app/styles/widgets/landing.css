@@ -1146,6 +1146,21 @@ html.lp-snap {
   color: var(--l-muted);
 }
 
+.lp-footer-legal {
+  display: flex;
+  gap: 16px;
+}
+
+.lp-footer-legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-footer-legal a:hover {
+  color: var(--l-text-2);
+}
+
 /* ── keyframes ── */
 @keyframes lp-fade-up {
   from { opacity: 0; transform: translateY(18px); }
