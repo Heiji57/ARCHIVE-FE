@@ -49,7 +49,16 @@ export interface SendFailure {
   details?: { used: number; limit: number } | null;
 }
 
-export function useAiChat(initialConversationId: string | null) {
+export interface UseAiChatOptions {
+  /**
+   * 대화 목록을 읽을지(기본 true). 빗금이처럼 한 대화만 이어 가는 곳은 목록이 필요 없으므로 끈다
+   * (화면마다 목록 요청을 보내지 않게).
+   */
+  listConversations?: boolean;
+}
+
+export function useAiChat(initialConversationId: string | null, options: UseAiChatOptions = {}) {
+  const listConversations = options.listConversations ?? true;
   const [conversations, setConversations] = useState<AiConversation[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(initialConversationId);
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -77,13 +86,14 @@ export function useAiChat(initialConversationId: string | null) {
   }, [stopAll]);
 
   const refreshConversations = useCallback(() => {
+    if (!listConversations) return;
     apiListAiConversations()
       .then(setConversations)
       .catch((e) => {
         setConversations([]);
         setLoadError(isApiError(e) ? e.code : "NETWORK");
       });
-  }, []);
+  }, [listConversations]);
 
   useEffect(() => {
     refreshConversations();
