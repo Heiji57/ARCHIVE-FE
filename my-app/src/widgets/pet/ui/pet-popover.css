@@ -11,6 +11,11 @@
   gap: 8px;
 }
 
+/* AI 탭에서는 숨긴다(그리기는 계속 — 진행 중 대화 유지) */
+.pet-wrap[hidden] {
+  display: none;
+}
+
 /* 아이콘 버튼 */
 .pet-btn {
   display: grid;
@@ -26,6 +31,22 @@
 
 .pet-btn:hover {
   background: var(--s3, #2a2a2a);
+}
+
+/* 카드를 닫은 사이 답이 왔을 때 점 */
+.pet-btn {
+  position: relative;
+}
+.pet-btn[data-unread]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary-h, #7c6af5);
+  box-shadow: 0 0 0 2px var(--canvas, #000);
 }
 
 .pet-btn:focus-visible {
@@ -128,6 +149,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -150,6 +172,73 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink, #eee);
+}
+
+/* 실제 모드 대화: 내 부탁(시안 .pet-q), 진행 문구, 오류 */
+.pet-q {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink3, #888);
+}
+.pet-y,
+.pet-q {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pet-busy::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: pet-dots 1.2s steps(4) infinite;
+}
+@keyframes pet-dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+.pet-err {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger, #d0563f);
+}
+
+/* 머리줄 아이콘 버튼(새 대화, AI 탭에서 보기) */
+.pet-ic {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+.pet-ic:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 카드 안 제안: 좁은 폭에 맞게 */
+.pet-th .ai-proposal {
+  padding: 8px;
+  gap: 6px;
+  font-size: 13px;
+}
+.pet-th .ai-proposal .manage-row {
+  flex-wrap: wrap;
+}
+.pet-th .ai-proposal .btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 
 /* 아랫부분 */
@@ -254,7 +343,8 @@
 
 /* 움직임 줄이기 */
 @media (prefers-reduced-motion: reduce) {
-  .pet-card {
+  .pet-card,
+  .pet-busy::after {
     animation: none;
   }
 }

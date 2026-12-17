@@ -1,0 +1,125 @@
+/*
+ * 글이 길어질 때 컴포넌트가 깨지지 않게 하는 규칙(한곳에 모음).
+ * 원칙
+ *  - 한 줄짜리 줄(사이드바 항목, 패널 머리, 표시 칩, 시각·태그 줄): 한 줄 + 말줄임(…).
+ *    옆에 붙는 표시(기본, 개수, 버튼, 아이콘)는 줄어들지 않고(flex: none) 이름 쪽만 줄어든다.
+ *  - 제목(카드 제목, 지금·다음 할 일): 두 줄까지 보이고 나머지는 말줄임.
+ *  - 설명 문단·본문·편집기는 그대로 줄바꿈한다.
+ */
+
+/* ---------- 한 줄 + 말줄임: 줄어드는 글 ---------- */
+.cal-cl-t > span,
+.cal-rd5 > span,
+.cal-pb3-t b,
+.cal-mini-h b,
+.cal-sh2,
+.cal-sh2.hx > span,
+.cal-ev-w,
+.bd-d b,
+.bd-d small,
+.bd-add > span,
+.bd-w > span,
+.sh-rp-top,
+.rp-k,
+.rp-m,
+.rv-side h2,
+.rv-fold-t,
+.rv-ch > span:not(.n),
+.rv-cd .ft > span,
+.tpv .q-cd .mt > span,
+.tpv .q-cd .ft > span,
+.aw-hist-row .rv-ch .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-rd5 > span,
+.cal-cl-t > span,
+.bd-add > span {
+  flex: 0 1 auto;
+}
+.cal-mini-h b,
+.cal-pb3-t b {
+  display: block;
+}
+
+/* ---------- 옆에 붙는 표시는 줄어들지 않게 ---------- */
+.cal-cl-t > em,
+.cal-cl-n,
+.cal-rd5 > button,
+.cal-pb3 > button,
+.cal-mini-h > span,
+.bd-w > em,
+.rv-ch > .n,
+.rv-cd .ft > svg,
+.tpv .q-cd .mt > .q-ty,
+.tpv .q-cd .mt > .q-st {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 줄 안에서 글이 줄어들 수 있게(가로 flex 의 기본 min-width: auto 해제) */
+.cal-cl,
+.cal-rd5,
+.cal-pb3,
+.cal-mini-h,
+.bd-w,
+.rv-cd .ft,
+.tpv .q-cd .ft {
+  min-width: 0;
+}
+.cal-rd5 > button {
+  margin-left: auto;
+}
+
+/* 태그 줄: 여러 줄로 쌓이지 않고 한 줄에서 잘림 */
+.cal-ev .cal-tgs,
+.bd-c .cal-tgs {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+/* 자리가 모자라면 태그마다 줄어들며 말줄임 */
+.cal-ev .cal-tgs .cal-tg,
+.bd-c .cal-tgs .cal-tg {
+  flex: 0 1 auto;
+  min-width: 2.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 두 줄까지 + 말줄임: 제목 ---------- */
+.bd-t,
+.rp-now b,
+.rp-next b,
+.rv-cd .tt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 글이 바로 들어 있는 사이드바 줄(아이콘 + 글): 줄바꿈하지 않고 잘림 */
+.rv-ch,
+.cal-ch {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* 보드 카드 시각 줄(시각 · 길이 · 표시)은 한 줄에서 잘림 */
+.bd-w {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bd-w > .bd-hl {
+  flex: none;
+}
+/* 캘린더 목록 "기본" 표시는 짧게 유지 */
+.cal-cl-t > em {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

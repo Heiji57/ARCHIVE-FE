@@ -81,6 +81,8 @@ export function toProposal(api: Schemas["AiProposalResponse"]): AiProposal {
       after: (it.after as Record<string, unknown>) ?? {},
       clash: it.clash ?? [],
     })),
+    appliedKeys:
+      api.applied && typeof api.applied === "object" ? Object.keys(api.applied as Record<string, unknown>) : null,
   };
 }
 

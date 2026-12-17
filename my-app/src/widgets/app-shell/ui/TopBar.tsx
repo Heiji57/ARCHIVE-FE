@@ -38,10 +38,16 @@ export function TopBar({ children }: { children?: ReactNode }) {
           </a>
         ))}
       </nav>
-      <button type="button" className="sh-btn sh-search" onClick={openPalette} aria-label={t("shell.search.open")}>
+      <button
+        type="button"
+        className="sh-search"
+        onClick={openPalette}
+        aria-label={t("shell.search.open")}
+        title={`${t("shell.search.open")} (Ctrl K)`}
+      >
         <Search size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
-        <span className="sh-kbd" aria-hidden="true">
-          Ctrl K
+        <span className="sh-search-l" aria-hidden="true">
+          {t("shell.search.label")}
         </span>
       </button>
     </header>

@@ -1,0 +1,280 @@
+/* AI 제안 미리보기 "앞뒤 일정 사이에 끼우기"(시안 3안). AI 탭 결과 카드와 빗금이 카드가 같이 쓴다. */
+
+.sl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* 날짜 알약(4일 이상) */
+.sl-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sl-sum span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.sl-sum span[data-on] {
+  border-color: var(--primary-h);
+  color: var(--ink);
+}
+.sl-sum i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+/* 날짜 묶음 */
+.sl-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.sl-dh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.sl-dh b {
+  flex: none;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.sl-dh small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink4);
+}
+.sl-cnt {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink3);
+}
+
+/* 한 줄기: 왼쪽 세로선 + 줄들 */
+.sl-sw {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 3px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line2);
+}
+.sl-t {
+  flex: none;
+  width: 96px;
+  font: 400 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sl-ctx {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink4);
+}
+.sl-ctx .sl-n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-gap {
+  padding-left: 106px;
+  font-size: 11px;
+  color: var(--ink4);
+}
+
+/* 새로 넣을(옮길) 일: 인디고 점, 겹치면 노랑, 뺀 일은 빈 점 + 취소선 */
+.sl-new {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.sl-new::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-h);
+  box-shadow: 0 0 0 3px var(--sl-bg, var(--canvas));
+}
+.sl-new .sl-t {
+  font-size: 13px;
+  color: var(--primary-h);
+}
+.sl-new[data-clash]::before {
+  background: var(--warn);
+}
+.sl-new[data-clash] .sl-t {
+  color: var(--warn);
+}
+.sl-new[data-off] {
+  color: var(--ink4);
+}
+.sl-new[data-off]::before {
+  background: transparent;
+  box-shadow:
+    0 0 0 1px var(--ink4),
+    0 0 0 3px var(--sl-bg, var(--canvas));
+}
+.sl-new[data-off] .sl-t {
+  color: var(--ink4);
+}
+.sl-new[data-off] .sl-title {
+  text-decoration: line-through;
+}
+.sl-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sl-title {
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sl-from {
+  font-size: 12px;
+  color: var(--ink4);
+  text-decoration: line-through;
+}
+.sl-clash {
+  flex: none;
+  font-size: 12px;
+  color: var(--warn);
+}
+.sl-tg {
+  flex: none;
+  align-self: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.sl-tg[aria-pressed="true"] {
+  border-color: var(--ink3);
+  color: var(--ink);
+}
+.sl-tg:hover:not(:disabled) {
+  color: var(--ink);
+}
+.sl-tg:focus-visible,
+.sl-fold:focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 2px;
+}
+
+/* 접힌 날 한 줄 */
+.sl-fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink2);
+  text-align: left;
+}
+.sl-fold:hover {
+  background: var(--s3);
+}
+.sl-chev {
+  flex: none;
+  color: var(--ink4);
+}
+.sl-fold-d {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-fold small {
+  flex: none;
+  color: var(--ink3);
+  font-size: 12px;
+}
+.sl-dots {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.sl-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary-h);
+}
+.sl-dots i[data-clash] {
+  background: var(--warn);
+}
+.sl-note {
+  margin: -8px 0 0;
+  font-size: 12px;
+  color: var(--ink3);
+}
+
+/* 빗금이 카드(좁음): 시각 칸을 줄이고 글자를 한 단계 작게 */
+.sl[data-compact] {
+  gap: 10px;
+}
+.sl[data-compact] .sl-t {
+  width: 84px;
+  font-size: 11px;
+}
+.sl[data-compact] .sl-new {
+  font-size: 13px;
+}
+.sl[data-compact] .sl-new .sl-t {
+  font-size: 12px;
+}
+.sl[data-compact] .sl-gap {
+  padding-left: 94px;
+}
+
+/* 점 둘레(바탕색과 같은 고리) */
+.ag-res .sl {
+  --sl-bg: var(--s1);
+  padding: 4px 20px 8px;
+}
+.pet-card .sl {
+  --sl-bg: var(--s3);
+}
