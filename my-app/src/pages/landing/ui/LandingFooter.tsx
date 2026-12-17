@@ -1,54 +1,8 @@
-import { type FormEvent, useState } from "react"
 import type { AppRoute } from "@/app/model/types"
 import type { AuthRoute } from "@/app/router/authRoute"
-import { ArchiveLogo } from "@/shared/ui"
+import { AppLogo } from "@/shared/ui"
 import { useTranslation } from "@/shared/lib/i18n"
 import type { TranslateFn } from "@/shared/lib/i18n"
-
-interface LandingCTAProps {
-  onNavigateAuth: (route: AuthRoute, params?: { email?: string }) => void
-  onDemo: () => void
-}
-
-export function LandingCTA({ onNavigateAuth, onDemo }: LandingCTAProps) {
-  const { t } = useTranslation()
-  const [email, setEmail] = useState("")
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
-    onNavigateAuth("signup", { email: email.trim() })
-  }
-
-  return (
-    <section id="cta" className="lp-cta lp-snap-screen">
-      <div className="lp-cta-grid" data-bg aria-hidden="true" />
-      <div className="lp-cta-inner">
-        <h2 className="lp-reveal" data-reveal="0">
-          {t("landing.cta.title")}
-        </h2>
-        <p className="lp-reveal" data-reveal="1">
-          {t("landing.cta.subtitle")}
-        </p>
-        <div className="lp-cta-actions lp-reveal" data-reveal="2">
-          <form className="lp-email-form" onSubmit={handleSubmit}>
-            <input
-              type="email"
-              placeholder={t("landing.cta.emailPlaceholder")}
-              aria-label={t("landing.cta.emailPlaceholder")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <button type="submit">{t("landing.hero.cta")}</button>
-          </form>
-          <button type="button" className="lp-demo-btn" onClick={onDemo}>
-            {t("landing.cta.demo")}
-          </button>
-        </div>
-      </div>
-    </section>
-  )
-}
 
 /** 푸터 링크 동작: 페이지 내 섹션 스크롤 / 데모 앱 탭 / 인증 페이지 */
 type FooterAction =
@@ -71,18 +25,18 @@ function getFooterCols(t: TranslateFn): Array<{ title: string; links: FooterLink
         { label: t("nav.retrospectives"), action: { kind: "demo", route: "retrospectives" } },
         {
           label: t("landing.showcase.tab.ai.title"),
-          action: { kind: "scroll", target: "flow" },
+          action: { kind: "scroll", target: "demo" },
         },
       ],
     },
     {
       title: t("landing.footer.col.explore.title"),
       links: [
-        { label: t("landing.footer.link.dayFlow"), action: { kind: "scroll", target: "flow" } },
-        { label: t("landing.footer.link.why"), action: { kind: "scroll", target: "numbers" } },
+        { label: t("landing.footer.link.dayFlow"), action: { kind: "scroll", target: "demo" } },
+        { label: t("landing.footer.link.why"), action: { kind: "scroll", target: "why" } },
         {
           label: t("landing.footer.link.githubIntegration"),
-          action: { kind: "scroll", target: "flow" },
+          action: { kind: "scroll", target: "demo" },
         },
       ],
     },
@@ -123,12 +77,12 @@ export function LandingFooter({ onNavigateAuth, onDemo }: LandingFooterProps) {
   }
 
   return (
-    <footer className="lp-footer lp-snap-footer">
+    <footer className="lp-footer">
       <div className="lp-footer-inner">
         <div className="lp-footer-grid">
           <div className="lp-footer-brandcol">
             <span className="lp-brand" style={{ cursor: "default" }}>
-              <ArchiveLogo className="lp-brand-mark" />
+              <AppLogo className="lp-brand-mark" />
               <span className="lp-brand-name" style={{ fontSize: 16 }}>
                 A.R.C.H.I.V.E
               </span>

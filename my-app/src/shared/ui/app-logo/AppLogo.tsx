@@ -9,7 +9,7 @@ const WING = "M6.7 11.2C7.6 13 9.2 14.6 10.6 15.2 9.8 18.4 8.2 21 6.2 22.6 4 22.
 /**
  * 앱 로고 표식(시안 39번 "둥근 날개", prototypes/linear-shell/shared/logo.js).
  * 꼭대기 물방울과 왼쪽 날개는 글자색(currentColor), 오른쪽 날개는 --primary-h → --primary 그라데이션.
- * 색은 CSS 변수 --lg-a, --lg-b, --lg-c 로 바꿀 수 있다. 랜딩의 ArchiveLogo 와는 별개.
+ * 색은 CSS 변수 --lg-a, --lg-b, --lg-c 로 바꿀 수 있다. 앱 사이드바, 랜딩, 파비콘(public/favicon.svg)이 같은 표식을 쓴다.
  */
 export function AppLogo({ size = 20, ...props }: AppLogoProps) {
   const gid = `lg39-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
