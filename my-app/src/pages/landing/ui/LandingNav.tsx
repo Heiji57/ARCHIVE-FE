@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react"
 import type { AuthRoute } from "@/app/router/authRoute"
-import { ArchiveLogo } from "@/shared/ui"
+import { AppLogo } from "@/shared/ui"
 import { useTranslation } from "@/shared/lib/i18n"
 import { LocaleToggle } from "@/widgets/auth"
 
@@ -7,57 +8,40 @@ interface LandingNavProps {
   onNavigateAuth: (route: AuthRoute) => void
 }
 
-const scrollToId = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
-
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" })
 
-/** 좌측 고정 진행 rail — useLandingMotion 이 data-rail-* 를 제어한다. */
-export function LandingRail() {
-  return (
-    <div className="lp-rail" aria-hidden="true">
-      <div className="lp-rail-track">
-        <div className="lp-rail-fill" data-rail-fill />
-        <span className="lp-rail-dot" data-rail-dot />
-      </div>
-      <span className="lp-rail-label">A day, archived</span>
-      <span className="lp-rail-pct" data-rail-pct>
-        00
-      </span>
-    </div>
-  )
-}
-
+/** 화면 끝까지 넓은 고정 내비. 첫 화면 위에서는 투명하고, 내려가면 바탕을 깐다. */
 export function LandingNav({ onNavigateAuth }: LandingNavProps) {
   const { t } = useTranslation()
+  const [solid, setSolid] = useState(false)
+
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > window.innerHeight * 0.5)
+    on()
+    window.addEventListener("scroll", on, { passive: true })
+    return () => window.removeEventListener("scroll", on)
+  }, [])
 
   return (
-    <nav className="lp-nav" aria-label="Primary">
-      <div className="lp-nav-inner">
-        <button type="button" className="lp-brand" onClick={scrollToTop}>
-          <ArchiveLogo className="lp-brand-mark" />
+    <header className={`lp-nav${solid ? " is-solid" : ""}`}>
+      <div className="lp-nav-in">
+        <button type="button" className="lp-brand" onClick={scrollToTop} aria-label="A.R.C.H.I.V.E">
+          <AppLogo className="lp-brand-mark" />
           <span className="lp-brand-name">A.R.C.H.I.V.E</span>
         </button>
-
-        <div className="lp-nav-actions">
+        <nav className="lp-nav-actions" aria-label="Primary">
           <LocaleToggle className="lp-lang-toggle" buttonClassName="lp-lang-btn" />
-          <button
-            type="button"
-            className="lp-btn lp-btn-ghost"
-            onClick={() => onNavigateAuth("login")}>
+          <button type="button" className="lp-link" onClick={() => onNavigateAuth("login")}>
             {t("landing.nav.login")}
           </button>
           <button
             type="button"
-            className="lp-btn lp-btn-primary"
+            className="lp-btn lp-btn--sm"
             onClick={() => onNavigateAuth("signup")}>
             {t("landing.nav.start")}
           </button>
-        </div>
+        </nav>
       </div>
-    </nav>
+    </header>
   )
 }
-
-// eslint-disable-next-line react-refresh/only-export-components
-export { scrollToId }

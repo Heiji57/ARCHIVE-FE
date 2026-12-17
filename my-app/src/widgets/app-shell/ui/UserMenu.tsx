@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronsUpDown, Keyboard, LogIn, LogOut, User, X } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -108,7 +109,9 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           </>
         )}
       </button>
-      {open && pos ? (
+      {/* body 로 내보낸다: 사이드바 아래 줄(.sh-foot, sticky z-index 1)이 쌓임 맥락을 만들어,
+          그 안에 두면 z-index 800 이어도 캘린더의 sticky 칸(z-index 5)에 가려진다. */}
+      {open && pos ? createPortal(
         <div className="um-layer" style={{ ["--um-x" as string]: `${pos.left}px`, ["--um-y" as string]: `${pos.bottom}px` }}>
           {bye ? (
             <div ref={menu} className="um-menu um-bye" role="alertdialog" aria-label={t("shell.um.bye.label")}>
@@ -161,7 +164,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
               )}
             </div>
           )}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );

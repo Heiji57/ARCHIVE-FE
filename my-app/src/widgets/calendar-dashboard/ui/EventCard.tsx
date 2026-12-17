@@ -35,7 +35,8 @@ export interface EventCardProps {
   style?: CSSProperties;
   onOpen?: (id: string) => void;
   onPointerDown?: (e: PointerEvent<HTMLElement>, todo: Todo) => void;
-  onResizeStart?: (e: PointerEvent<HTMLElement>, todo: Todo) => void;
+  /** 시간 칸 블록의 위(start)·아래(end) 가장자리를 끌어 시각 바꾸기. */
+  onResizeStart?: (e: PointerEvent<HTMLElement>, todo: Todo, edge: "start" | "end") => void;
 }
 
 /**
@@ -141,15 +142,26 @@ export function EventCard({
         {todo.description ? <span className="cal-ev-nt">{todo.description}</span> : null}
         {size ? null : tags}
         {interactive && onResizeStart ? (
-          <span
-            className="cal-ev-rs"
-            aria-hidden="true"
-            title={t("cal.event.resize")}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onResizeStart(e, todo);
-            }}
-          />
+          <>
+            <span
+              className="cal-ev-rs top"
+              aria-hidden="true"
+              title={t("cal.event.resizeStart")}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onResizeStart(e, todo, "start");
+              }}
+            />
+            <span
+              className="cal-ev-rs"
+              aria-hidden="true"
+              title={t("cal.event.resize")}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onResizeStart(e, todo, "end");
+              }}
+            />
+          </>
         ) : null}
       </div>
     );

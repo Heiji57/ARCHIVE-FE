@@ -310,8 +310,55 @@
 .sh-tabs a:focus-visible {
   outline-offset: -2px;
 }
+/* 검색(시안 C): 평소엔 돋보기 동그라미, 상단 막대에 마우스를 올리거나 포커스하면 "검색" 알약으로 펼쳐진다.
+   검색 입력을 여는 자리라 입력 커서(I)로 보인다. 단축키 Ctrl K 는 그대로(표시만 뺌). */
 .sh-search {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: var(--ink3);
+  background: transparent;
+  cursor: text;
+  white-space: nowrap;
+  transition: width 0.18s ease-out, background-color 0.18s ease-out, color 0.18s;
+}
+.sh-search svg {
+  flex: none;
+}
+.sh-search-l {
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.sh-top:hover .sh-search,
+.sh-search:focus-visible {
+  width: 180px;
+  padding: 0 12px;
+  background: var(--s3);
+  color: var(--ink2);
+}
+.sh-top:hover .sh-search-l,
+.sh-search:focus-visible .sh-search-l {
+  opacity: 1;
+}
+.sh-search:hover {
+  color: var(--ink);
+}
+.sh-search:focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-search,
+  .sh-search-l {
+    transition: none;
+  }
 }
 
 /* ---------- 오른쪽 줄 ---------- */
@@ -1282,13 +1329,14 @@
   .sh-tabs a {
     padding: 0 6px;
   }
-  .sh-search {
-    width: 32px;
-    padding: 0;
-    justify-content: center;
+  /* 좁은 화면은 펼치지 않고 돋보기만 */
+  .sh-top:hover .sh-search,
+  .sh-search:focus-visible {
+    width: 30px;
+    padding: 0 7px;
   }
-  .sh-search .sh-kbd {
-    display: none;
+  .sh-top:hover .sh-search-l {
+    opacity: 0;
   }
 }
 

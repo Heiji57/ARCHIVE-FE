@@ -44,7 +44,13 @@ export function DaySchedule({ dateKey }: { dateKey: string }) {
     const el = scrollRef.current;
     if (!el) return;
     const top = dateKey === todayKey ? Math.max(0, nowMin / 60 - 2) : 7;
-    el.scrollTop = top * HOUR_H + (el.querySelector<HTMLElement>(".cal-d1-ad")?.offsetHeight ?? 0);
+    const go = () => {
+      el.scrollTop = top * HOUR_H;
+    };
+    go();
+    // 패널이 막 열린 직후에는 높이가 아직 안 잡혀 스크롤이 안 될 수 있어 한 프레임 뒤 한 번 더.
+    const id = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateKey]);
 

@@ -2,6 +2,7 @@ import { memo, type PointerEvent } from "react";
 import type { Todo } from "@/entities/todo/model/types";
 import { HOUR_H, PX_PER_MIN, type PlacedEvent } from "../model/grid";
 import { formatClock } from "../model/eventInfo";
+import type { ResizeEdge } from "../model/useCalendarDrag";
 import { CalendarOverlaySlot } from "./CalendarOverlaySlot";
 import { EventCard } from "./EventCard";
 
@@ -20,7 +21,7 @@ export interface DayTimelineProps {
   creating: { start: number; end: number } | null;
   onOpen(id: string): void;
   onStartMove(e: PointerEvent<HTMLElement>, todo: Todo): void;
-  onStartResize(e: PointerEvent<HTMLElement>, todo: Todo): void;
+  onStartResize(e: PointerEvent<HTMLElement>, todo: Todo, edge?: ResizeEdge): void;
   onStartCreate(e: PointerEvent<HTMLElement>): void;
 }
 

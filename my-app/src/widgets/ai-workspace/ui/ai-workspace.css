@@ -1,0 +1,284 @@
+/* AI 탭 실제 모드 — 시안 prototypes/linear-shell/d-ai.html (shared/ai.css, aiv.css)에서 이 화면이 쓰는 값만.
+   공통 모양(ag-·ap-)은 widgets/ai-assistant/ui/ai-assistant.css. */
+
+.aw-page {
+  position: relative;
+}
+.aw-page > :not(.aw-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 배경 10: 왼쪽 위·오른쪽 아래 모서리의 인디고 빗금(aiv.css .bg10). 대화 중에는 절반으로 옅게. */
+.aw-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary-h) 36%, transparent) 0 2px,
+    transparent 2px 12px
+  );
+  -webkit-mask-image:
+    radial-gradient(circle at 0% 0%, #000, transparent 40%),
+    radial-gradient(circle at 100% 100%, #000, transparent 46%);
+  mask-image:
+    radial-gradient(circle at 0% 0%, #000, transparent 40%),
+    radial-gradient(circle at 100% 100%, #000, transparent 46%);
+}
+.aw-page.talk .aw-bg {
+  opacity: 0.5;
+}
+
+/* 인사 두 줄(시안 .ax-h.lg, 이름 줄은 인디고) */
+.aw-hi {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.aw-nm {
+  color: color-mix(in srgb, var(--primary-h) 80%, var(--ink));
+}
+
+/* 입력창(시안 .ax-cmp): 테두리 있는 글 칸, 안쪽 아래 도구 줄 */
+.aw-cmp {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.aw-cmp textarea {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  max-height: 260px;
+  resize: none;
+  padding: 16px 24px 60px;
+  border: 1px solid var(--ink4);
+  border-radius: var(--r);
+  background: var(--s2);
+  outline: 0;
+  font: 16px/1.6 var(--font);
+  color: var(--ink);
+  transition: border-color 0.16s ease-out;
+}
+.aw-cmp textarea:hover {
+  border-color: var(--ink3);
+}
+.aw-cmp textarea::placeholder {
+  color: var(--ink4);
+}
+.aw-cmp textarea:focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 2px;
+}
+.aw-cbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.aw-cbar .sp {
+  flex: 1;
+}
+.aw-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.aw-tool:hover {
+  background: var(--s3);
+  color: var(--ink);
+}
+.aw-tool svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aw-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--canvas);
+}
+.aw-go:hover {
+  opacity: 0.88;
+}
+.aw-go:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.aw-go svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aw-tool:focus-visible,
+.aw-go:focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 2px;
+}
+
+.ag-sug button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 스레드 */
+.aw-group {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.ag-turn .ap-q,
+.ag-turn .ap-say {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.aw-ans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ag-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aw-err {
+  margin: 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+.aw-scope {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: var(--r);
+  font-size: 13px;
+  color: var(--ink2);
+}
+.aw-scope span {
+  flex: 1;
+}
+
+/* 결과 표(ProposalCard variant="table") */
+.ai-res .ag-res-h .ap-st {
+  margin-left: auto;
+}
+.ai-res-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.ai-res-sum {
+  padding: 0 20px 8px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.ai-res-warn {
+  margin: 0 20px 8px;
+}
+.ai-res-note {
+  margin: 0;
+  padding: 0 20px 12px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.ai-res-err {
+  color: var(--danger);
+}
+.ai-res .ap-tt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ai-res-draft {
+  margin-top: 4px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink2);
+  white-space: pre-wrap;
+}
+
+/* 사이드바: 상단 막대 사용량, 지난 대화(지우기는 줄에 올리면 보임) */
+.aw-usage {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--ink4);
+}
+.aw-side-meta {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--ink4);
+}
+.aw-hist-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.aw-hist-row .rv-ch {
+  padding-right: 28px;
+}
+.aw-hist-del {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--ink4);
+  opacity: 0;
+}
+.aw-hist-row:hover .aw-hist-del,
+.aw-hist-del:focus-visible {
+  opacity: 1;
+}
+.aw-hist-del:hover {
+  background: var(--s4);
+  color: var(--danger);
+}
+
+@media (max-width: 600px) {
+  .aw-hi {
+    font-size: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-cmp textarea {
+    transition: none;
+  }
+}

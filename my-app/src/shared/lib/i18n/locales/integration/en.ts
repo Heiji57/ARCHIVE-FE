@@ -275,7 +275,7 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "terms.tab.terms": "Terms of Service",
   "terms.tab.privacy": "Privacy Policy",
   "terms.close": "Close",
-  "terms.effective": "Effective: December 12, 2026",
+  "terms.effective": "Effective: December 17, 2026",
   "terms.t1.title": "The service",
   "terms.t1.body": "ARCHIVE provides to-dos and scheduling, retrospectives, AI summaries and an AI assistant, and GitHub and Google Calendar integrations.\nIntegrations only work after you connect them yourself.",
   "terms.t2.title": "Your account",
@@ -306,4 +306,6 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "terms.p7.body": "All traffic is encrypted with HTTPS.\nPasswords are stored in a form that cannot be reversed.\nSign-in attempts are rate-limited, and you can review and end sessions on other devices in Settings.",
   "terms.p8.title": "Contact",
   "terms.p8.body": "Privacy inquiries: {contact}",
+  "terms.p9.title": "Google user data",
+  "terms.p9.body": "With Google sign-in we receive only your Google account ID and email address, and use them to create your account and sign you in.\nIf you connect Google Calendar (scope: calendar.events — view and edit events on your calendars), we read the title, description, location and time of your events to show them as ARCHIVE to-dos, and write the to-dos you create or edit in ARCHIVE to your calendar. We do not use this data for any other purpose.\nImported events are handled like the rest of your records. When you use an AI feature, only what that feature needs may be sent to our AI processor (Google Gemini API).\nWe do not use Google user data for advertising, do not sell it, and do not use it to develop, improve or train generalized AI or machine-learning models.\nNo person reads this data except for security purposes, to comply with applicable law, or at your explicit request.\nWhen you disconnect Google Calendar in Settings, we immediately delete the access and refresh tokens and the event data stored by ARCHIVE. To-dos already imported stay in your records until you delete them, and everything is deleted 30 days after you delete your account. Events that ARCHIVE wrote to your calendar remain in Google Calendar.\nYou can revoke the access you granted at any time in your Google Account (myaccount.google.com/permissions).\nARCHIVE's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
 };
