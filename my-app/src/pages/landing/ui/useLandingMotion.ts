@@ -4,6 +4,20 @@ import { useEffect, useRef, useState, type RefObject } from "react"
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)"
 
+/**
+ * 요소가 `threshold` 이상 보이는가. `isIntersecting` 은 1px 만 걸쳐도 참이라 직접 잰다.
+ * 화면보다 긴 요소(모바일 섹션)도 잡히도록 "요소와 화면 중 짧은 쪽" 대비 보이는 높이로 본다.
+ */
+export function isShown(e: IntersectionObserverEntry, threshold: number): boolean {
+  if (!e.isIntersecting) return false
+  const view = e.rootBounds?.height ?? window.innerHeight
+  const base = Math.min(e.boundingClientRect.height, view)
+  return base > 0 && e.intersectionRect.height >= base * threshold - 1
+}
+
+/** isShown 이 바뀌는 순간을 놓치지 않도록 촘촘히 콜백을 받는다. */
+export const SHOWN_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
+
 /** 움직임 줄이기 설정 여부(설정이 바뀌면 따라간다). */
 export function useReducedMotion(): boolean {
   const [reduce, setReduce] = useState(() =>
@@ -34,13 +48,13 @@ export function useScreenOn<T extends HTMLElement>(immediate = false): RefObject
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) {
+          if (isShown(e, 0.45)) {
             e.target.classList.add("is-on")
             io.unobserve(e.target)
           }
         }
       },
-      { threshold: 0.45 },
+      { threshold: SHOWN_STEPS },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -54,7 +68,7 @@ export function useInView(ref: RefObject<Element | null>, threshold = 0.5): bool
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold })
+    const io = new IntersectionObserver(([e]) => setInView(isShown(e, threshold)), { threshold: SHOWN_STEPS })
     io.observe(el)
     return () => io.disconnect()
   }, [ref, threshold])

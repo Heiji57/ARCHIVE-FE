@@ -59,7 +59,7 @@ export function LandingAi() {
             ))}
           </ul>
         </div>
-        <div className="lp-chat" data-phase={phase} aria-live="polite">
+        <div className="lp-chat" data-phase={phase}>
           <p className="lp-ask">
             <span>{ask.slice(0, typed)}</span>
           </p>

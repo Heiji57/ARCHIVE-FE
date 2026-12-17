@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { useTranslation } from "@/shared/lib/i18n"
 import type { TranslationKey } from "@/shared/lib/i18n"
-import { useReducedMotion, useScreenOn } from "./useLandingMotion"
+import { isShown, SHOWN_STEPS, useReducedMotion, useScreenOn } from "./useLandingMotion"
 
 /** 단계마다 머무는 시간(ms). 0: 남은 일 정하기, 1: 초안 써지기, 2: 저장됨 */
 const STEP_MS = [3400, 4400, 3000]
@@ -41,13 +41,17 @@ export function LandingCloseDay() {
   useEffect(() => {
     const el = sectionRef.current
     if (!el || reduce) return
+    let shown = false
     const io = new IntersectionObserver(
       ([e]) => {
-        setInView(e.isIntersecting)
+        const now = isShown(e, 0.5)
+        if (now === shown) return // 같은 쪽에서 threshold 만 넘나든 것
+        shown = now
+        setInView(now)
         setStep(0)
-        setPlay((n) => (e.isIntersecting ? n + 1 : 0))
+        setPlay((n) => (now ? n + 1 : 0))
       },
-      { threshold: 0.5 },
+      { threshold: SHOWN_STEPS },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -125,7 +129,7 @@ export function LandingCloseDay() {
             ))}
           </div>
         </div>
-        <div className={`lp-board${play ? " is-play" : ""}`} data-step={step} aria-live="polite">
+        <div className={`lp-board${play ? " is-play" : ""}`} data-step={step}>
           <div className="lp-panel lp-p-close">
             <p className="lp-p-title">{t("landingPage.close.board.title")}</p>
             <p className="lp-p-meta">{t("landingPage.close.board.meta")}</p>
