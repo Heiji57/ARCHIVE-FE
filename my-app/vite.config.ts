@@ -29,7 +29,7 @@ function cloudflareSpaFallback(): Plugin {
  *
  * Google OAuth 동의 화면·앱 인증은 로그인 없이 열리는 개인정보 처리방침 주소를 요구한다.
  * SPA 경로는 404.html 로 응답돼 상태 코드가 404 라서, 회원가입 창(TermsDialog)과 같은 문구로
- * 스크립트 없이 읽히는 정적 HTML 을 따로 만든다. 한국어 아래에 영어를 함께 싣는다.
+ * 스크립트 없이 읽히는 정적 HTML 을 따로 만든다. 영어(심사용) 아래에 한국어를 함께 싣는다.
  */
 function legalPages(): Plugin {
   let contact = "";
@@ -57,7 +57,7 @@ function legalPages(): Plugin {
       ([title, body], i) => `<section>
     <h2>${i + 1}. ${escape(dict[title])}</h2>
     <ul>${dict[body]
-      .replace("{contact}", contact)
+      .replace("{contact}", () => contact)
       .split("\n")
       .map((line) => `<li>${linkify(escape(line))}</li>`)
       .join("")}</ul>
@@ -68,11 +68,11 @@ function legalPages(): Plugin {
 </article>`;
 
     return `<!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ARCHIVE — ${escape(koIntegration[titleKey])} · ${escape(enIntegration[titleKey])}</title>
+<title>ARCHIVE — ${escape(enIntegration[titleKey])} · ${escape(koIntegration[titleKey])}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6b6b70; --bg: #fafafa; --line: #e3e3e6; --link: #3b5bdb; }
@@ -92,11 +92,11 @@ function legalPages(): Plugin {
 <main>
   <nav>
     <a href="/">ARCHIVE</a>
-    <a href="/${other}">${escape(koIntegration[otherKey])} · ${escape(enIntegration[otherKey])}</a>
-    <a href="#en">English</a>
+    <a href="/${other}">${escape(enIntegration[otherKey])} · ${escape(koIntegration[otherKey])}</a>
+    <a href="#ko">한국어</a>
   </nav>
-  ${block("ko", koIntegration)}
   ${block("en", enIntegration)}
+  ${block("ko", koIntegration)}
 </main>
 </body>
 </html>
