@@ -7,6 +7,7 @@ export { aiI18n } from "./ai";
 export { authI18n } from "./auth";
 export { calendarI18n } from "./calendar";
 export { integrationI18n } from "./integration";
+export { landingPageI18n } from "./landingPage";
 export { retroI18n } from "./retro";
 export { settingsSheetI18n } from "./settings";
 export { shellI18n } from "./shell";
