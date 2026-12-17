@@ -310,11 +310,13 @@ export function ProposalCard({
           : proposal.status === "dismissed"
             ? { cls: "", key: "ai.status.no" as const }
             : { cls: "", key: "ai.status.undone" as const };
+    // 일부만 넣었으면 실제 적용된 수(서버 applied 키)로.
+    const appliedN = proposal.appliedKeys?.length ?? proposal.items.length;
     const appliedMsg = isRetro
       ? t("ai.act.applied.retro")
       : isMove
-        ? t("ai.act.applied.move", { n: proposal.items.length })
-        : t("ai.act.applied.todos", { n: proposal.items.length });
+        ? t("ai.act.applied.move", { n: appliedN })
+        : t("ai.act.applied.todos", { n: appliedN });
     return (
       <div className="ag-res ai-res" data-tainted={p.tainted || undefined}>
         <div className="ag-res-h">

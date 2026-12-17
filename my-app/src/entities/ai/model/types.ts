@@ -99,6 +99,8 @@ export interface AiProposal {
   status: AiProposalStatus;
   conversationId: string | null;
   items: AiProposalItem[];
+  /** 실제로 적용된 항목 key(서버 applied 의 키). 적용 전·없으면 null. */
+  appliedKeys?: string[] | null;
 }
 
 // ─── 설정·기억·예약 ─────────────────────────────────────────────────────────

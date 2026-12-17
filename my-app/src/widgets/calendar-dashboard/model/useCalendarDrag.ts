@@ -55,10 +55,12 @@ interface Session {
   moved: boolean;
   /** move: 블록 안에서 잡은 곳(분). */
   grab: number;
-  /** create: 시작 칸과 시작 분. */
+  /** create: 시작 칸과 시작 분. resize: 끌기를 시작한 칸. */
   lane?: HTMLElement;
   startMin?: number;
   last: DragPreview | null;
+  /** 옮기기: 머리 위에서 위로 자동 스크롤한 뒤 아직 머리 위에 머무는 중(맨 위에 닿아도 종일 줄로 바뀌지 않게). */
+  autoUp?: boolean;
   /** 자동 스크롤할 영역(끄는 동안 포인터 아래 영역으로 바뀐다). */
   scroller: HTMLElement | null;
   /** 마지막 포인터 위치(자동 스크롤 중 포인터가 멈춰 있어도 미리보기를 다시 계산). */
@@ -116,7 +118,11 @@ export function useCalendarDrag(opts: {
     const todo = s.todo!;
     const tm = timesOf(todo);
     if (s.mode === "resize") {
-      const lane = (document.querySelector(`[data-lane="${todo.dateKey}"]`) as HTMLElement | null) ?? null;
+      // 끌기를 시작한 칸(캘린더와 패널 시간표에 같은 날이 있어도 그 칸 기준).
+      const lane =
+        s.lane ??
+        s.scroller?.querySelector<HTMLElement>(`[data-lane="${todo.dateKey}"]`) ??
+        document.querySelector<HTMLElement>(`[data-lane="${todo.dateKey}"]`);
       if (!lane || !tm) return null;
       const m = clampMin(snapMin(minuteIn(lane, y)));
       if (s.edge === "start") {
@@ -127,8 +133,17 @@ export function useCalendarDrag(opts: {
       return { todo: { ...todo, endTime: formatTime(end) }, create: null, over: null };
     }
     // 옮기기: 포인터가 영역 밖(아래 가장자리 너머 등)이면 보이는 끝의 칸을 놓을 곳으로 본다.
-    let tg = targetAt(x, y);
-    if (!tg && v && x >= v.left && x <= v.right) tg = targetAt(x, Math.max(v.top + 1, Math.min(v.bottom - 1, y)));
+    const inX = !!v && x >= v.left && x <= v.right;
+    const clamped = () => targetAt(x, Math.max(v!.top + 1, Math.min(v!.bottom - 1, y)));
+    // 시간 칸 할 일을 위로 끌어 자동 스크롤하는 중(머리 위, 아직 더 올라갈 수 있음)이면
+    // 머리의 종일 줄·날짜 머리에 놓이지 않고 보이는 맨 위 시간 칸을 놓을 곳으로 본다.
+    // 맨 위에 닿은 뒤에도 머리 위에 머무는 동안은 그대로 시간 칸(종일로 놓으려면 시간 칸으로 내려왔다 다시 올라간다).
+    const timed = !!tm && !isMultiDay(todo);
+    const aboveGrid = inX && y < v!.top;
+    if (!aboveGrid) s.autoUp = false;
+    else if (timed && s.scroller!.scrollTop > 0) s.autoUp = true;
+    let tg = aboveGrid && s.autoUp ? clamped() : targetAt(x, y);
+    if (!tg && inX) tg = clamped();
     if (!tg) return s.last;
     if (tg.kind === "lane" && !isMultiDay(todo)) {
       const dur = tm ? tm.end - tm.start : 60;
@@ -253,8 +268,9 @@ export function useCalendarDrag(opts: {
     (e: RPointerEvent<HTMLElement>, todo: Todo, edge: ResizeEdge = "end") => {
       if (e.button !== 0) return;
       const scroller = scrollerOf(e.currentTarget);
+      const lane = e.currentTarget.closest<HTMLElement>("[data-lane]") ?? undefined;
       begin(
-        { mode: "resize", todo, edge, x0: e.clientX, y0: e.clientY, moved: false, grab: 0, last: null, scroller, px: e.clientX, py: e.clientY },
+        { mode: "resize", todo, edge, x0: e.clientX, y0: e.clientY, moved: false, grab: 0, lane, last: null, scroller, px: e.clientX, py: e.clientY },
         e,
       );
     },

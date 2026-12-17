@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquarePlus, SquareArrowOutUpRight } from "lucide-react";
 import { apiErrorMessageKey, apiGetAiSettings } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
-import { OPEN_CONVERSATION_EVENT } from "@/shared/lib/appEvents";
+import {
+  AI_CONVERSATION_DELETED_EVENT,
+  AI_CONVERSATION_UPDATED_EVENT,
+  OPEN_CONVERSATION_EVENT,
+  emitAppEvent,
+  onAppEvent,
+} from "@/shared/lib/appEvents";
 import { useFeatureSource } from "@/shared/lib/serverFeatures";
 import { usePetEnabled } from "@/widgets/settings-sheet";
 import { PetPopover } from "@/widgets/pet";
@@ -47,6 +53,22 @@ function LivePet({ hidden }: { hidden: boolean }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const { messages, proposals, turns } = chat;
   const busy = turns.some((tn) => !tn.errorCode);
+
+  // 차례가 끝나면 같은 대화를 보는 AI 탭이 다시 읽도록 알린다("AI 탭에서 보기"로 진행 중에 옮긴 경우).
+  const wasBusy = useRef(false);
+  const { activeId, startNew } = chat;
+  useEffect(() => {
+    if (wasBusy.current && !busy && activeId) emitAppEvent(AI_CONVERSATION_UPDATED_EVENT, activeId);
+    wasBusy.current = busy;
+  }, [busy, activeId]);
+  // AI 탭에서 이 대화를 지우면 새 대화로 돌아간다(지운 대화로 보내다 실패하지 않게).
+  useEffect(
+    () =>
+      onAppEvent(AI_CONVERSATION_DELETED_EVENT, (id) => {
+        if (id === activeId) startNew();
+      }),
+    [activeId, startNew],
+  );
 
   const failureText = (f: SendFailure) => {
     const key = apiErrorMessageKey(f.code);

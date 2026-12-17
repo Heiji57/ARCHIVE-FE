@@ -36,7 +36,18 @@ export function SlotList({
   const pending = proposal.status === "pending";
   const isMove = proposal.kind === "move";
 
-  const days = useMemo(() => buildSlotDays(slotItems(proposal), state.todos), [proposal, state.todos]);
+  // 확인 전에만 앞뒤 일정·겹침을 계산한다. 적용한 뒤에는 만든 할 일이 목록에 들어와 자기 자신과 겹쳐 보이므로
+  // 새 일만 보인다(되돌림·안 함도 같음).
+  const days = useMemo(
+    () =>
+      pending
+        ? buildSlotDays(slotItems(proposal), state.todos)
+        : buildSlotDays(slotItems(proposal).map((i) => ({ ...i, clash: false })), []).map((d) => ({
+            ...d,
+            lines: d.lines.filter((l) => l.kind === "new" || l.kind === "gap"),
+          })),
+    [proposal, state.todos, pending],
+  );
   const expanded = useMemo(
     () => (showAll ? new Set(days.map((d) => d.date)) : pickExpanded(days, compact ? 1 : 2)),
     [days, showAll, compact],

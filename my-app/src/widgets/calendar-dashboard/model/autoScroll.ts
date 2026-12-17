@@ -7,8 +7,8 @@
  */
 
 const SCROLLERS = ".cal-scroll, .cal-d1";
-/** 위에 붙어 있는 머리(주간 날짜 머리+종일 줄, 월간 요일 줄). */
-const STICKY_HEAD = ".cal-wtop, .cal-mo-h";
+/** 위에 붙어 있는 머리(주간 날짜 머리+종일 줄, 월간 요일 줄, 패널 시간표 종일 줄). */
+const STICKY_HEAD = ".cal-wtop, .cal-mo-h, .cal-d1-ad";
 /** 가장자리 감지 폭(px). */
 const EDGE = 40;
 /** 한 프레임 최대 스크롤(px). */

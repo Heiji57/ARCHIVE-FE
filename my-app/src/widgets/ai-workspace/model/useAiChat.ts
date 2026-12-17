@@ -259,6 +259,12 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
     );
   }, []);
 
+  /** 지금 대화를 다시 읽는다(다른 화면에서 같은 대화의 차례가 끝났을 때). 늘 같은 함수. */
+  const reload = useCallback(
+    () => (activeRef.current ? reloadConversation(activeRef.current) : Promise.resolve()),
+    [reloadConversation],
+  );
+
   return {
     conversations,
     activeId,
@@ -271,6 +277,6 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
     loadError,
     send,
     replaceProposal,
-    reload: () => (activeId ? reloadConversation(activeId) : Promise.resolve()),
+    reload,
   };
 }

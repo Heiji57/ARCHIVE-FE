@@ -15,7 +15,13 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { AiMessage, AiUsage } from "@/entities/ai/model/types";
 import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
-import { OPEN_CONVERSATION_EVENT, onAppEvent } from "@/shared/lib/appEvents";
+import {
+  AI_CONVERSATION_DELETED_EVENT,
+  AI_CONVERSATION_UPDATED_EVENT,
+  OPEN_CONVERSATION_EVENT,
+  emitAppEvent,
+  onAppEvent,
+} from "@/shared/lib/appEvents";
 import { ABORTED, SENT_ELSEWHERE, useAiChat, type AiTurn, type SendFailure } from "../model/useAiChat";
 import { PlainText, ToolCallsText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
@@ -147,6 +153,15 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
 
   // 이미 AI 화면에 있을 때 알림 링크로 다른 대화를 여는 경우.
   useEffect(() => onAppEvent(OPEN_CONVERSATION_EVENT, select), [select]);
+  // 빗금이가 같은 대화로 일하다 끝나면(AI 탭에서 이어 보는 중) 다시 읽는다.
+  const { activeId, reload } = chat;
+  useEffect(
+    () =>
+      onAppEvent(AI_CONVERSATION_UPDATED_EVENT, (id) => {
+        if (id === activeId) void reload();
+      }),
+    [activeId, reload],
+  );
 
   useEffect(() => {
     apiGetAiUsage()
@@ -173,7 +188,11 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
   const anyTainted = [...proposals, ...turns.flatMap((tn) => tn.proposals)].some((p) => p.provenance.tainted);
   // 끝난 제안은 마지막으로 끝난 묶음(진행 중 묶음 바로 앞, 없으면 맨 끝 묶음)의 답 아래에 붙인다.
   // 서버가 제안과 메시지를 잇는 값을 주지 않으므로 대화의 끝난 제안을 한곳에 모은다.
-  const firstLive = exchanges.findIndex((x) => x.ask && liveByAsk.has(x.ask.id));
+  // 실패한 차례(errorCode)는 안내만 남아 있으므로 "진행 중"으로 치지 않는다.
+  const firstLive = exchanges.findIndex((x) => {
+    const tn = x.ask ? liveByAsk.get(x.ask.id) : undefined;
+    return !!tn && !tn.errorCode;
+  });
   const settledAt = (firstLive === -1 ? exchanges.length : firstLive) - 1;
   const settledCards = settled.map((p) => (
     <ProposalCard key={p.id} variant="table" proposal={p} onChange={chat.replaceProposal} onStartNew={startNew} />
@@ -192,7 +211,8 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
   const submit = useCallback(
     async (raw: string) => {
       const text = raw.trim();
-      if (!text) return;
+      // 답을 만드는 중에는 보내지 않는다(Enter 포함) — 같은 대화에 차례가 겹치지 않게.
+      if (!text || busy) return;
       setSendError(null);
       setDraft("");
       const failure = await chat.send(text);
@@ -208,7 +228,7 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
       setDraft((cur) => (cur ? cur : text));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- failureText 는 t 에만 의존
-    [chat.send, t],
+    [chat.send, t, busy],
   );
 
   const name = state.currentUser?.displayName || state.currentUser?.email?.split("@")[0] || "";
@@ -261,7 +281,9 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
               className="aw-hist-del"
               aria-label={`${c.title || t("ai.untitled")} ${t("common.delete")}`}
               title={t("common.delete")}
-              onClick={() => void chat.remove(c.id)}
+              onClick={() =>
+                void chat.remove(c.id).then(() => emitAppEvent(AI_CONVERSATION_DELETED_EVENT, c.id))
+              }
             >
               <Trash2 size={12} aria-hidden="true" />
             </button>

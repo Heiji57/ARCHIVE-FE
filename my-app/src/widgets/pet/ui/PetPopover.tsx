@@ -66,7 +66,7 @@ export function PetPopover({ onAsk, busy = false, thread, actions, hidden = fals
     setPrevBusy(busy);
     if (prevBusy && !busy) {
       setJustDone(true);
-      if (!open) setUnread(true);
+      if (!shown) setUnread(true);
     }
   }
   useEffect(() => {
@@ -147,7 +147,8 @@ export function PetPopover({ onAsk, busy = false, thread, actions, hidden = fals
   ];
 
   const handleSend = useCallback(() => {
-    if (!input.trim()) return;
+    // 답을 만드는 중에는 보내지 않는다(Enter 포함).
+    if (!input.trim() || busy) return;
     // 실제 모드: 이 카드 안에서 서버 대화로 보낸다(화면은 그대로). 대화는 AI 탭 목록에도 남는다.
     if (onAsk) {
       onAsk(input.trim());
@@ -158,7 +159,7 @@ export function PetPopover({ onAsk, busy = false, thread, actions, hidden = fals
     setInput("");
     // 데모: 짧은 지연 후 done
     setTimeout(() => setDemoState("done"), 1600);
-  }, [input, onAsk]);
+  }, [input, onAsk, busy]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -267,7 +268,7 @@ export function PetPopover({ onAsk, busy = false, thread, actions, hidden = fals
         type="button"
         className="pet-btn"
         data-st={petState}
-        data-unread={unread || undefined}
+        data-unread={(unread && !shown) || undefined}
         onClick={toggle}
         aria-label={t("ai.hatch.label")}
         aria-expanded={shown}
