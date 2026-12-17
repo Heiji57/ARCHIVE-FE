@@ -94,7 +94,7 @@ function RetroCardImpl({ entry, folderName, current, onOpen }: RetroCardProps) {
       <span className="ex">{ex}</span>
       <span className="ft">
         <FolderIcon size={12} strokeWidth={ICON_STROKE} aria-hidden="true" />
-        {folderName}
+        <span>{folderName}</span>
       </span>
     </button>
   );
