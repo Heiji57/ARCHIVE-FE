@@ -372,17 +372,12 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
                 {chat.loadError ? <p className="aw-err">{errorText(chat.loadError)}</p> : null}
                 {exchanges.map((x, i) => {
                   const tn = x.ask ? liveByAsk.get(x.ask.id) : undefined;
-                  const running = !!tn && !tn.errorCode;
                   return (
                     <div key={x.key} className="aw-group">
                       {i === 0 && settledAt < 0 ? settledCards : null}
                       <article className="ag-turn">
-                        {x.ask ? (
-                          <div className="ap-hd">
-                            <PlainText text={x.ask.content} className="ap-q" />
-                            {running ? <span className="ap-st run">{t("ai.status.run")}</span> : null}
-                          </div>
-                        ) : null}
+                        {/* 내 부탁은 오른쪽 말풍선(시안 d-ai.html .ax-u). 진행 중임은 아래 진행 막대가 보여 준다. */}
+                        {x.ask ? <PlainText text={x.ask.content} className="ag-you" /> : null}
                         {x.answers.map((m) => (
                           <div key={m.id} className="aw-ans">
                             <PlainText text={m.content} className="ap-say" />

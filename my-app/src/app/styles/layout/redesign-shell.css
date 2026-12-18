@@ -310,7 +310,7 @@
 .sh-tabs a:focus-visible {
   outline-offset: -2px;
 }
-/* 검색(시안 C): 평소엔 돋보기 동그라미, 상단 막대에 마우스를 올리거나 포커스하면 "검색" 알약으로 펼쳐진다.
+/* 검색(시안 C): 평소엔 돋보기 동그라미, 돋보기에 마우스를 올리거나 포커스하면 "검색" 알약으로 펼쳐진다.
    검색 입력을 여는 자리라 입력 커서(I)로 보인다. 단축키 Ctrl K 는 그대로(표시만 뺌). */
 .sh-search {
   flex: none;
@@ -336,14 +336,14 @@
   opacity: 0;
   transition: opacity 0.15s;
 }
-.sh-top:hover .sh-search,
+.sh-search:hover,
 .sh-search:focus-visible {
   width: 180px;
   padding: 0 12px;
   background: var(--s3);
   color: var(--ink2);
 }
-.sh-top:hover .sh-search-l,
+.sh-search:hover .sh-search-l,
 .sh-search:focus-visible .sh-search-l {
   opacity: 1;
 }
@@ -1330,12 +1330,12 @@
     padding: 0 6px;
   }
   /* 좁은 화면은 펼치지 않고 돋보기만 */
-  .sh-top:hover .sh-search,
+  .sh-search:hover,
   .sh-search:focus-visible {
     width: 30px;
     padding: 0 7px;
   }
-  .sh-top:hover .sh-search-l {
+  .sh-search:hover .sh-search-l {
     opacity: 0;
   }
 }
