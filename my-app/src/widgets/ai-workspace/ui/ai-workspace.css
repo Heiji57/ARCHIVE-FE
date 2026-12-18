@@ -156,7 +156,6 @@
   flex-direction: column;
   gap: 32px;
 }
-.ag-turn .ap-q,
 .ag-turn .ap-say {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

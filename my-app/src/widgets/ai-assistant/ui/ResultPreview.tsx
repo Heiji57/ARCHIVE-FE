@@ -13,15 +13,6 @@ interface ResultPreviewProps {
   onRedo: () => void;
 }
 
-function statusLabel(turn: AiTurn): { cls: string; label: string } {
-  if (!turn.done) return { cls: "run", label: "진행 중" };
-  if (turn.applied) return { cls: "ok", label: "적용함" };
-  if (turn.response?.proposal.kind === "todos" || turn.response?.proposal.kind === "move") {
-    return { cls: "wait", label: "확인 기다림" };
-  }
-  return { cls: "info", label: "안내" };
-}
-
 /**
  * 대화 한 턴의 결과 카드.
  * - 진행 중: 세그먼트 바 + 스켈레톤
@@ -39,7 +30,6 @@ export function ResultPreview({
   const { response, done, applied } = turn;
   if (!response) return null;
 
-  const { cls, label } = statusLabel(turn);
   const proposal = response.proposal;
   const selectedItems = proposal.items.filter((i: ProposalItem) => i.selected);
   const n = selectedItems.length;
@@ -47,10 +37,8 @@ export function ResultPreview({
 
   return (
     <article className="ag-turn">
-      <div className="ap-hd">
-        <p className="ap-q">{turn.query}</p>
-        <span className={`ap-st ${cls}`}>{label}</span>
-      </div>
+      {/* 내 부탁은 오른쪽 말풍선(시안 d-ai.html .ax-u) */}
+      <p className="ag-you">{turn.query}</p>
 
       {!done && (
         <ProgressLine
