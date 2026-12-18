@@ -236,15 +236,14 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
 
   const liveTurn = (tn: AiTurn) => (
     <>
+      {/* 차례는 끝나면 목록에서 빠지므로, 오류가 없으면 아직 일하는 중 — 답 글이 오기 시작해도 진행 막대는 남긴다. */}
+      {!tn.errorCode ? <LiveProgress steps={tn.steps} label={t("ai.thinking")} /> : null}
       {!tn.text && !tn.errorCode ? (
-        <>
-          <LiveProgress steps={tn.steps} label={t("ai.thinking")} />
-          <div className="ap-sk" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-        </>
+        <div className="ap-sk" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
       ) : null}
       {tn.text ? <PlainText text={tn.text} className="ap-say" /> : null}
       {tn.proposals.map((p) => (
