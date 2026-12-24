@@ -1,0 +1,91 @@
+/* 회고 질문을 대화로(InterviewTalk). 내 말풍선은 놓이는 대화의 것(빗금이 .pet-q, AI 탭 .ag-you), 버튼(.pr-b)은 proposal.css */
+
+.tk,
+.tk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.tk {
+  font: 400 16px/1.6 var(--font);
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+.tk p {
+  margin: 0;
+}
+.tk .pr-err {
+  font-size: 16px;
+}
+.tk-row {
+  gap: 10px;
+}
+.tk-q {
+  white-space: pre-wrap;
+}
+.tk-q.now {
+  font-weight: 600;
+}
+/* 여러 날을 쓰거나 고칠 때 어느 회고 이야기인지 */
+.tk-of,
+.tk-note {
+  color: var(--ink3);
+}
+.tk .tk-row + .tk-row > .tk-of {
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line2);
+}
+/* 내 답: 누르면 다시 답한다 */
+.tk-mine {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+}
+.tk .tk-mine:hover:not(:disabled) {
+  background: #30333a;
+}
+.tk-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tk-pill {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: #25272c;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: var(--ink2);
+}
+.tk-pill:hover:not(:disabled) {
+  background: #30333a;
+  color: var(--ink);
+}
+.tk-skips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.tk-skip {
+  min-height: 40px;
+  font: 500 16px var(--font);
+  letter-spacing: inherit;
+  color: var(--ink3);
+}
+.tk-skip:hover:not(:disabled) {
+  color: var(--ink);
+}
+:is(.tk-pill, .tk-skip, .tk-mine):focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 2px;
+}
+:is(.tk-pill, .tk-skip, .tk-mine):disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -9,26 +9,37 @@
   z-index: 1;
 }
 
-/* 배경 10: 왼쪽 위·오른쪽 아래 모서리의 인디고 빗금(aiv.css .bg10). 대화 중에는 절반으로 옅게. */
+/* 첫 화면 배경 "지평선"(AiHorizon). 낮은 창에서는 그림이 아래로 내려가 버튼과 겹치지 않는다. */
 .aw-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--primary-h) 36%, transparent) 0 2px,
-    transparent 2px 12px
-  );
-  -webkit-mask-image:
-    radial-gradient(circle at 0% 0%, #000, transparent 40%),
-    radial-gradient(circle at 100% 100%, #000, transparent 46%);
-  mask-image:
-    radial-gradient(circle at 0% 0%, #000, transparent 40%),
-    radial-gradient(circle at 100% 100%, #000, transparent 46%);
 }
-.aw-page.talk .aw-bg {
-  opacity: 0.5;
+.aw-bg svg {
+  position: absolute;
+  left: 50%;
+  bottom: min(0px, calc(34% - 300px));
+  margin-left: -1200px;
+  overflow: visible;
+  animation: aw-bg-in 1s ease-out backwards;
+}
+/* 넓은 빛에 층이 지지 않게 고운 결을 얹는다 */
+.aw-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-image: radial-gradient(60% 40% at 50% 62%, #000 30%, transparent);
+  mask-image: radial-gradient(60% 40% at 50% 62%, #000 30%, transparent);
+}
+@keyframes aw-bg-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* 인사 두 줄(시안 .ax-h.lg, 이름 줄은 인디고) */
@@ -46,89 +57,72 @@
   color: color-mix(in srgb, var(--primary-h) 80%, var(--ink));
 }
 
-/* 입력창(시안 .ax-cmp): 테두리 있는 글 칸, 안쪽 아래 도구 줄 */
+/* 입력창: 한 줄로 시작해 쓰는 만큼 늘어난다 */
+.aw-page.land .ag-home-in {
+  max-width: 600px;
+  gap: 20px;
+}
 .aw-cmp {
-  position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--ag-rule-strong);
+  border-radius: 16px;
+  background: var(--ag-surface-2);
+  transition: border-color 0.16s ease-out;
+}
+.aw-cmp:hover {
+  border-color: var(--ink4);
+}
+.aw-cmp:focus-within {
+  border-color: var(--primary-h);
 }
 .aw-cmp textarea {
-  display: block;
-  width: 100%;
-  min-height: 104px;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
   max-height: 260px;
   resize: none;
-  padding: 16px 24px 60px;
-  border: 1px solid var(--ink4);
-  border-radius: var(--r);
-  background: var(--s2);
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
   outline: 0;
   font: 16px/1.6 var(--font);
   color: var(--ink);
-  transition: border-color 0.16s ease-out;
-}
-.aw-cmp textarea:hover {
-  border-color: var(--ink3);
 }
 .aw-cmp textarea::placeholder {
-  color: var(--ink4);
-}
-.aw-cmp textarea:focus-visible {
-  outline: 2px solid var(--primary-h);
-  outline-offset: 2px;
-}
-.aw-cbar {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.aw-cbar .sp {
-  flex: 1;
-}
-.aw-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 14px;
   color: var(--ink3);
-  white-space: nowrap;
 }
-.aw-tool:hover {
-  background: var(--s3);
+.aw-cmp-x {
+  flex: none;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font: 500 16px var(--font);
+  color: var(--ink3);
+}
+.aw-cmp-x:hover {
   color: var(--ink);
-}
-.aw-tool svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .aw-go {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r);
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: var(--ink);
   color: var(--canvas);
 }
 .aw-go:hover {
-  opacity: 0.88;
+  background: var(--ink2);
 }
 .aw-go:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  background: oklch(29% 0.014 275);
+  color: var(--ink3);
+  cursor: default;
 }
 .aw-go svg {
   width: 18px;
@@ -139,24 +133,46 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.aw-tool:focus-visible,
-.aw-go:focus-visible {
+:is(.aw-go, .aw-cmp-x):focus-visible {
   outline: 2px solid var(--primary-h);
   outline-offset: 2px;
 }
 
+.aw-page .ag-sug button {
+  height: 40px;
+  padding: 0 16px;
+  border-color: var(--ag-rule-strong);
+  background: var(--ag-surface-2);
+  font-size: 15px;
+  color: var(--ink);
+}
+.aw-page .ag-sug button:hover {
+  border-color: var(--ink4);
+  background: var(--ag-surface-3);
+}
 .ag-sug button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
 /* 스레드 */
-.aw-group {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+.aw-page .ag-th-in {
+  gap: 36px;
 }
-.ag-turn .ap-say {
+.aw-page .ag-turn {
+  gap: 20px;
+}
+.aw-page .ag-you {
+  border: 1px solid var(--line2);
+  background: var(--ag-surface-3);
+}
+.aw-page .ap2-run {
+  font-size: 15px;
+}
+.aw-page .ag-turn .ap-say {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -187,48 +203,6 @@
 }
 .aw-scope span {
   flex: 1;
-}
-
-/* 결과 표(ProposalCard variant="table") */
-.ai-res .ag-res-h .ap-st {
-  margin-left: auto;
-}
-.ai-res-tag {
-  padding: 1px 6px;
-  border: 1px solid var(--line2);
-  border-radius: 4px;
-  font-size: 12px;
-}
-.ai-res-sum {
-  padding: 0 20px 8px;
-  font-size: 14px;
-  color: var(--ink2);
-}
-.ai-res-warn {
-  margin: 0 20px 8px;
-}
-.ai-res-note {
-  margin: 0;
-  padding: 0 20px 12px;
-  font-size: 13px;
-  color: var(--ink3);
-}
-.ai-res-err {
-  color: var(--danger);
-}
-.ai-res .ap-tt {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.ai-res-draft {
-  margin-top: 4px;
-  max-height: 180px;
-  overflow: auto;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink2);
-  white-space: pre-wrap;
 }
 
 /* 사이드바: 상단 막대 사용량, 지난 대화(지우기는 줄에 올리면 보임) */
@@ -271,13 +245,22 @@
   color: var(--danger);
 }
 
+@media (max-width: 760px) {
+  .aw-bg svg {
+    transform: scale(0.6);
+    transform-origin: 50% 100%;
+  }
+}
 @media (max-width: 600px) {
   .aw-hi {
     font-size: 26px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aw-cmp textarea {
+  .aw-cmp {
     transition: none;
+  }
+  .aw-bg svg {
+    animation: none;
   }
 }

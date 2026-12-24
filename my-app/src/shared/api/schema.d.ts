@@ -338,6 +338,10 @@ export interface paths {
          * Access Token 재발급
          * @description `refresh_token` Cookie를 사용해 새 access token + 새 refresh token을 발급한다.
          *     rotation 방식으로 이전 refresh token은 즉시 폐기된다.
+         *
+         *     응답 `data.user` 는 `GET /auth/me` 의 `data` 와 같은 사용자 객체다 — FE 는 이 값이 있으면
+         *     첫 화면의 `/auth/me` 호출을 건너뛸 수 있다(왕복 1회 절약). `data.accessToken` 은 그대로다.
+         *     토큰·개인정보를 담은 응답이라 `Cache-Control: no-store` 가 붙는다.
          */
         post: {
             parameters: {
@@ -351,12 +355,14 @@ export interface paths {
                 /** @description 재발급 성공 */
                 200: {
                     headers: {
-                        /** @description 회전된 새 `refresh_token` Cookie */
+                        /** @description 회전된 새 `refresh_token` Cookie (동시 refresh grace window 안이면 생략 — 기존 쿠키 유지) */
                         "Set-Cookie"?: string;
+                        /** @description `no-store` — 브라우저·중간 캐시에 저장하지 않는다 */
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ApiResponseToken"];
+                        "application/json": components["schemas"]["ApiResponseRefreshToken"];
                     };
                 };
                 401: components["responses"]["Unauthorized_401"];
@@ -1178,10 +1184,14 @@ export interface paths {
          *
          *     Google Calendar 를 연결한 사용자의 경우, Google 에서 직접 만든 이벤트도
          *     pull-sync 시 수정 가능한 Todo 로 승격되어(`calendarLinked: true`) 이 목록에
-         *     함께 포함된다 — 더 이상 별도 `events` 리스트가 없다(과거 `{ todos, events }`
+         *     함께 포함된다. Google 반복 일정은 ARCHIVE 반복 시리즈(`series_rule`)로 들어오고
+         *     (ARCHIVE 규칙으로 옮길 수 없는 반복은 회차별 일정으로), 다른 ARCHIVE 환경이 같은
+         *     Google 계정에 올린 일정도 이 계정에 없으면 가져온다 — 더 이상 별도 `events` 리스트가 없다(과거 `{ todos, events }`
          *     형태였던 `TodosWithEventsResponse` 는 폐기, `GET /calendar/events` 도 deprecated).
-         *     마지막 동기화가 stale 하면 이 조회 시점에 Google 과 온디맨드 증분 동기화가
-         *     일어날 수 있다(약간의 추가 지연).
+         *     이 조회(`dateKey`/`from`+`to`)는 Google 을 기다리지 않는다 — 마지막 동기화가 stale
+         *     (기본 120초)하면 증분 동기화를 백그라운드 작업에 맡기고 지금 저장된 값으로 바로 답한다.
+         *     그래서 Google 에서 막 만든 일정은 그 작업이 끝난 뒤의 **다음 조회**부터 보인다
+         *     (별도 완료 신호는 없다 — 화면 재조회 시점에 반영).
          *
          *     **뷰 단위 조회 권장**: 일 뷰(`dateKey`), 주 뷰(`from`+7일), 월 뷰(`from`+31일)
          *     단위로 요청해야 응답 크기가 일정하게 유지된다.
@@ -2614,9 +2624,17 @@ export interface paths {
          * @description 사용량 한 번을 원자적으로 센 뒤(넘으면 `429 AI_USAGE_LIMIT_EXCEEDED` — 동시에 보내도 상한을 넘지 않음)
          *     사용자 메시지를 저장하고
          *     `worker.run_ai_turn`(ai_tasks 큐)에 맡긴다. 진행은 `GET .../stream?after={응답 data.id}` SSE 로 받는다.
-         *     모델은 읽기 도구(`list_todos`, `list_events`, `list_commits`, `search_retros`, `get_settings`)를
-         *     바로 쓰고, 바꾸는 일은 제안(`propose_todos`, `propose_moves`, `propose_retro_draft`)으로만 한다 —
-         *     차례가 끝나도 데이터는 그대로다. 설정에서 끈 출처의 도구는 모델에게 넘기지 않는다.
+         *     모델은 읽기 도구(할 일·일정·커밋·회고·템플릿·AI 요약·주제·태그·폴더·캘린더·알림·설정)를 바로 쓰고,
+         *     바꾸는 일은 제안(`AiProposalResponse.kind`)으로만 한다 — 차례가 끝나도 데이터는 그대로다.
+         *     설정에서 끈 출처의 도구는 모델에게 넘기지 않는다.
+         *
+         *     **회고 인터뷰**: 회고를 쓰거나 고치는 제안(`retro_draft`, `retro_edit`)은 항상 질문을 먼저 거친다(서버가 강제).
+         *     그 차례의 답은 제안 대신 질문이고, `interview`(SSE `questions` 이벤트, `AiMessageResponse.interview`)에 담긴다.
+         *     대답은 다음 메시지의 `context.retroInterview` 로 보낸다 — 카드 없이 `text` 에 그냥 적어도 되고, `skip: true`
+         *     또는 채팅으로 "건너뛰기"라고 하면 기록만으로 초안을 만든다. 답이 모자라면 한 번 더(최대 2번째 `round`) 물을 수 있다.
+         *     제안한 회고를 이어서 다듬는 부탁("더 짧게")은 다시 묻지 않는다. AI 가 다른 일(할 일·일정 조회 등)을
+         *     한 뒤나 새 대화에서 부탁하면 새로 묻는다.
+         *     질문·대답도 한 차례라 사용량을 1회씩 쓴다. 예약 실행은 물어볼 사람이 없어 질문하지 않는다.
          */
         post: {
             parameters: {
@@ -2629,10 +2647,29 @@ export interface paths {
             };
             requestBody: {
                 content: {
+                    /**
+                     * @example {
+                     *       "text": "답변을 보냈어요",
+                     *       "context": {
+                     *         "retroInterview": {
+                     *           "id": "intv_01",
+                     *           "answers": {
+                     *             "q1": "캐시 무효화가 어려웠다",
+                     *             "q2": 4
+                     *           },
+                     *           "skip": false
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         text: string;
-                        /** @description FE 화면 맥락(저장만 한다) */
-                        context?: Record<string, never> | null;
+                        /** @description FE 화면 맥락(저장만 한다). 서버가 읽는 것은 `retroInterview` 뿐이다 */
+                        context?: ({
+                            retroInterview?: components["schemas"]["AiRetroInterviewReply"];
+                        } & {
+                            [key: string]: unknown;
+                        }) | null;
                     };
                 };
             };
@@ -2650,6 +2687,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized_401"];
                 404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
                 429: components["responses"]["RateLimited_429"];
             };
         };
@@ -2675,6 +2713,8 @@ export interface paths {
          *     - `{type: proposal, proposal}` 제안 하나(AiProposalResponse 모양 — 다시 조회할 필요 없음, `provenance` 포함)
          *     - `{type: delta, text}` 답 글자(조각) — 서버가 원격 이미지·HTML·숨긴 링크를 빼고 보낸다(외부 데이터를 읽은
          *       차례는 URL 도 `[링크 숨김]`). **FE 는 답을 일반 텍스트로만 그린다**(마크다운 이미지·HTML 렌더 금지).
+         *     - `{type: questions, interview}` 회고 질문(AiRetroInterview 모양) — 차례가 커밋된 뒤 `done` 직전에 보낸다.
+         *       같은 질문이 글로도 `delta`·메시지 `content` 에 있다(카드를 그리면 글은 숨긴다)
          *     - `{type: done, messageId, proposalIds, replyTo}` 끝 — 답이 커밋된 뒤 보낸다
          *     - `{type: error, code, replyTo}` 실패(`AI_LLM_UNAVAILABLE`, `INTERNAL_ERROR`, `TIMEOUT` …)
          *     모든 이벤트의 `replyTo` 는 그 차례를 시작한 사용자 메시지 id(`TIMEOUT` 에는 없음).
@@ -2826,13 +2866,22 @@ export interface paths {
         put?: never;
         /**
          * 제안 적용 (고른 항목만, 한 트랜잭션)
-         * @description `itemKeys` 를 생략하면 전부. add = 새 할 일(POST /todos 규칙), move = 날짜·시간 바꾸기(PATCH 규칙),
-         *     retro_draft = 일간 회고(POST /entries 규칙). 하나라도 실패하면 전부 롤백.
-         *     move 는 적용 전에 대상이 제안이 본 값과 같은지 본다 — 다르면 `409 AI_PROPOSAL_STALE`(details `[{key, todoId}]`).
-         *     응답 `applied` 에 항목별 결과(`todo_id`/`entry_id`, 만들었는지, 이전 값). 1차는 항상 사용자 확인(자동 적용 없음).
+         * @description `itemKeys` 를 생략하면 전부. 종류(`kind`)마다 그 모듈의 API 와 같은 규칙·후속 작업을 탄다:
+         *     add = POST /todos, move·todo_update = PATCH /todos/{id}, todo_delete = DELETE /todos/{id}(휴지통),
+         *     retro_draft = POST /entries, retro_edit = PUT /entries/{id}, tag_rename = PATCH /todos/tags/{name},
+         *     folder_move = 폴더 이동(새 폴더면 만든 뒤), retro_push = POST /github/retrospectives/push,
+         *     retro_delete = DELETE /entries/{id}(휴지통), tag_delete = DELETE /todos/tags/{name},
+         *     summary_generate = POST /summaries/generate(이미 있으면 `force=true`).
+         *     하나라도 실패하면 전부 롤백(retro_push·summary_generate 는 롤백할 수 없는 일이라 제안 하나에 항목이 늘 하나다).
+         *     summary_generate 는 생성을 **시작**만 한다 — `applied.i1.summary_id` 로 `GET /summaries/{id}/stream` 을 구독한다.
+         *     7일 생성 한도를 넘으면 `429 RETRO_SUMMARY_RATE_LIMIT_EXCEEDED`(제안한 뒤 다른 곳에서 다 쓴 경우).
+         *     add·retro_draft 를 뺀 모든 종류는 적용 전에 대상이 제안이 본 값(`before`)과 같은지 본다 — 다르면
+         *     `409 AI_PROPOSAL_STALE`(details `[{key, todoId, entryId?}]`). retro_push 는 저장소·공개 여부가 바뀌어도 같은 코드.
+         *     응답 `applied` 에 항목별 결과(`todo_id`/`entry_id`, 만들었는지, 이전 값, 보낸 커밋 `html_url`). 항상 사용자 확인(자동 적용 없음).
          *
-         *     **프롬프트 주입 방어**: 제안의 `provenance.tainted` 가 true 면(다른 사람이 쓴 데이터 — 초대 일정·커밋 —
-         *     를 읽은 뒤, 또는 지시문 같은 데이터를 본 뒤, 또는 예약 실행에서 만든 제안) `confirmUntrusted: true` 없이 보내면
+         *     **프롬프트 주입 방어**: 제안의 `provenance.confirmRequired` 가 true 면(다른 사람이 쓴 데이터 — 초대 일정·커밋 —
+         *     를 읽은 뒤, 또는 지시문 같은 데이터를 본 뒤, 또는 예약 실행에서 만든 제안. 단 읽은 외부 데이터가 커밋뿐이고
+         *     가린 데이터가 없는 retro_draft·retro_edit 는 예약 실행이 아니면 false) `confirmUntrusted: true` 없이 보내면
          *     `409 AI_PROPOSAL_CONFIRM_REQUIRED`(details `[{sources, flagged}]`). FE 는 경고("다른 사람이 만든 일정 내용을
          *     읽고 만든 제안이에요")와 항목을 보여 준 뒤 사용자가 확인하면 `confirmUntrusted: true` 로 다시 보낸다.
          */
@@ -2850,7 +2899,7 @@ export interface paths {
                     "application/json": {
                         itemKeys?: string[] | null;
                         /**
-                         * @description `provenance.tainted` 제안을 사용자가 경고를 보고 적용함
+                         * @description `provenance.confirmRequired` 제안을 사용자가 경고를 보고 적용함
                          * @default false
                          */
                         confirmUntrusted?: boolean;
@@ -2869,9 +2918,13 @@ export interface paths {
                         };
                     };
                 };
+                400: components["responses"]["BadRequest_400"];
                 401: components["responses"]["Unauthorized_401"];
                 404: components["responses"]["NotFound_404"];
                 409: components["responses"]["Conflict_409"];
+                429: components["responses"]["RateLimited_429"];
+                502: components["responses"]["BadGateway_502"];
+                503: components["responses"]["ServiceUnavailable_503"];
             };
         };
         delete?: never;
@@ -2893,8 +2946,12 @@ export interface paths {
         put?: never;
         /**
          * 제안 되돌리기 (적용한 것만)
-         * @description 만든 할 일·회고는 지우고, 바꾼 할 일은 이전 값으로. 적용 뒤 사용자가 그 할 일을 또 고쳤거나
-         *     지웠으면 그 항목은 건드리지 않고 `skipped` 에 key 를 넣는다. 상태는 `undone`.
+         * @description 만든 할 일·회고는 지우고, 바꾼 할 일·회고·태그·폴더는 이전 값으로, 휴지통으로 보낸 할 일·회고는 되살리고, 지운 태그는 붙어 있던 할 일에 색·순서와 함께 다시 붙인다
+         *     (그사이 지웠거나 태그가 10개로 찬 할 일은 건너뛰고, 이 경우 `skipped` 에 넣지 않는다. 할 일 안에서 태그 순서는 맨 뒤가 된다).
+         *     지운 회고의 날짜에 새 회고가 생겼으면 되살리지 않고 `skipped`.
+         *     적용 뒤 사용자가 그 대상을 또 고쳤거나 지웠으면(이전 마감이 옮긴 날짜보다 앞서게 된 할 일 포함) 그 항목은 건드리지 않고 `skipped` 에 key 를 넣는다. 상태는 `undone`.
+         *     제안의 `undoable` 이 false 면(GitHub 로 보냄, 태그 합치기, AI 요약 만들기) `409 AI_PROPOSAL_STATE_INVALID` — 버튼을 두지 않는다.
+         *     폴더 이동을 되돌려도 새로 만든 폴더는 남는다.
          */
         post: {
             parameters: {
@@ -6427,7 +6484,9 @@ export interface paths {
          * GitHub 연결 상태 + push target + verified emails 보유 통합 조회
          * @description FE가 GitHub 화면 진입 시 한 번에 상태를 파악할 수 있도록 묶어 반환한다.
          *
-         *     - `connected`: GitHub OAuth 연결 + 토큰 유효성 검증 결과
+         *     - `connected`: GitHub OAuth 연결 + 토큰 유효성 검증 결과. 성공한 검증은 10분간 캐시한다 —
+         *       그 사이 GitHub 에서 토큰을 폐기해도 `true` 로 보일 수 있다(커밋 조회·push 가
+         *       `GITHUB_TOKEN_INVALID` 로 드러낸다). 재연결로 토큰이 바뀌면 바로 다시 검증한다.
          *     - `login`: GitHub username (connected=true일 때만)
          *     - `pushTargetRepositoryId`: 회고 push 대상 저장소 id (없으면 null)
          *     - `hasVerifiedEmails`: verified emails 캐시 보유 여부 — false 면 FE 가 사용자에게
@@ -7150,7 +7209,7 @@ export interface paths {
          *     이전해야 한다. 하위호환을 위해 당분간 유지.
          *
          *     `from`~`to` 범위의 Google Calendar 이벤트. 미연결 사용자는 빈 배열.
-         *     stale 시 온디맨드 증분 동기화가 일어날 수 있다.
+         *     stale 시 증분 동기화를 백그라운드에 맡기고 저장된 값으로 바로 답한다.
          */
         get: {
             parameters: {
@@ -7342,6 +7401,13 @@ export interface components {
         ApiResponseToken: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["TokenResponse"];
         };
+        RefreshTokenResponse: components["schemas"]["TokenResponse"] & {
+            /** @description `GET /auth/me` 의 `data` 와 같은 사용자 객체 */
+            user: components["schemas"]["UserResponse"];
+        };
+        ApiResponseRefreshToken: components["schemas"]["ApiResponseEmpty"] & {
+            data?: components["schemas"]["RefreshTokenResponse"];
+        };
         ApiResponseUser: components["schemas"]["ApiResponseEmpty"] & {
             data?: components["schemas"]["UserResponse"];
         };
@@ -7478,32 +7544,106 @@ export interface components {
             content: string;
             /** @description assistant 차례에서 부른 도구 [{name, args, ok}] */
             toolCalls: Record<string, never>[];
+            /** @description assistant 메시지가 회고 질문이면 그 질문(다시 열었을 때 카드를 되살린다), 아니면 null */
+            interview?: components["schemas"]["AiRetroInterview"] | null;
+            /** @description user 메시지가 카드로 보낸 대답이면 그 대답, 아니면 null */
+            retroInterview?: components["schemas"]["AiRetroInterviewReply"] | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description 회고를 쓰거나 고치기 전에 묻는 질문 묶음. 글은 서버가 정리한 일반 텍스트 */
+        AiRetroInterview: {
+            id: string;
+            /**
+             * @description 같은 회고에 대한 몇 번째 질문인지
+             * @enum {integer}
+             */
+            round: 1 | 2;
+            retros: {
+                /**
+                 * Format: date
+                 * @description 주간은 그 주의 시작일
+                 */
+                date: string;
+                /** @enum {string} */
+                type: "daily" | "weekly";
+                /** @enum {string} */
+                mode: "create" | "edit";
+            }[];
+            questions: {
+                /** @example q1 */
+                id: string;
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                type: "daily" | "weekly";
+                /** @description 이 대답이 들어갈 템플릿 섹션 제목 */
+                section: string;
+                question: string;
+                /**
+                 * @description scale 은 1~5 정수
+                 * @enum {string}
+                 */
+                kind: "text" | "choice" | "scale";
+                /** @description choice 의 보기(직접 입력도 받는다) */
+                options: string[];
+            }[];
+        };
+        /** @description 모양이 틀리면 `422 VALIDATION_ERROR` */
+        AiRetroInterviewReply: {
+            /** @description 대답하는 `interview.id` */
+            id: string;
+            /** @description 질문 id(16자 이하) → 대답. 답하지 않은 질문은 빼거나 null — 모델이 지어내지 않고 비워 둔다 */
+            answers?: {
+                [key: string]: (string | number) | null;
+            };
+            /**
+             * @description true 면 질문을 건너뛰고 기록만으로 초안을 만든다
+             * @default false
+             */
+            skip: boolean;
         };
         AiProposalResponse: {
             id: string;
             /**
-             * @description 제안을 만들기 전에 모델이 읽은 데이터(프롬프트 주입 방어). `tainted` 면 FE 는 경고를 띄우고 적용에
-             *     `confirmUntrusted: true` 가 필요하다. 오염된 차례(대화 기록에 오염된 차례가 있는 경우 포함)의 제안은 차례 전체
-             *     항목 5개·날짜 이동 30일 안이고 회고 초안은 만들지 않는다(예약 실행은 초안 가능, 적용 때 확인 필요). 요약·제목·회고 초안은 서버가 이미지·HTML·숨긴 링크를
+             * @description 제안을 만들기 전에 모델이 읽은 데이터(프롬프트 주입 방어). `confirmRequired` 면 FE 는 경고 창을 띄우고 적용에
+             *     `confirmUntrusted: true` 가 필요하다. `tainted` 인데 `confirmRequired` 가 false 면(커밋만 읽고 쓴 회고) 카드 안에
+             *     안내만 보인다. 오염된 차례(대화 기록에 오염된 차례가 있는 경우 포함)의 제안은 차례 전체 항목 5개(회고 초안·수정은
+             *     따로 7개)·날짜 이동 30일 안이다(지난 날짜의 새 회고는 제한 없음). 이런 제안으로 만든 할 일·회고는 이후 AI 가 외부 데이터로 읽는다. 요약·제목·회고 초안은 서버가 이미지·HTML·숨긴 링크를
              *     뺀다 — FE 는 일반 텍스트로만 그린다.
              */
             provenance: {
                 /** @description 외부 출처를 읽었거나, 지시문 같은 데이터를 가렸거나, 예약 실행 */
                 tainted: boolean;
-                /** @description 읽은 외부 출처 — history 는 대화 기록에 오염된 차례가 있음 */
-                sources: ("google_invite" | "github" | "ai_tainted" | "history")[];
+                /** @description 적용 전에 사용자 확인이 필요한지. 읽은 외부 데이터가 커밋(github·ai_commit)뿐이고 `flagged` 0 인 retro_draft·retro_edit 는 예약 실행이 아니면 false, 그 밖은 tainted 와 같다 */
+                confirmRequired: boolean;
+                /** @description 읽은 외부 출처(대화의 앞선 차례가 읽은 것 포함) — ai_commit 은 커밋만 읽고 AI 가 쓴 회고, ai_derived 는 AI 가 쓴 요약·주제 정리, notification 은 알림 글, history 는 대화 기록에 오염된 차례가 있음 */
+                sources: ("google_invite" | "github" | "ai_commit" | "ai_tainted" | "ai_derived" | "notification" | "history")[];
                 /** @description 지시문처럼 보여 모델에게 가린 데이터 수 */
                 flagged: number;
                 /** @description 사람이 보지 않는 예약 실행에서 만든 제안 */
                 unattended: boolean;
             };
             /**
-             * @description `update`(제목·상태 바꾸기)는 2차 — 1차 도구는 추가·옮기기·회고 초안
+             * @description 항목 `before`/`after` 의 모양은 종류마다 다르다(키는 snake_case, 시각은 UTC ISO):
+             *     - `add` 새 할 일 — before null, after `{date_key, start_time?, end_time?, timezone?}`
+             *     - `move` 날짜·시간 — before `{date_key, start_time, end_time}`, after 는 add 와 같음
+             *     - `todo_update` 제목·상태·마감·태그 — before/after 에 **바뀌는 키만** `{title?, status?, due_date_key?, tags?}`
+             *     - `todo_delete` 휴지통으로 — before `{date_key, title, status}`, after **null**
+             *     - `retro_draft` 새 회고 — before null, after `{date_key, retro_type: daily|weekly, content}`(주간 date_key 는 주 시작일)
+             *     - `retro_edit` 회고 고치기 — before `{date_key, retro_type, content}`, after 는 같은 키 + `sections`(바뀐 섹션 제목 목록)
+             *     - `tag_rename` 태그 — before `{name, count}`, after `{name, merge}`(merge true 면 이미 있는 태그와 합침)
+             *     - `folder_move` 회고를 폴더로 — before `{folder_id, folder_name}`, after `{retro_type: daily|weekly|monthly|annual, folder_id, folder_name}`(folder_id null = 새 폴더)
+             *     - `retro_push` GitHub 로 — before `{date_key, retro_type, content}`(보낼 글), after `{repository, private}`
+             *     - `retro_delete` 회고를 휴지통으로 — before `{date_key, retro_type: daily|weekly|monthly|yearly, content}`, after **null**
+             *     - `tag_delete` 모든 할 일에서 태그 빼기(할 일은 남음) — before `{name, count}`, after **null**
+             *     - `summary_generate` AI 요약 만들기 — before null(처음) 또는 `{summary_id, content, edited}`(다시 만들기 — 이 글은 사라진다. edited = 사용자가 고친 글), after `{summary_type: weekly|monthly|annual, from, to, ongoing, remaining}`(ongoing = 아직 안 끝난 기간이라 지금까지의 기록만 담기고 자동 요약이 다시 만들지 않는다, remaining = 적용 전 남은 7일 생성 횟수)
+             *     FE 는 모르는 종류를 "추가" 로 보여 주지 않는다.
              * @enum {string}
              */
-            kind: "add" | "move" | "retro_draft";
+            kind: "add" | "move" | "todo_update" | "todo_delete" | "retro_draft" | "retro_edit" | "tag_rename" | "folder_move" | "retro_push" | "retro_delete" | "tag_delete" | "summary_generate";
+            /** @description 되돌릴 수 있는 항목이 있는지(적용 뒤에는 적용한 항목 기준). false 면 되돌리기 버튼을 두지 않는다 */
+            undoable: boolean;
             summary: string;
             /** @enum {string} */
             status: "pending" | "applied" | "dismissed" | "undone";
@@ -7511,17 +7651,27 @@ export interface components {
             items: {
                 /** @example i1 */
                 key: string;
-                /** @description move 의 대상(가상 반복 회차 id 가능) */
+                /** @description 대상 할 일(가상 반복 회차 id 가능) */
                 todoId?: string | null;
+                /** @description 대상 회고 — retro_edit·retro_delete·retro_push·folder_move 에만 */
+                entryId?: string;
                 title: string;
-                /** @description move — {date_key, start_time, end_time} */
-                before?: Record<string, never> | null;
-                /** @description add/move — {date_key, start_time?, end_time?, timezone?}(시각은 UTC ISO), retro_draft — {date_key, content} */
-                after: Record<string, never>;
+                /** @description `kind` 설명 참고 */
+                before?: {
+                    [key: string]: unknown;
+                } | null;
+                /** @description `kind` 설명 참고 — todo_delete·retro_delete·tag_delete 는 null */
+                after: {
+                    [key: string]: unknown;
+                } | null;
                 /** @description 같은 시간에 이미 있는 할 일 id(서버 계산) */
                 clash: string[];
+                /** @description 연결된 Google 일정도 함께 바뀌거나 지워짐 */
+                effects?: "google_calendar"[];
+                /** @description false 면 이 항목은 되돌릴 수 없음(없으면 true) */
+                undoable?: boolean;
             }[];
-            /** @description 항목별 적용 결과 {key: {todo_id|entry_id, created, previous?, after?}} */
+            /** @description 항목별 적용 결과 {key: {todo_id|entry_id|summary_id, created, previous?, after?, html_url?, commit_sha?}} */
             applied?: Record<string, never> | null;
         };
         AiSettingsResponse: {
@@ -8777,10 +8927,10 @@ export interface components {
          *     - `CALENDAR_DEFAULT_UNDELETABLE` — 기본 캘린더는 지울 수 없음
          *     - `CALENDAR_NAME_DUPLICATE` — 같은 사용자 안에서 캘린더 이름 중복
          *     - `AI_PROPOSAL_ALREADY_APPLIED` — 이미 적용한 제안
-         *     - `AI_PROPOSAL_STALE` — 적용 전에 대상 할 일이 바뀜. `details` 에 `[{key, todoId}]`
-         *     - `AI_PROPOSAL_CONFIRM_REQUIRED` — 다른 사람이 쓴 데이터를 읽은 뒤 만든 제안(`provenance.tainted`) — `confirmUntrusted: true` 로 다시. `details` 에 `[{sources, flagged}]`
+         *     - `AI_PROPOSAL_STALE` — 적용 전에 대상(할 일·회고·태그·폴더·보낼 저장소)이 바뀜. `details` 에 `[{key, todoId, entryId?}]`
+         *     - `AI_PROPOSAL_CONFIRM_REQUIRED` — 다른 사람이 쓴 데이터를 읽은 뒤 만든 제안(`provenance.confirmRequired`) — `confirmUntrusted: true` 로 다시. `details` 에 `[{sources, flagged}]`
          *     - `AI_SUGGESTION_STALE` — 추천을 적용한 뒤 사용자가 그 할 일을 또 고침(또는 지움) — 되돌리지 않음. `details` 에 `[{todoId}]`
-         *     - `AI_PROPOSAL_STATE_INVALID` — 지금 상태에서 할 수 없는 동작(적용 안 한 제안 되돌리기, 넘긴 제안 적용 등)
+         *     - `AI_PROPOSAL_STATE_INVALID` — 지금 상태에서 할 수 없는 동작(적용 안 한 제안 되돌리기, 넘긴 제안 적용, 되돌릴 수 없는 제안 되돌리기 등)
          */
         Conflict_409: {
             headers: {

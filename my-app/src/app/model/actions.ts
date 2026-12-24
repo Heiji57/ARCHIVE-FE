@@ -68,13 +68,22 @@ export type AppAction =
   | { type: "hydrate/entries"; payload: { entries: JournalEntry[] } }
   // 페이지네이션 조회 결과를 state.entries 에 병합(id upsert). hydrate/entries 와 달리
   // 기존 항목(요약 등)을 유지하며, 각 항목의 서버 updatedAt 을 그대로 보존한다.
-  | { type: "entries/merge"; payload: { entries: JournalEntry[] } }
+  /** keepIds: 아직 저장하지 않은 글이 있는 회고 — 제목과 본문은 화면의 것을 지킨다. */
+  | { type: "entries/merge"; payload: { entries: JournalEntry[]; keepIds?: string[] } }
   | { type: "hydrate/notifications"; payload: { notifications: NotificationItem[] } }
   | { type: "hydrate/settings"; payload: { settings: AppSettings } }
   | { type: "settings/patch"; payload: { patch: Partial<AppSettings> } }
   | { type: "todo/upsertMany"; payload: { todos: Todo[] } }
   /** 이 날짜들의 일간 회고를 서버 응답으로 맞춘다 — 응답에 없는 로컬 일간 회고는 지운다(휴지통으로 간 것). */
-  | { type: "entries/replaceDailyDates"; payload: { dateKeys: string[]; entries: JournalEntry[] } }
+  | {
+      type: "entries/replaceDates";
+      payload: {
+        targets: Array<{ dateKey: string; retroType: RetrospectiveType }>;
+        entries: JournalEntry[];
+        keepIds?: string[];
+      };
+    }
+  | { type: "entries/remove"; payload: { ids: string[] } }
   /** 태그 이름 변경(to) 또는 삭제(to=null)를 로컬 할 일 태그에도 반영. */
   | { type: "todo/renameTag"; payload: { from: string; to: string | null } }
   | { type: "todo/replaceDates"; payload: { dateKeys: string[]; todos: Todo[]; keepIds?: string[] } }

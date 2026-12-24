@@ -9,6 +9,7 @@ export {
   batchFailures,
   usageLimitDetail,
   confirmRequiredDetail,
+  summaryRetryAfter,
 } from "./errors";
 export {
   request,
@@ -108,6 +109,7 @@ export {
   streamSummary,
   toSummaryEntry,
   type MappedSummary,
+  type SummaryStreamHandlers,
   type SummaryTemplate,
 } from "./summaries";
 export {

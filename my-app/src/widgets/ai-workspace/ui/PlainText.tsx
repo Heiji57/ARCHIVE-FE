@@ -4,8 +4,9 @@
  *  - 따라서 `![x](https://…)` 나 `<img src=…>` 가 섞여도 글자로만 보이고 원격 요청이 생기지 않는다.
  *  - `[링크 숨김]` 은 서버가 지운 자리 — 그대로 보여 준다.
  */
-export function PlainText({ text, className }: { text: string; className?: string }) {
-  return <div className={`ai-plain ${className ?? ""}`}>{text}</div>;
+export function PlainText({ text, className, inline = false }: { text: string; className?: string; inline?: boolean }) {
+  const cls = `ai-plain ${className ?? ""}`;
+  return inline ? <span className={cls}>{text}</span> : <div className={cls}>{text}</div>;
 }
 
 /** 메시지 toolCalls(모양 미정)를 JSON 일반 텍스트로 접어서 보여 준다. */

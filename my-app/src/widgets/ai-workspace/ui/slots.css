@@ -1,4 +1,4 @@
-/* AI 제안 미리보기 "앞뒤 일정 사이에 끼우기"(시안 3안). AI 탭 결과 카드와 빗금이 카드가 같이 쓴다. */
+/* AI 제안 미리보기 "앞뒤 일정 사이에 끼우기"(시안 3안). AI 탭 결과 카드가 쓴다. 넣기/빼기 버튼(.sl-tg)은 빗금이도 쓴다. */
 
 .sl {
   display: flex;
@@ -252,29 +252,77 @@
   color: var(--ink3);
 }
 
-/* 빗금이 카드(좁음): 시각 칸을 줄이고 글자를 한 단계 작게 */
-.sl[data-compact] {
-  gap: 10px;
-}
-.sl[data-compact] .sl-t {
-  width: 84px;
-  font-size: 11px;
-}
-.sl[data-compact] .sl-new {
-  font-size: 13px;
-}
-.sl[data-compact] .sl-new .sl-t {
-  font-size: 12px;
-}
-.sl[data-compact] .sl-gap {
-  padding-left: 94px;
-}
-
 /* 점 둘레(바탕색과 같은 고리) */
 .ag-res .sl {
-  --sl-bg: var(--s1);
-  padding: 4px 20px 8px;
+  --sl-bg: var(--ag-surface-2);
 }
-.pet-card .sl {
-  --sl-bg: var(--s3);
+
+/* AI 탭: 날짜는 왼쪽 칸, 일은 오른쪽 칸(시안 d-ai-soft.html 결과 카드) */
+@media (min-width: 601px) {
+  .ag-res .sl {
+    gap: 0;
+  }
+  .ag-res .sl-sum {
+    padding-bottom: 16px;
+  }
+  .ag-res .sl-day {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 0;
+    padding: 16px 0;
+    border-top: 1px solid var(--ag-rule-strong);
+  }
+  .ag-res .sl-dh {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 15px;
+  }
+  .ag-res .sl-dh b {
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .ag-res .sl-dh small,
+  .ag-res .sl-cnt {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ag-ink-3);
+  }
+}
+.ag-res .sl-sw {
+  gap: 8px;
+}
+.ag-res .sl-t {
+  width: 108px;
+  font: 400 14px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.ag-res .sl-ctx {
+  font-size: 14px;
+  color: var(--ag-ink-3);
+}
+.ag-res .sl-gap {
+  padding-left: 118px;
+  font-size: 14px;
+  color: var(--ag-ink-3);
+}
+.ag-res .sl-new {
+  font-size: 16px;
+}
+.ag-res .sl-new::before {
+  top: 10px;
+}
+.ag-res .sl-new:not([data-clash], [data-off]) .sl-t {
+  color: var(--ag-accent-text);
+}
+.ag-res .sl-title {
+  font-weight: 500;
+}
+.ag-res :is(.sl-from, .sl-clash, .sl-note, .sl-fold small) {
+  font-size: 14px;
+}
+.ag-res .sl-fold {
+  font-size: 14px;
+}
+.ag-res .sl-note {
+  margin: 8px 0 0;
 }

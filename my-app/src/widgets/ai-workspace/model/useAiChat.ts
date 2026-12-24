@@ -9,7 +9,13 @@
  * 차례가 겹쳐도(답 진행 중 두 번째 메시지) 차례마다 따로 구독하므로 두 번째 스트림이 첫 번째 답으로 닫히지 않는다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AiConversation, AiMessage, AiProposal } from "@/entities/ai/model/types";
+import type {
+  AiConversation,
+  AiMessage,
+  AiMessageContext,
+  AiProposal,
+  AiRetroInterview,
+} from "@/entities/ai/model/types";
 import {
   apiCreateAiConversation,
   apiDeleteAiConversation,
@@ -28,6 +34,8 @@ export interface AiTurn {
   /** 완성된 답을 잘라 보내는 조각을 이어 붙인 것(토큰 실시간 아님). */
   text: string;
   proposals: AiProposal[];
+  /** 회고를 쓰기 전에 묻는 질문. 있으면 같은 내용의 글(text) 대신 카드로 그린다. */
+  interview: AiRetroInterview | null;
   /** 실패 코드(AI_LLM_UNAVAILABLE, INTERNAL_ERROR, TIMEOUT …). */
   errorCode: string | null;
 }
@@ -65,6 +73,8 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
   const [proposals, setProposals] = useState<AiProposal[]>([]);
   const [turns, setTurns] = useState<AiTurn[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** 메시지를 보내는 중(202 를 받기 전). 그사이 카드·입력창에서 두 번 보내지 않게 한다. */
+  const [sending, setSending] = useState(false);
   /** 차례별 구독 해제 함수. 대화를 바꾸거나 화면을 떠나면 모두 끊는다. */
   const streams = useRef(new Map<string, () => void>());
   // 비동기 콜백(SSE·응답)에서 "지금 보고 있는 대화"를 확인하는 용도. 바꾸는 곳은 이벤트 핸들러뿐이다.
@@ -155,10 +165,11 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
     [reloadConversation, refreshConversations],
   );
 
-  /** 메시지 보내기. 실패하면 SendFailure(429 사용량 초과 등)를 돌려준다. */
+  /** 메시지 보내기. context 는 회고 질문에 답할 때만(text 에 다른 부탁을 섞지 않는다). 실패하면 SendFailure(429 사용량 초과 등)를 돌려준다. */
   const send = useCallback(
-    async (text: string): Promise<SendFailure | null> => {
+    async (text: string, context?: AiMessageContext): Promise<SendFailure | null> => {
       let conversationId = activeRef.current;
+      setSending(true);
       try {
         if (!conversationId) {
           const conv = await apiCreateAiConversation();
@@ -169,7 +180,9 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
           setActiveId(conv.id);
           setConversations((cur) => [conv, ...(cur ?? [])]);
         }
-        const userMsg = await apiSendAiMessage(conversationId, text);
+        const sent = await apiSendAiMessage(conversationId, text, context);
+        // 응답에 대답이 빠져 있어도 카드가 바로 "답함"이 되게 보낸 값을 붙인다.
+        const userMsg = { ...sent, retroInterview: sent.retroInterview ?? context?.retroInterview ?? null };
         const convId = conversationId;
         // 보내는 사이 언마운트·대화 전환이면 상태 갱신·스트림 열기를 하지 않는다
         // (그 대화로 돌아오면 메시지 목록을 다시 읽어 답이 보인다).
@@ -177,7 +190,7 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
         setMessages((cur) => [...cur, userMsg]);
         setTurns((cur) => [
           ...cur,
-          { userMessageId: userMsg.id, steps: [], text: "", proposals: [], errorCode: null },
+          { userMessageId: userMsg.id, steps: [], text: "", proposals: [], interview: null, errorCode: null },
         ]);
         let ended = false;
         const stop = streamAiTurn(convId, userMsg.id, {
@@ -192,6 +205,9 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
                 break;
               case "proposal":
                 updateTurn(userMsg.id, (t) => ({ ...t, proposals: [...t.proposals, ev.proposal] }));
+                break;
+              case "questions":
+                updateTurn(userMsg.id, (t) => ({ ...t, interview: ev.interview }));
                 break;
               case "done":
                 ended = true;
@@ -232,6 +248,8 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
           };
         }
         return { code: "NETWORK" };
+      } finally {
+        setSending(false);
       }
     },
     [finishTurn],
@@ -274,6 +292,8 @@ export function useAiChat(initialConversationId: string | null, options: UseAiCh
     messages,
     proposals,
     turns,
+    /** 보내는 중이거나 답을 만드는 중. 실패한 차례는 안내만 남은 것이라 치지 않는다. */
+    busy: sending || turns.some((t) => !t.errorCode),
     loadError,
     send,
     replaceProposal,

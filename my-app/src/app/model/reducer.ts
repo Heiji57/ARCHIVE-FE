@@ -117,39 +117,27 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "hydrate/entries":
       return { ...state, entries: action.payload.entries };
 
-    case "entries/replaceDailyDates": {
-      const keys = new Set(action.payload.dateKeys);
+    case "entries/replaceDates": {
+      // 몇 날짜·종류의 회고만 서버 값으로 맞춘다. 응답에 없는 로컬 회고(휴지통으로 간 것)는 뺀다.
+      const keys = new Set(action.payload.targets.map((x) => `${x.retroType}|${x.dateKey}`));
+      const keep = new Set(action.payload.keepIds ?? []);
       const freshIds = new Set(action.payload.entries.map((e) => e.id));
       const kept = state.entries.filter(
-        (e) =>
-          !(e.retroType === "daily" && !e.isSummary && keys.has(e.dateKey) && !freshIds.has(e.id)),
+        (e) => e.isSummary || keep.has(e.id) || freshIds.has(e.id) || !keys.has(`${e.retroType}|${e.dateKey}`),
       );
-      const byId = new Map(kept.map((e) => [e.id, e]));
-      for (const entry of action.payload.entries) {
-        const prev = byId.get(entry.id);
-        byId.set(entry.id, prev ? { ...prev, ...entry } : entry);
-      }
-      return { ...state, entries: [...byId.values()] };
+      return { ...state, entries: mergeEntries(kept, action.payload.entries, keep) };
     }
 
-    case "entries/merge": {
-      // id 기준 upsert-many. 기존 항목은 서버 값으로 교체하고, 없던 항목은 추가한다.
-      const byId = new Map(state.entries.map((e) => [e.id, e]));
-      for (const entry of action.payload.entries) {
-        const prev = byId.get(entry.id);
-        if (prev && prev.isSummary && entry.isSummary) {
-          // GET /entries/paginated 의 EntryResponse 에는 editedContent 짝 필드가 없어
-          // (SummaryResponse 에만 존재) 이 응답의 content 가 사용자 편집본을 반영하는지
-          // AI 원본인지 계약상 불명확하다 — 이미 아는 본문(로컬에 정확히 반영돼 있는
-          // 값)을 목록 재조회로 퇴화시키지 않도록 content 는 항상 기존 값을 보존한다.
-          // 실제 편집/되돌리기/재생성 갱신은 entry/upsert(PATCH·SSE 재조회)가 담당한다.
-          byId.set(entry.id, { ...prev, ...entry, content: prev.content });
-        } else {
-          byId.set(entry.id, prev ? { ...prev, ...entry } : entry);
-        }
-      }
-      return { ...state, entries: [...byId.values()] };
+    case "entries/remove": {
+      const ids = new Set(action.payload.ids);
+      return { ...state, entries: state.entries.filter((e) => !ids.has(e.id)) };
     }
+
+    case "entries/merge":
+      return {
+        ...state,
+        entries: mergeEntries(state.entries, action.payload.entries, new Set(action.payload.keepIds ?? [])),
+      };
 
     case "folder/merge": {
       const byId = new Map(state.folders.map((f) => [f.id, f]));
@@ -650,6 +638,34 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 }
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
+
+/** id 기준 upsert-many. 기존 항목은 서버 값으로 교체하고, 없던 항목은 추가한다. */
+function mergeEntries(current: JournalEntry[], incoming: JournalEntry[], keep: Set<string>): JournalEntry[] {
+  const byId = new Map(current.map((e) => [e.id, e]));
+  for (const entry of incoming) {
+    const prev = byId.get(entry.id);
+    if (!prev) {
+      // 읽는 사이 화면에서 지운 것은 되살리지 않는다.
+      if (!keep.has(entry.id)) byId.set(entry.id, entry);
+    } else if (keep.has(entry.id)) {
+      // 저장하지 않은 글이 있다 — 서버 값으로 덮지 않는다.
+      byId.set(entry.id, { ...prev, ...entry, title: prev.title, content: prev.content });
+    } else if (prev.isSummary && entry.isSummary && !(isGenerating(prev) && !isGenerating(entry))) {
+      // GET /entries/paginated 의 EntryResponse 에는 editedContent 짝 필드가 없어
+      // (SummaryResponse 에만 존재) 이 응답의 content 가 사용자 편집본을 반영하는지
+      // AI 원본인지 계약상 불명확하다 — 이미 아는 본문(로컬에 정확히 반영돼 있는
+      // 값)을 목록 재조회로 퇴화시키지 않도록 content 는 항상 기존 값을 보존한다.
+      // 실제 편집/되돌리기/재생성 갱신은 entry/upsert(PATCH·SSE 재조회)가 담당한다.
+      // 단, 만드는 중이던 요약이 그사이 끝났으면 로컬 본문은 옛 글이므로 새 글을 받는다.
+      byId.set(entry.id, { ...prev, ...entry, content: prev.content });
+    } else {
+      byId.set(entry.id, { ...prev, ...entry });
+    }
+  }
+  return [...byId.values()];
+}
+
+const isGenerating = (e: JournalEntry) => e.status === "pending" || e.status === "in_progress";
 
 /** id 기준 중복 제거(마지막 항목 우선) — loadTodosForRange 의 청크 병합과 동일한 정책. */
 function dedupeTodosById(todos: Todo[]): Todo[] {

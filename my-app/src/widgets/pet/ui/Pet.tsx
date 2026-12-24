@@ -1,7 +1,8 @@
-import { HATCH_PATH_NORMAL, HATCH_PATH_SMALL, EYE_LEFT, EYE_RIGHT } from "../model/petFrames";
+import { useId, type CSSProperties } from "react";
+import { EYE_LEFT, EYE_RIGHT, HATCH_NORMAL, HATCH_SMALL } from "../model/petFrames";
 import "./pet.css";
 
-type PetState = "idle" | "think" | "done" | "sleep";
+export type PetState = "idle" | "think" | "done" | "sleep";
 
 interface PetProps {
   size?: number;
@@ -10,20 +11,19 @@ interface PetProps {
   "aria-hidden"?: boolean;
 }
 
-let _id = 0;
-
 /**
  * 빗금이 (hx10) SVG 아바타.
  * 얼굴 전체에 대각선 빗금이 채워지고, 눈 두 개가 마스크로 투명하게 뚫린다.
  * prefers-reduced-motion 에서는 CSS 애니메이션이 꺼진다(pet.css).
  */
 export function Pet({ size = 48, state = "idle", "aria-hidden": hidden }: PetProps) {
-  const id = `pet-m-${++_id}`;
+  const id = useId();
   const small = size < 40;
-  const hatchPath = small ? HATCH_PATH_SMALL : HATCH_PATH_NORMAL;
+  const hatch = small ? HATCH_SMALL : HATCH_NORMAL;
 
   return (
     <svg
+      data-small={small || undefined}
       className={`pet-svg hx hx10${state !== "idle" ? ` st-${state}` : ""}`}
       viewBox="0 0 48 48"
       width={size}
@@ -57,7 +57,9 @@ export function Pet({ size = 48, state = "idle", "aria-hidden": hidden }: PetPro
 
       {/* 빗금 + fill 애니메이션 — 마스크로 얼굴 모양 클리핑 */}
       <g mask={`url(#${id})`}>
-        <path className="hx-h" d={hatchPath} />
+        {/* 작으면 빗금만으로는 눈이 안 보여 바탕을 깐다 */}
+        {small ? <rect className="hx-base" x="4" y="4" width="40" height="40" /> : null}
+        <path className="hx-h" d={hatch.path} style={{ "--g": `${hatch.gap}px` } as CSSProperties} />
         <rect className="hx-fill" x="4" y="4" width="40" height="40" />
       </g>
     </svg>

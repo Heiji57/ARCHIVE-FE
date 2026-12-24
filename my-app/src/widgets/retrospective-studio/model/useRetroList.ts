@@ -64,12 +64,14 @@ export function useRetroList(query: RetroListQuery): RetroListResult {
   const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
   const req = useRef(0);
+  /** 끝까지 받아 온 tick. 다르면 첫 쪽부터 지금 쪽까지 모두 다시 받는다(순서가 바뀌었을 수 있다). */
+  const loadedTick = useRef(0);
 
   useEffect(() => {
     const id = ++req.current;
-    const page = cur.page;
     const retroType = type === "all" ? undefined : type;
-    const load =
+    const append = cur.page > 1 && loadedTick.current === tick;
+    const loadPage = (page: number) =>
       folder === "all"
         ? loadEntriesPage({ retroType, page, size: SERVER_SIZE, q: q || undefined, from: range?.from, to: range?.to }).then((r) =>
             r ? { ids: r.items.map((x) => x.id), total: r.total } : null,
@@ -79,17 +81,22 @@ export function useRetroList(query: RetroListQuery): RetroListResult {
           );
     setLoading(true);
     setError(false);
-    load
-      .then((r) => {
+    const pages = append ? [cur.page] : Array.from({ length: cur.page }, (_, i) => i + 1);
+    Promise.all(pages.map(loadPage))
+      .then((all) => {
         if (id !== req.current) return;
-        if (r === null) {
+        const got = all.filter((r) => r !== null);
+        const last = got[got.length - 1];
+        loadedTick.current = tick;
+        if (!last) {
           setServer({ key, ids: [], total: 0, mode: false });
           return;
         }
+        const ids = got.flatMap((r) => r.ids);
         setServer((prev) => ({
           key,
-          ids: page > 1 && prev.key === key ? [...prev.ids, ...r.ids.filter((x) => !prev.ids.includes(x))] : r.ids,
-          total: r.total,
+          ids: [...new Set(append && prev.key === key ? [...prev.ids, ...ids] : ids)],
+          total: last.total,
           mode: true,
         }));
       })

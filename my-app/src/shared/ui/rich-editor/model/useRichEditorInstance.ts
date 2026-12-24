@@ -86,7 +86,9 @@ export function useRichEditorInstance({
     // React 19 + lazy 마운트 시 ProseMirror 뷰가 렌더 도중 생성되어
     // 레이아웃 확정 전에 측정/페인트되는 레이스를 피한다(뷰를 effect에서 생성).
     immediatelyRender: false,
-    onUpdate: ({ editor: ed }) => {
+    onUpdate: ({ editor: ed, transaction }) => {
+      // 플러그인의 화면 갱신에 끝 빈 문단(TrailingNode)만 덧붙은 것은 사용자가 고친 것이 아니다.
+      if (!transaction.docChanged) return;
       onChange?.(htmlToMarkdown(ed.getHTML()));
     },
   });
@@ -96,7 +98,8 @@ export function useRichEditorInstance({
     if (!editor) return;
     const currentMd = htmlToMarkdown(editor.getHTML());
     if (currentMd !== value) {
-      editor.commands.setContent(markdownToHtml(value));
+      // 불러온 글은 사용자가 고친 것이 아니다 — update 를 내면 다듬어진 마크다운이 자동 저장된다.
+      editor.commands.setContent(markdownToHtml(value), { emitUpdate: false });
     }
   }, [value, editor]);
 

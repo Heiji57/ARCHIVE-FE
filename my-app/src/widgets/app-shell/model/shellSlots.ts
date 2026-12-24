@@ -16,6 +16,11 @@ export interface ShellState {
   closeNotifications(): void;
   notificationsOpen: boolean;
   openKeys(): void;
+  /** 빗금이 패널을 열어 두었는지. AI 탭으로 옮겨도 남는다. */
+  petOpen: boolean;
+  setPetOpen(open: boolean): void;
+  /** 빗금이 패널이 지금 화면에 보이는지 — 보이면 오른쪽 패널 대신 그 자리에 앉는다. */
+  petShown: boolean;
 }
 
 export const ShellCtx = createContext<ShellState | null>(null);

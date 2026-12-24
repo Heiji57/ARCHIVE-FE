@@ -496,8 +496,24 @@ export interface ArchiveAppContextValue {
    * GET /todos?dateKey= 로 다시 읽어 로컬 state 를 맞춘다. mock/데모에서는 아무것도 하지 않는다.
    */
   refreshTodos: (target: { dateKeys?: string[]; todoIds?: string[] }) => Promise<void>;
-  /** AI 회고 초안 적용 뒤처럼 서버가 회고를 바꾼 날짜의 일간 회고를 다시 읽어 합친다. mock/데모는 무시. */
-  refreshDailyEntries: (dateKeys: string[]) => Promise<void>;
+  /** 화면에 있는 할 일을 날짜 구간으로 모두 다시 읽는다(어느 할 일이 바뀌었는지 모를 때 — 태그 되돌리기). */
+  refreshAllTodos: () => Promise<void>;
+  /**
+   * AI 제안 적용 뒤처럼 서버가 바꾼 회고를 날짜·종류로 다시 읽어 맞춘다. mock/데모는 무시.
+   * 저장하지 않은 글이 있는 회고는 덮지 않고 그 id 를 돌려준다.
+   */
+  refreshEntries: (targets: Array<{ dateKey: string; retroType: RetrospectiveType }>) => Promise<string[]>;
+  /** 회고(요약이면 summary: true) 하나를 다시 읽는다. 저장하지 않은 글은 덮지 않는다. 못 읽으면 false. */
+  reloadEntry: (id: string, options?: { summary?: boolean }) => Promise<boolean>;
+  /**
+   * 서버에서 휴지통으로 간 회고를 화면에서 뺀다. 대기 중인 자동 저장은 취소해 되살아나지 않게 하고,
+   * 그 때문에 버린 글이 있으면 true.
+   */
+  dropEntries: (ids: string[]) => boolean;
+  /** 서버가 바꾼 회고 값을 로컬에만 반영한다(폴더 이동, 요약 만드는 중 표시). 서버 호출 없음. */
+  patchEntriesLocal: (ids: string[], patch: Partial<Pick<JournalEntry, "folderId" | "status">>) => void;
+  /** 이 항목들에 대기 중인 자동 저장을 먼저 보내고 기다린다. 저장에 실패하면 false. */
+  settleEdits: (target: { todoIds?: string[]; entryIds?: string[] }) => Promise<boolean>;
   /** 설정에서 태그 이름을 바꾸거나(to) 지운(null) 뒤 로컬 할 일 태그에 반영. 서버 호출 없음. */
   applyTagChange: (from: string, to: string | null) => void;
   /** 서버가 돌려준 할 일(묶음 수정·되돌리기 결과)을 로컬 state 에 반영한다. 서버 호출 없음. */

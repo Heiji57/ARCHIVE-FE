@@ -1,16 +1,15 @@
 /**
- * AI 제안 카드 (지시서 5.3·7.2·7.3).
- *  - provenance.tainted → 경고 박스(출처 표시), flagged > 0 → "숨겼어요" 보조 문구, unattended → 예약 실행 표시
- *  - tainted 제안 적용은 처음부터 확인 다이얼로그 → 확인하면 confirmUntrusted: true
- *  - 409 AI_PROPOSAL_CONFIRM_REQUIRED 도 같은 다이얼로그로 처리(자동으로 true 를 붙여 재전송하지 않는다)
- *  - 409 AI_PROPOSAL_STALE → 다시 만들기 안내, 되돌리기 응답 skipped 표시
- *  - 모든 AI 글(summary·title·회고 초안)은 일반 텍스트
+ * AI 제안 카드의 공통 틀(제목·경고·고르기·적용·되돌리기·오류). 종류별 본문은 ui/proposal/.
+ *  - 경고 창은 provenance.confirmRequired 로만 정한다. tainted 만이면 카드 안 한 줄 안내.
+ *  - GitHub 보내기·태그 합치기·요약 다시 만들기는 외부 데이터와 상관없이 늘 확인한다. 이유가 겹쳐도 창은 하나.
+ *  - confirmUntrusted: true 는 외부 데이터 경고가 있는 창에서 사용자가 확인했을 때만 보낸다
+ *    (409 AI_PROPOSAL_CONFIRM_REQUIRED 도 창을 띄울 뿐 자동으로 다시 보내지 않는다).
+ *  - 모르는 종류는 요약 글과 새로고침 안내만 — 적용 버튼을 두지 않는다.
+ *  - 모든 AI 글(summary·title·본문)은 일반 텍스트.
  */
+import { useRef, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { useTodayKey } from "@/app/providers/useToday";
-import { useState } from "react";
-import { ShieldAlert } from "lucide-react";
-import type { AiProposal, AiProposalItem } from "@/entities/ai/model/types";
+import type { AiProposal, AiProposalKind } from "@/entities/ai/model/types";
 import {
   apiApplyAiProposal,
   apiDismissAiProposal,
@@ -18,502 +17,442 @@ import {
   apiUndoAiProposal,
   confirmRequiredDetail,
   isApiError,
+  summaryRetryAfter,
 } from "@/shared/api";
-import { addDays, fromDateKey, toDateKey } from "@/shared/lib/date";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { ConfirmModal } from "@/shared/ui";
+import {
+  appliedItems,
+  applyKey,
+  confirmPlan,
+  doneKey,
+  isDangerKind,
+  provenanceNotice,
+  strOf,
+  summaryRange,
+  summaryTexts,
+  type ConfirmPlan,
+} from "../model/proposal";
 import { slotItems } from "../model/slots";
+import { createKeyedStore } from "../model/keyedStore";
+import { useSummaryProgress } from "../model/summaryProgress";
+import { useProposalPicks } from "../model/proposalPicks";
+import { useProposalSync, type SyncNote } from "../model/useProposalSync";
 import { PlainText } from "./PlainText";
+import { SlotLines } from "./SlotLines";
 import { SlotList } from "./SlotList";
+import type { BodyProps } from "./proposal/parts";
+import { FolderMoveBody, RetroDeleteBody, RetroDraftBody, RetroEditBody, RetroPushBody } from "./proposal/RetroBody";
+import { SummaryBody } from "./proposal/SummaryBody";
+import { TagDeleteBody, TagRenameBody } from "./proposal/TagBody";
+import { TodoDeleteBody, TodoPlainBody, TodoUpdateBody } from "./proposal/TodoBody";
+import "./proposal.css";
 
 const SOURCE_KEY: Record<string, TranslationKey> = {
   google_invite: "ai.provenance.source.google_invite",
   github: "ai.provenance.source.github",
+  ai_commit: "ai.provenance.source.ai_commit",
   ai_tainted: "ai.provenance.source.ai_tainted",
+  ai_derived: "ai.provenance.source.ai_derived",
+  notification: "ai.provenance.source.notification",
   history: "ai.provenance.source.history",
   unattended: "ai.provenance.source.unattended",
 };
 
-/** after/before 객체에서 사람이 볼 만한 값만 한 줄로. 모두 텍스트로만 쓴다. */
-function describeChange(obj: Record<string, unknown> | null): string {
-  if (!obj) return "";
-  const pick = (k: string) => (obj[k] == null ? null : String(obj[k]));
-  const date = pick("date_key") ?? pick("dateKey");
-  const start = pick("start_time") ?? pick("startTime");
-  const end = pick("end_time") ?? pick("endTime");
-  const time = start ? `${start}${end ? `–${end}` : ""}` : null;
-  return [date, time].filter(Boolean).join(" ");
-}
+const QUIET = new Set<AiProposalKind>(["add", "move", "retro_draft", "retro_edit"]);
 
-function ItemRow({
-  item,
-  kind,
-  selectable,
-  checked,
-  onToggle,
-}: {
-  item: AiProposalItem;
-  kind: AiProposal["kind"];
-  selectable: boolean;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  const { t } = useTranslation();
-  const before = describeChange(item.before);
-  const after = describeChange(item.after);
-  const draft = kind === "retro_draft" ? item.after["content"] : undefined;
-  return (
-    <li className="ai-proposal-item">
-      {selectable ? (
-        <input type="checkbox" checked={checked} onChange={onToggle} aria-label={item.title} />
-      ) : null}
-      <div className="ai-proposal-item-body">
-        <PlainText text={item.title} className="ai-proposal-item-title" />
-        {before || after ? (
-          <span className="manage-meta">
-            {before ? `${before} → ` : ""}
-            {after}
-          </span>
-        ) : null}
-        {typeof draft === "string" ? <PlainText text={draft} className="ai-proposal-draft" /> : null}
-        {item.clash.length > 0 ? (
-          <span className="ai-proposal-clash">{t("ai.proposal.clash", { n: item.clash.length })}</span>
-        ) : null}
-      </div>
-    </li>
-  );
-}
-
-// ─── 표 모양(AI 탭, 시안 d-ai.html 결과 표) ─────────────────────────────────
-
-const str = (o: Record<string, unknown> | null | undefined, ...keys: string[]): string | null => {
-  for (const k of keys) {
-    const v = o?.[k];
-    if (typeof v === "string" && v) return v;
+/**
+ * 화면을 서버에 맞추는 중인 제안. 다 맞출 때까지 되돌리기를 막는다 — 늦게 끝난 맞추기가 되돌린 것을 덮지 않게.
+ * 답이 끝나면 카드가 자리를 옮겨 새로 그려지므로 카드 밖에 둔다.
+ */
+const syncStore = createKeyedStore<true>();
+async function untilSynced(id: string, work: Promise<SyncNote>): Promise<SyncNote> {
+  syncStore.set(id, true);
+  try {
+    return await work;
+  } finally {
+    syncStore.set(id, null);
   }
-  return null;
-};
-
-/** 시각: 서버는 UTC ISO(…T…Z) 또는 "HH:MM" — 화면에는 이 기기 시각 HH:MM. */
-function clock(v: string | null): string | null {
-  if (!v) return null;
-  if (!v.includes("T")) return v.slice(0, 5);
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return v;
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-function whenOf(o: Record<string, unknown> | null | undefined) {
-  const start = clock(str(o, "start_time", "startTime"));
-  const end = clock(str(o, "end_time", "endTime"));
-  return { date: str(o, "date_key", "dateKey"), time: start ? (end ? `${start} ~ ${end}` : start) : null };
-}
-
-/** 적용·되돌리기로 바뀌었을 수 있는 날짜·할 일 — 화면의 할 일 상태를 다시 맞출 범위. */
-function affected(p: AiProposal): { dateKeys: string[]; todoIds: string[] } {
-  const dateKeys = new Set<string>();
-  const todoIds = new Set<string>();
-  for (const it of p.items) {
-    for (const obj of [it.before, it.after]) {
-      const d = obj?.["date_key"] ?? obj?.["dateKey"];
-      if (typeof d === "string") dateKeys.add(d);
-    }
-    if (it.todoId) todoIds.add(it.todoId);
-  }
-  return { dateKeys: [...dateKeys], todoIds: [...todoIds] };
-}
-
-export function ProposalCard({
-  proposal,
-  onChange,
-  onStartNew,
-  variant = "card",
-}: {
+export interface ProposalCardProps {
   proposal: AiProposal;
   onChange: (next: AiProposal) => void;
-  /** 다시 만들기·범위 제한 안내에서 새 대화를 시작한다. */
+  /** 그사이 바뀐 제안(STALE)에서 새 대화를 시작한다. */
   onStartNew: () => void;
-  /**
-   * card: 좁은 곳(빗금이 카드)용 목록. table: AI 탭 결과 표(시안 d-ai.html — 넣음/뺌, N개 추가).
-   * 적용·확인·되돌리기 동작은 같다.
-   */
+  /** 다 만든 요약을 연 뒤 회고 화면으로 옮긴다. */
+  onShowRetros: () => void;
+  /** card: 빗금이 옆자리 — 대화 속에 틀 없이. table: AI 탭. 보이는 것과 동작은 같다. */
   variant?: "card" | "table";
-}) {
-  const { t } = useTranslation();
-  const todayKey = useTodayKey();
-  const { refreshTodos, refreshDailyEntries } = useArchiveApp();
-  const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(proposal.items.map((i) => i.key)),
-  );
-  const [busy, setBusy] = useState(false);
+}
+
+export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, variant = "card" }: ProposalCardProps) {
+  const { t, locale } = useTranslation();
+  const { reloadEntry, requestFocus } = useArchiveApp();
+  const sync = useProposalSync();
+  const rootRef = useRef<HTMLElement>(null);
+  const { selected, toggle } = useProposalPicks(proposal);
+  const [sending, setSending] = useState(false);
+  const syncing = syncStore.useValue(proposal.id) ?? false;
+  const busy = sending || syncing;
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
-  const [skipped, setSkipped] = useState<string[] | null>(null);
-  /** 확인 다이얼로그 — 서버가 준 출처(409 details)가 있으면 그것을 보여 준다. */
-  const [confirm, setConfirm] = useState<{ sources: string[]; flagged: number } | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [note, setNote] = useState<SyncNote>(null);
+  /** 경고 창 — 서버가 준 출처(409 details)가 있으면 그것을 보여 준다. */
+  const [confirm, setConfirm] = useState<{ plan: ConfirmPlan; sources: string[]; flagged: number } | null>(null);
 
   const p = proposal.provenance;
-  const pending = proposal.status === "pending";
-  const allSelected = selected.size === proposal.items.length;
+  const { kind, status } = proposal;
+  const pending = status === "pending";
+  const multi = pending && kind !== null && proposal.items.length > 1;
+  const chosen = proposal.items.filter((i) => selected.has(i.key));
+  const compact = variant === "card";
+  const notice = provenanceNotice(proposal);
+  const applyLabel = applyKey(proposal, chosen);
+  const doneLabel = doneKey(proposal);
+
+  const summaryId =
+    kind === "summary_generate" && status === "applied"
+      ? (Object.values(proposal.applied ?? {}).find((a) => a.summaryId)?.summaryId ?? null)
+      : null;
+  const progress = useSummaryProgress(summaryId, () => {
+    if (summaryId) void sync.afterSummary(summaryId);
+  });
 
   const errorText = (e: unknown) => {
-    const key = isApiError(e) ? apiErrorMessageKey(e.code) : null;
-    return key ? t(key) : t("auth.error.network");
+    if (!isApiError(e)) return t("auth.error.network");
+    const key = apiErrorMessageKey(e.code);
+    if (!key) return t("error.INTERNAL_ERROR");
+    const wait = summaryRetryAfter(e);
+    if (wait === null) return t(key);
+    const when = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(
+      new Date(Date.now() + wait * 1000),
+    );
+    return `${t(key)} ${t("ai.summary.retryAt", { when })}`;
   };
 
-  const apply = async (confirmUntrusted: boolean) => {
-    setBusy(true);
+  /** 요청 하나를 보내는 동안의 공통 처리. 누른 버튼이 사라져도 키보드 위치를 카드에 남긴다. */
+  const run = async (fn: () => Promise<void>) => {
+    setSending(true);
     setError(null);
     setStale(false);
+    setNote(null);
+    const inside = rootRef.current?.contains(document.activeElement) || document.activeElement === document.body;
     try {
-      const next = await apiApplyAiProposal(proposal.id, {
-        itemKeys: allSelected ? undefined : [...selected],
-        confirmUntrusted,
-      });
-      onChange(next);
-      void refreshTodos(affected(next));
-      // 회고 초안은 그 날짜의 일간 회고를 만들거나 바꾼다 — 회고 상태도 다시 읽는다.
-      if (next.kind === "retro_draft") void refreshDailyEntries(affected(next).dateKeys);
+      await fn();
+      // 기다리는 사이 다른 곳(입력칸)으로 옮겼으면 뺏지 않는다.
+      const at = document.activeElement;
+      if (inside && (at === document.body || rootRef.current?.contains(at))) rootRef.current?.focus({ preventScroll: true });
     } catch (e) {
       const detail = isApiError(e) ? confirmRequiredDetail(e) : null;
-      if (detail) {
-        // 서버가 확인을 요구 — 같은 다이얼로그로 사용자에게 다시 묻는다.
-        setConfirm({
-          sources: detail.sources.length > 0 ? detail.sources : p.sources,
-          flagged: detail.flagged,
-        });
-      } else if (isApiError(e) && e.code === "AI_PROPOSAL_STALE") {
-        setStale(true);
-      } else {
-        setError(errorText(e));
-      }
+      const plan = detail ? confirmPlan(proposal, chosen, true) : null;
+      if (detail && plan)
+        setConfirm({ plan, sources: detail.sources.length > 0 ? detail.sources : p.sources, flagged: detail.flagged });
+      else if (isApiError(e) && e.code === "AI_PROPOSAL_STALE") setStale(true);
+      else setError(errorText(e));
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   };
 
+  const apply = (confirmUntrusted: boolean) =>
+    run(async () => {
+      if (!(await sync.settle(proposal, chosen))) {
+        setError(t("ai.proposal.unsaved"));
+        return;
+      }
+      const next = await apiApplyAiProposal(proposal.id, {
+        itemKeys: chosen.length === proposal.items.length ? undefined : chosen.map((i) => i.key),
+        confirmUntrusted,
+      });
+      // 요약은 적용한 시각을 먼저 적어 둬야 카드가 진행을 바르게 읽는다 — 화면 맞추기를 먼저 시작한다.
+      const synced = untilSynced(proposal.id, sync.afterApply(next));
+      onChange(next);
+      setNote(await synced);
+    });
+
   const onApplyClick = () => {
-    if (p.tainted) setConfirm({ sources: p.sources, flagged: p.flagged });
+    const plan = confirmPlan(proposal, chosen);
+    if (plan) setConfirm({ plan, sources: p.sources, flagged: p.flagged });
     else void apply(false);
   };
 
-  const undo = async () => {
-    setBusy(true);
-    setError(null);
-    try {
+  const undo = () =>
+    run(async () => {
+      if (!(await sync.settle(proposal, appliedItems(proposal)))) {
+        setError(t("ai.proposal.unsaved"));
+        return;
+      }
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);
-      void refreshTodos(affected(res.proposal));
-      if (res.proposal.kind === "retro_draft") void refreshDailyEntries(affected(res.proposal).dateKeys);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+      setNote(await untilSynced(proposal.id, sync.afterUndo(proposal, res.skipped)));
+    });
+
+  const dismiss = () => run(async () => onChange(await apiDismissAiProposal(proposal.id)));
+
+  /** 저장하거나 고친 회고. 빗금이는 다른 화면에서 쓰므로 바로 열어 볼 수 있게 한다. */
+  const retroId =
+    compact && status === "applied" && (kind === "retro_draft" || kind === "retro_edit")
+      ? (appliedItems(proposal).map((i) => proposal.applied?.[i.key]?.entryId ?? i.entryId).find(Boolean) ?? null)
+      : null;
+  const openRetro = async () => {
+    if (!retroId) return;
+    await reloadEntry(retroId);
+    requestFocus({ kind: "entry", entryId: retroId });
+    onShowRetros();
   };
 
-  const dismiss = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      onChange(await apiDismissAiProposal(proposal.id));
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+  const openSummary = async () => {
+    if (!summaryId) return;
+    await reloadEntry(summaryId, { summary: true });
+    requestFocus({ kind: "entry", entryId: summaryId });
+    onShowRetros();
   };
 
-  /**
-   * 출처 문구. sources 는 google_invite/github/ai_tainted/history 4가지, unattended 는 별도 boolean.
-   * tainted 인데 출처가 비어 있으면 일반 문구로 안내한다(경고·확인 여부는 tainted 만으로 판단).
-   */
+  /** 출처 문구. 경고 여부는 여기서 판단하지 않는다. unattended 는 별도 boolean 이라 끝에 붙인다. */
   const describeSources = (sources: string[]) => {
     const all = p.unattended && !sources.includes("unattended") ? [...sources, "unattended"] : sources;
     return all.length > 0
-      ? t("ai.provenance.sources", { sources: sourceLabels(all) })
+      ? t("ai.provenance.sources", { sources: all.map((s) => (SOURCE_KEY[s] ? t(SOURCE_KEY[s]) : s)).join(", ") })
       : t("ai.provenance.sourcesUnknown");
   };
 
-  const sourceLabels = (sources: string[]) =>
-    sources.map((s) => (SOURCE_KEY[s] ? t(SOURCE_KEY[s]) : s)).join(", ");
+  // ─── 제목·본문 ──────────────────────────────────────────────────────────────
 
-  const modal = (
-    <ConfirmModal
-      open={confirm !== null}
-      icon={<ShieldAlert size={20} aria-hidden="true" />}
-      title={t("ai.confirm.title")}
-      message={
-        <div className="profile-delete-body">
-          <p style={{ margin: 0 }}>{t("ai.provenance.tainted")}</p>
-          {confirm ? <p style={{ margin: 0 }}>{describeSources(confirm.sources)}</p> : null}
-          {confirm && confirm.flagged > 0 ? (
-            <p style={{ margin: 0 }}>{t("ai.provenance.flagged", { n: confirm.flagged })}</p>
-          ) : null}
-          <p style={{ margin: 0 }}>{t("ai.confirm.message")}</p>
-        </div>
+  const title = () => {
+    if (kind !== "summary_generate") return t(`ai.proposal.kind.${kind ?? "unknown"}`);
+    const s = summaryTexts(proposal);
+    const after = proposal.items[0]?.after;
+    const from = strOf(after, "from");
+    const to = strOf(after, "to");
+    if (!from || !to) return t("ai.proposal.kind.summary_generate");
+    return t(s.title, { range: summaryRange(s.type, from, to, locale), type: t(`ai.summary.type.${s.type}`) });
+  };
+
+  const bodyProps: BodyProps = { proposal, selected, toggleable: multi, busy, onToggle: toggle, compact };
+  const body = () => {
+    switch (kind) {
+      case null:
+        return <p className="pr-note">{t("ai.proposal.unknown")}</p>;
+      case "add":
+      case "move": {
+        if (slotItems(proposal).length < proposal.items.length) return <TodoPlainBody {...bodyProps} />;
+        const google = pending && proposal.items.some((i) => i.effects.includes("google_calendar"));
+        return (
+          <>
+            {compact ? <SlotLines {...bodyProps} /> : <SlotList {...bodyProps} />}
+            {google ? <p className="pr-meta">{t("ai.proposal.google.update")}</p> : null}
+          </>
+        );
       }
-      confirmLabel={t("ai.confirm.apply")}
-      cancelLabel={t("common.cancel")}
-      onConfirm={() => {
-        setConfirm(null);
-        // 사용자가 직접 확인했을 때만 confirmUntrusted: true 로 보낸다.
-        void apply(true);
-      }}
-      onCancel={() => setConfirm(null)}
-    />
-  );
+      case "todo_update":
+        return <TodoUpdateBody {...bodyProps} />;
+      case "todo_delete":
+        return <TodoDeleteBody {...bodyProps} />;
+      case "retro_draft":
+        return <RetroDraftBody {...bodyProps} />;
+      case "retro_edit":
+        return <RetroEditBody {...bodyProps} />;
+      case "retro_delete":
+        return <RetroDeleteBody {...bodyProps} />;
+      case "retro_push":
+        return <RetroPushBody {...bodyProps} />;
+      case "folder_move":
+        return <FolderMoveBody {...bodyProps} />;
+      case "tag_rename":
+        return <TagRenameBody {...bodyProps} />;
+      case "tag_delete":
+        return <TagDeleteBody {...bodyProps} />;
+      case "summary_generate":
+        return <SummaryBody proposal={proposal} progress={progress} onOpen={() => void openSummary()} />;
+    }
+  };
 
-  // 날짜가 있는 추가·옮기기 제안은 "앞뒤 일정 사이에 끼우기"(시안 3안)로 보여 준다. 회고 초안은 표/목록.
-  const slotted = proposal.kind !== "retro_draft" && slotItems(proposal).length > 0;
-  const slots = (compact: boolean) => (
-    <SlotList
-      proposal={proposal}
-      selected={selected}
-      toggleable={pending && proposal.items.length > 1}
-      busy={busy}
-      onToggle={(key) => toggle(key)}
-      compact={compact}
-    />
-  );
+  // ─── 아래 줄 ────────────────────────────────────────────────────────────────
 
-  const toggle = (key: string) =>
-    setSelected((cur) => {
-      const next = new Set(cur);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const applied = appliedItems(proposal);
+  const undoable = status === "applied" && proposal.undoable;
+  const resultText = () => {
+    if (status === "dismissed") return t("ai.proposal.dismissed");
+    if (status === "undone") return t("ai.proposal.undone");
+    // 요약은 진행 문구가 결과를 대신한다. 되돌릴 수 없다는 안내는 적용 전 확인 창에서 이미 했다.
+    if (!doneLabel) return kind === null ? t("ai.proposal.status.applied") : "";
+    const tail = !undoable ? t("ai.proposal.notUndoable") : applied.some((i) => !i.undoable) ? t("ai.proposal.partUndoable") : "";
+    return `${t(doneLabel, { n: applied.length })} ${tail}`.trim();
+  };
+  const result = pending ? "" : resultText();
+  const skippedNames = proposal.items.filter((i) => skipped.includes(i.key)).map((i) => i.title);
 
-  if (variant === "table") {
-    const isMove = proposal.kind === "move";
-    const isRetro = proposal.kind === "retro_draft";
-    const multi = pending && proposal.items.length > 1;
-    const n = selected.size;
-    const dayLabel = (d: string | null) => {
-      if (!d) return "";
-      const today = fromDateKey(todayKey);
-      const rel: Record<string, TranslationKey> = {
-        [toDateKey(addDays(today, -1))]: "ai.day.yesterday",
-        [todayKey]: "ai.day.today",
-        [toDateKey(addDays(today, 1))]: "ai.day.tomorrow",
-        [toDateKey(addDays(today, 2))]: "ai.day.after",
-      };
-      return rel[d] ? t(rel[d]) : `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-    };
-    const status =
-      proposal.status === "pending"
-        ? { cls: "wait", key: "ai.status.wait" as const }
-        : proposal.status === "applied"
-          ? { cls: "ok", key: "ai.status.ok" as const }
-          : proposal.status === "dismissed"
-            ? { cls: "", key: "ai.status.no" as const }
-            : { cls: "", key: "ai.status.undone" as const };
-    // 일부만 넣었으면 실제 적용된 수(서버 applied 키)로.
-    const appliedN = proposal.appliedKeys?.length ?? proposal.items.length;
-    const appliedMsg = isRetro
-      ? t("ai.act.applied.retro")
-      : isMove
-        ? t("ai.act.applied.move", { n: appliedN })
-        : t("ai.act.applied.todos", { n: appliedN });
-    return (
-      <div className="ag-res ai-res" data-tainted={p.tainted || undefined}>
-        <div className="ag-res-h">
-          <b>{isRetro ? t("ai.result.retro") : isMove ? t("ai.result.move") : t("ai.result.newTodos")}</b>
-          <span>{t("ai.result.count", { n: proposal.items.length })}</span>
-          {p.unattended ? <span className="ai-res-tag">{t("ai.provenance.unattended")}</span> : null}
-          <span className={`ap-st ${status.cls}`}>{t(status.key)}</span>
-        </div>
-        <PlainText text={proposal.summary} className="ai-res-sum" />
-        {p.tainted ? (
-          <div className="ai-proposal-warning ai-res-warn" role="note">
-            <ShieldAlert size={16} aria-hidden="true" />
-            <div>
-              <p>{t("ai.provenance.tainted")}</p>
-              <p className="manage-meta">{describeSources(p.sources)}</p>
-            </div>
-          </div>
-        ) : null}
-        {p.flagged > 0 ? <p className="ai-res-note">{t("ai.provenance.flagged", { n: p.flagged })}</p> : null}
-
-        {slotted ? slots(false) : (
-          <table className="ap-tb">
-            <thead>
-              <tr>
-                <th scope="col">{isRetro ? t("ai.result.retro") : t("ai.result.col.todo")}</th>
-                <th scope="col">{t("ai.result.col.date")}</th>
-                <th scope="col">{isRetro ? "" : t("ai.result.col.time")}</th>
-                <th scope="col">
-                  <span className="sr">{t("ai.result.col.include")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {proposal.items.map((item) => {
-                const on = !pending || selected.has(item.key);
-                const a = whenOf(item.after);
-                const b = whenOf(item.before);
-                const draft = isRetro ? item.after["content"] : undefined;
-                const date =
-                  isMove && b.date && b.date !== a.date ? `${dayLabel(b.date)} → ${dayLabel(a.date)}` : dayLabel(a.date);
-                const time = isRetro
-                  ? ""
-                  : isMove && b.time !== a.time && b.time
-                    ? `${b.time} → ${a.time ?? t("ai.result.allday")}`
-                    : (a.time ?? t("ai.result.allday"));
-                return (
-                  <tr key={item.key} className={on ? "" : "off"}>
-                    <td>
-                      <PlainText text={item.title} className="ap-tt" />
-                      {typeof draft === "string" ? <PlainText text={draft} className="ai-res-draft" /> : null}
-                      {item.clash.length > 0 && pending ? (
-                        <small className="ap-clash">{t("ai.proposal.clash", { n: item.clash.length })}</small>
-                      ) : null}
-                    </td>
-                    <td>{date}</td>
-                    <td>{time}</td>
-                    <td>
-                      {multi ? (
-                        <button
-                          type="button"
-                          className="ap-tg"
-                          aria-pressed={on}
-                          disabled={busy}
-                          aria-label={t(on ? "ai.result.toggle.exclude" : "ai.result.toggle.include", { title: item.title })}
-                          onClick={() => toggle(item.key)}
-                        >
-                          {on ? t("ai.result.in") : t("ai.result.out")}
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-
-        <div className="ap-act">
-          {pending ? (
-            <>
-              <span className="ap-msg">{multi ? t("ai.act.hint") : ""}</span>
-              <button type="button" className="ap-b" disabled={busy} onClick={() => void dismiss()}>
-                {t("ai.act.dismiss")}
-              </button>
-              <button type="button" className="ap-b p" disabled={busy || n === 0} onClick={onApplyClick}>
-                {isRetro ? t("ai.act.saveRetro") : isMove ? t("ai.act.move", { n }) : t("ai.act.add", { n })}
-              </button>
-            </>
-          ) : proposal.status === "applied" ? (
-            <>
-              <span className="ap-msg">{appliedMsg}</span>
-              <button type="button" className="ap-b" disabled={busy} onClick={() => void undo()}>
-                {t("ai.act.undo")}
-              </button>
-            </>
-          ) : (
-            <span className="ap-msg">{t(status.key)}</span>
-          )}
-        </div>
-        {stale ? (
-          <div className="ap-act">
-            <span className="ap-msg ai-res-err">{t("error.AI_PROPOSAL_STALE")}</span>
-            <button type="button" className="ap-b" onClick={onStartNew}>
-              {t("ai.newConversation")}
-            </button>
-          </div>
-        ) : null}
-        {skipped && skipped.length > 0 ? <p className="ai-res-note">{t("ai.proposal.skipped", { n: skipped.length })}</p> : null}
-        {error ? (
-          <p className="ai-res-note ai-res-err" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {modal}
-      </div>
-    );
-  }
+  /** 대화 안에서 내용만 봐도 무엇인지 아는 제안은 제목을 따로 쓰지 않는다. */
+  const quiet = compact && kind !== null && QUIET.has(kind);
 
   return (
-    <article className="ai-proposal" data-tainted={p.tainted || undefined}>
-      <header className="ai-proposal-head">
-        <span className="manage-badge">{t(`ai.proposal.kind.${proposal.kind}`)}</span>
-        <span className="manage-badge">{t(`ai.proposal.status.${proposal.status}`)}</span>
-        {p.unattended ? <span className="manage-badge">{t("ai.provenance.unattended")}</span> : null}
+    <article
+      ref={rootRef}
+      tabIndex={-1}
+      className={compact ? "pr" : "ag-res pr"}
+      aria-label={quiet ? title() : undefined}
+      data-compact={compact || undefined}
+      data-kind={kind ?? "unknown"}
+    >
+      <header className="pr-h" hidden={quiet && !p.unattended}>
+        {quiet ? null : <h3>{title()}</h3>}
+        {p.unattended ? <span className="pr-badge">{t("ai.provenance.unattended")}</span> : null}
       </header>
-      <PlainText text={proposal.summary} className="ai-proposal-summary" />
+      {proposal.summary ? <PlainText text={proposal.summary} className="pr-sum" /> : null}
 
-      {p.tainted ? (
-        <div className="ai-proposal-warning" role="note">
-          <ShieldAlert size={16} aria-hidden="true" />
-          <div>
-            <p>{t("ai.provenance.tainted")}</p>
-            <p className="manage-meta">{describeSources(p.sources)}</p>
-          </div>
+      {pending && notice === "confirm" ? (
+        <div className="pr-alert" role="note">
+          <p>{t("ai.provenance.tainted")}</p>
+          <p className="pr-meta">{describeSources(p.sources)}</p>
         </div>
       ) : null}
-      {p.flagged > 0 ? (
-        <p className="manage-meta">{t("ai.provenance.flagged", { n: p.flagged })}</p>
+      {pending && notice === "note" ? <p className="pr-note">{t("ai.provenance.note")}</p> : null}
+      {pending && p.flagged > 0 ? <p className="pr-meta">{t("ai.provenance.flagged", { n: p.flagged })}</p> : null}
+
+      {body()}
+
+      {pending && applyLabel ? (
+        <div className="pr-foot">
+          <button type="button" className="pr-b" disabled={busy} onClick={() => void dismiss()}>
+            {t("ai.act.dismiss")}
+          </button>
+          <button
+            type="button"
+            className={isDangerKind(kind) ? "pr-b d" : "pr-b p"}
+            disabled={busy || chosen.length === 0}
+            onClick={onApplyClick}
+          >
+            {t(applyLabel, { n: chosen.length })}
+          </button>
+        </div>
+      ) : null}
+      {!pending && (result || undoable) ? (
+        <div className="pr-foot">
+          <p className="pr-msg" role="status">
+            {result}
+          </p>
+          {undoable ? (
+            <button type="button" className="pr-b" disabled={busy} onClick={() => void undo()}>
+              {t("ai.act.undo")}
+            </button>
+          ) : null}
+          {retroId ? (
+            <button type="button" className="pr-b" disabled={busy} onClick={() => void openRetro()}>
+              {t("ai.proposal.openRetro")}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
-      {slotted ? slots(true) : (
-        <ul className="ai-proposal-items">
-          {proposal.items.map((item) => (
-            <ItemRow
-              key={item.key}
-              item={item}
-              kind={proposal.kind}
-              selectable={pending && proposal.items.length > 1}
-              checked={selected.has(item.key)}
-              onToggle={() => toggle(item.key)}
-            />
-          ))}
-        </ul>
-      )}
-
-      <div className="manage-row">
-        {pending ? (
-          <>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy || selected.size === 0}
-              onClick={onApplyClick}
-            >
-              {allSelected ? t("ai.proposal.applyAll") : t("ai.proposal.applySelected", { n: selected.size })}
-            </button>
-            <button type="button" className="btn btn-utility" disabled={busy} onClick={() => void dismiss()}>
-              {t("ai.proposal.dismiss")}
-            </button>
-          </>
-        ) : null}
-        {proposal.status === "applied" ? (
-          <button type="button" className="btn btn-utility" disabled={busy} onClick={() => void undo()}>
-            {t("common.undo")}
-          </button>
-        ) : null}
-      </div>
-
+      {skippedNames.length > 0 ? (
+        <div className="pr-note" role="status">
+          <PlainText text={t("ai.proposal.skippedNames", { names: skippedNames.join(", ") })} />
+          {t(kind === "retro_delete" ? "ai.proposal.skippedReason.retro_delete" : "ai.proposal.skippedReason.edited")}
+        </div>
+      ) : null}
+      {note ? (
+        <p className="pr-note" role="status">
+          {t(note === "kept" ? "ai.proposal.keptEdits" : "ai.proposal.lostEdits")}
+        </p>
+      ) : null}
       {stale ? (
-        <div className="manage-row">
-          <span className="profile-error">{t("error.AI_PROPOSAL_STALE")}</span>
-          <button type="button" className="btn btn-utility" onClick={onStartNew}>
+        <div className="pr-foot" role="alert">
+          <p className="pr-msg pr-err">{t("error.AI_PROPOSAL_STALE")}</p>
+          <button type="button" className="pr-b" onClick={onStartNew}>
             {t("ai.newConversation")}
           </button>
         </div>
       ) : null}
-      {skipped && skipped.length > 0 ? (
-        <p className="manage-meta">{t("ai.proposal.skipped", { n: skipped.length })}</p>
-      ) : null}
       {error ? (
-        <p className="profile-error" role="alert">
+        <p className="pr-err" role="alert">
           {error}
         </p>
       ) : null}
 
-      {modal}
+      {confirm ? (
+        <ApplyConfirm
+          {...confirm}
+          applyLabel={applyLabel ? t(applyLabel, { n: chosen.length }) : ""}
+          sourceText={describeSources(confirm.sources)}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            setConfirm(null);
+            // 외부 데이터 경고를 보고 확인했을 때만 true.
+            void apply(confirm.plan.untrusted);
+          }}
+        />
+      ) : null}
     </article>
   );
 }
 
+/** 적용 전 확인 창. 물을 이유가 여럿이면 한 창에 모은다. */
+function ApplyConfirm({
+  plan,
+  flagged,
+  sourceText,
+  applyLabel,
+  onConfirm,
+  onCancel,
+}: {
+  plan: ConfirmPlan;
+  flagged: number;
+  sourceText: string;
+  applyLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const own = plan.push || plan.merge || plan.regenerate;
+  return (
+    <ConfirmModal
+      open
+      tone={plan.regenerate || plan.merge ? "danger" : "default"}
+      title={t(
+        plan.push
+          ? "ai.confirm.title.retro_push"
+          : plan.merge
+            ? "ai.confirm.title.tag_merge"
+            : plan.regenerate
+              ? "ai.confirm.title.summary"
+              : "ai.confirm.title",
+      )}
+      message={
+        <div className="pr-confirm">
+          {plan.push ? (
+            <>
+              <p>
+                <PlainText text={plan.push.repository} inline />
+                {plan.push.private !== null ? ` · ${t(plan.push.private ? "ai.proposal.push.private" : "ai.proposal.push.public")}` : ""}
+              </p>
+              {plan.push.private === false ? <strong>{t("ai.proposal.push.publicWarn")}</strong> : null}
+              <p>{t("ai.proposal.push.noUndo")}</p>
+            </>
+          ) : null}
+          {plan.merge ? <p>{t("ai.proposal.tag.merge")}</p> : null}
+          {plan.regenerate ? (
+            <>
+              <p>{t("ai.confirm.summary.lost")}</p>
+              {plan.regenerate.edited ? <strong>{t("ai.confirm.summary.edited")}</strong> : null}
+            </>
+          ) : null}
+          {plan.untrusted ? (
+            <div className={own ? "pr-confirm-ext" : "pr-confirm"}>
+              <p>{t("ai.provenance.tainted")}</p>
+              <p>{sourceText}</p>
+              {flagged > 0 ? <p>{t("ai.provenance.flagged", { n: flagged })}</p> : null}
+              {own ? null : <p>{t("ai.confirm.message")}</p>}
+            </div>
+          ) : null}
+        </div>
+      }
+      confirmLabel={own ? applyLabel : t("ai.confirm.apply")}
+      cancelLabel={t("common.cancel")}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
