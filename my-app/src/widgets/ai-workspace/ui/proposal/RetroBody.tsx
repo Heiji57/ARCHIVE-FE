@@ -50,13 +50,16 @@ function RetroSheet({ item, body, children }: { item: AiProposalItem; body: Body
   );
 }
 
+/** 한글처럼 넓은 글자는 2, 나머지는 1. */
+const textWidth = (s: string) => [...s].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0);
+
 /** 접으면 세 줄 맛보기, 펼치면 쓴 글 그대로. */
 function RetroText({ content }: { content: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const short = plainExcerpt(content, 400);
   // 좁은 패널에서 세 줄을 넘을 수 있으면 펼치기를 둔다 — 저장하기 전에 다 읽을 수 있어야 한다.
-  const more = content.trim() !== short || short.length > 60;
+  const more = content.trim() !== short || textWidth(short) > 120;
   return (
     <div className="pr-text">
       <div className={open || !more ? undefined : "pr-clamp"} style={{ "--lines": 3 } as React.CSSProperties}>

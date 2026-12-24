@@ -79,16 +79,16 @@ export function RetroStudioProvider({
   const topicCount = useTopicCount(today);
 
   // AI 제안이 서버의 회고를 바꿨다 — 목록과 폴더를 다시 읽고, 지운 회고를 열어 두었으면 목록으로 돌아간다.
-  const { refresh } = list;
+  const { refetch } = list;
   const { invalidate } = allFolders;
   const openId = p.view === "editor" ? p.entryId : undefined;
   useEffect(
     () =>
       onAppEvent(RETRO_LIST_STALE_EVENT, () => {
-        refresh();
+        refetch();
         invalidate();
       }),
-    [refresh, invalidate],
+    [refetch, invalidate],
   );
   useEffect(
     () =>

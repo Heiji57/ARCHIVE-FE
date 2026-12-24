@@ -48,6 +48,7 @@ export function watchSummary(
   let close: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let retries = 0;
+  let slow = false;
 
   const later = () => {
     if (stopped) return;
@@ -56,6 +57,7 @@ export function watchSummary(
   /** 오래 걸린다고 알리고 드물게 다시 본다 — 끝나면 카드도 바뀌어야 한다. */
   const late = () => {
     if (stopped) return;
+    slow = true;
     onChange("late");
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => void check(true), LATE_MS);
@@ -63,7 +65,7 @@ export function watchSummary(
   const again = () => {
     // 연결이 자꾸 끊기면 계속 두드리지 않는다.
     if (stopped) return;
-    if (++retries > MAX_RETRY) late();
+    if (slow || ++retries > MAX_RETRY) late();
     else later();
   };
   const settle = (s: SummaryProgress) => {
@@ -127,7 +129,7 @@ export function useSummaryProgress(id: string | null, onSettled: (s: "done" | "f
     let making = false;
     return watchSummary(id, recent.get(id) ?? null, (s) => {
       setState({ id, s });
-      if (s === "making") making = true;
+      if (s === "making" || s === "late") making = true;
       else if (making && (s === "done" || s === "failed")) {
         making = false;
         recent.delete(id);

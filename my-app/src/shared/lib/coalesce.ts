@@ -31,6 +31,10 @@ export interface CoalescingQueue<P extends object> {
    */
   mark(): number;
   changedSince(key: string, mark: number): boolean;
+  /** 저장하지 않은 변경이 있거나 mark 뒤에 바뀐(고침·저장·취소) 모든 key. 지금 화면에 없는 것도 담는다. */
+  heldSince(mark: number): string[];
+  /** 서버가 id 를 바꿔 준 항목처럼, 큐 밖에서 새로워진 key 를 알린다. */
+  touch(key: string): void;
   /** key 에 아직 보내지 않은(누적 중인) patch. 없으면 null. */
   peek(key: string): P | null;
   /**
@@ -170,6 +174,12 @@ export function createCoalescingQueue<P extends object>(opts: {
       return unsaved.has(key) || this.isPending(key);
     },
     mark: () => clock,
+    touch,
+    heldSince(mark) {
+      const keys = new Set([...entries.keys(), ...unsaved.keys()]);
+      for (const [key, at] of touched) if (at > mark) keys.add(key);
+      return [...keys];
+    },
     changedSince: (key, mark) => (touched.get(key) ?? 0) > mark,
     peek(key) {
       const e = entries.get(key);
@@ -194,6 +204,7 @@ export function createCoalescingQueue<P extends object>(opts: {
       });
     },
     cancel(key) {
+      touch(key); // 지운 항목을 그 전에 읽은 응답이 되살리지 않게
       unsaved.delete(key);
       const e = entries.get(key);
       if (!e) return;

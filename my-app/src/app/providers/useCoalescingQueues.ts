@@ -79,6 +79,7 @@ export function useCoalescingQueues(
       send: (id, merged) =>
         apiUpdateTodo(id, merged).then((serverTodo) => {
           dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
+          if (serverTodo.id !== id) q.todoQueue.touch(serverTodo.id);
         }),
       onError: () => reportApiErrorRef.current(),
     }),

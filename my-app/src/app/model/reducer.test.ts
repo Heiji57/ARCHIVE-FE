@@ -42,3 +42,19 @@ describe("entries/merge", () => {
 it("entries/remove 는 그 회고만 뺀다", () => {
   expect(appReducer(state(entry("a"), entry("b")), { type: "entries/remove", payload: { ids: ["a"] } }).entries.map((e) => e.id)).toEqual(["b"]);
 });
+
+it("entries/merge 는 읽는 사이 지운 회고를 되살리지 않는다", () => {
+  const next = appReducer(state(entry("a")), { type: "entries/merge", payload: { entries: [entry("a"), entry("gone")], keepIds: ["gone"] } });
+  expect(next.entries.map((e) => e.id)).toEqual(["a"]);
+});
+
+it("todo/replaceDates: 읽는 사이 id 가 바뀐 반복 할 일은 남고, 지운 할 일은 돌아오지 않는다", () => {
+  const todo = (id: string) => ({ id, title: id, dateKey: "2026-12-20" }) as AppState["todos"][number];
+  const s = { todos: [todo("real")] } as unknown as AppState;
+  // 응답은 바뀌기 전 가상 회차(virtual)와 그사이 지운 것(removed)을 아직 담고 있다
+  const next = appReducer(s, {
+    type: "todo/replaceDates",
+    payload: { dateKeys: ["2026-12-20"], todos: [todo("virtual"), todo("removed"), todo("b")], keepIds: ["virtual", "real", "removed"] },
+  });
+  expect(next.todos.map((t) => t.id)).toEqual(["real", "b"]);
+});
