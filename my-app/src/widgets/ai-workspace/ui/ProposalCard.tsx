@@ -34,6 +34,7 @@ import {
   type ConfirmPlan,
 } from "../model/proposal";
 import { slotItems } from "../model/slots";
+import { createKeyedStore } from "../model/keyedStore";
 import { useSummaryProgress } from "../model/summaryProgress";
 import { useProposalPicks } from "../model/proposalPicks";
 import { useProposalSync, type SyncNote } from "../model/useProposalSync";
@@ -60,6 +61,20 @@ const SOURCE_KEY: Record<string, TranslationKey> = {
 
 const QUIET = new Set<AiProposalKind>(["add", "move", "retro_draft", "retro_edit"]);
 
+/**
+ * 화면을 서버에 맞추는 중인 제안. 다 맞출 때까지 되돌리기를 막는다 — 늦게 끝난 맞추기가 되돌린 것을 덮지 않게.
+ * 답이 끝나면 카드가 자리를 옮겨 새로 그려지므로 카드 밖에 둔다.
+ */
+const syncStore = createKeyedStore<true>();
+async function untilSynced(id: string, work: Promise<SyncNote>): Promise<SyncNote> {
+  syncStore.set(id, true);
+  try {
+    return await work;
+  } finally {
+    syncStore.set(id, null);
+  }
+}
+
 export interface ProposalCardProps {
   proposal: AiProposal;
   onChange: (next: AiProposal) => void;
@@ -77,7 +92,9 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
   const sync = useProposalSync();
   const rootRef = useRef<HTMLElement>(null);
   const { selected, toggle } = useProposalPicks(proposal);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const syncing = syncStore.useValue(proposal.id) ?? false;
+  const busy = sending || syncing;
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -117,7 +134,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
 
   /** 요청 하나를 보내는 동안의 공통 처리. 누른 버튼이 사라져도 키보드 위치를 카드에 남긴다. */
   const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
+    setSending(true);
     setError(null);
     setStale(false);
     setNote(null);
@@ -135,7 +152,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       else if (isApiError(e) && e.code === "AI_PROPOSAL_STALE") setStale(true);
       else setError(errorText(e));
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   };
 
@@ -150,9 +167,9 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
         confirmUntrusted,
       });
       // 요약은 적용한 시각을 먼저 적어 둬야 카드가 진행을 바르게 읽는다 — 화면 맞추기를 먼저 시작한다.
-      const synced = sync.afterApply(next);
+      const synced = untilSynced(proposal.id, sync.afterApply(next));
       onChange(next);
-      setNote(await synced); // 화면을 다 맞출 때까지 되돌리기를 막는다 — 늦게 끝난 맞추기가 되돌린 것을 덮지 않게
+      setNote(await synced);
     });
 
   const onApplyClick = () => {
@@ -170,7 +187,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);
-      setNote(await sync.afterUndo(proposal, res.skipped));
+      setNote(await untilSynced(proposal.id, sync.afterUndo(proposal, res.skipped)));
     });
 
   const dismiss = () => run(async () => onChange(await apiDismissAiProposal(proposal.id)));

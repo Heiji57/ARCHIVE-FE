@@ -616,9 +616,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
      
   }, [state.currentUser?.id]);
 
-  // ─── API 모드: 서버 동기화 인프라(SSE 알림 스트림 + 캘린더 폴링 폴백) ────────
-  useServerSync({ userId: state.currentUser?.id, todos: state.todos, entries: state.entries, dispatch });
-
   // ─── API 모드 헬퍼 ──────────────────────────────────────────────────────────
   // 실패 시 일시적 토스트로 알린다 (네트워크 오류 메시지 재사용).
   // GitHub/Calendar v2 의 세분화 코드(권한 부족·rate limit·응답 이상)는 전용 문구로 안내하고,
@@ -663,6 +660,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   } = useCoalescingQueues(state, reportApiError, dispatch, (saved) => {
     if (saved.weekStart) setServerWeekStart(saved.weekStart);
   });
+
+  // ─── API 모드: 서버 동기화 인프라(SSE 알림 스트림 + 캘린더 폴링 폴백) ────────
+  useServerSync({ userId: state.currentUser?.id, todos: state.todos, entries: state.entries, summaryQueue, dispatch });
 
   // 설정은 섹션별 PATCH — 큐가 바뀐 필드만 모아 해당 섹션에만 보낸다.
   const syncSettings = (patch: Partial<AppSettings>) => {
@@ -1996,7 +1996,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         payload: {
           dateKeys: ok.map((r) => r.k),
           todos,
-          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.hasUnsaved(id) || todoQueue.changedSince(id, since)),
+          keepIds: todoQueue.heldSince(since),
         },
       });
     },
@@ -2019,7 +2019,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         payload: {
           dateKeys: local.filter((k) => ok.some((r) => r.c.from <= k && k <= r.c.to)),
           todos,
-          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.hasUnsaved(id) || todoQueue.changedSince(id, since)),
+          keepIds: todoQueue.heldSince(since),
         },
       });
     },

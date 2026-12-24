@@ -645,7 +645,8 @@ function mergeEntries(current: JournalEntry[], incoming: JournalEntry[], keep: S
   for (const entry of incoming) {
     const prev = byId.get(entry.id);
     if (!prev) {
-      byId.set(entry.id, entry);
+      // 읽는 사이 화면에서 지운 것은 되살리지 않는다.
+      if (!keep.has(entry.id)) byId.set(entry.id, entry);
     } else if (keep.has(entry.id)) {
       // 저장하지 않은 글이 있다 — 서버 값으로 덮지 않는다.
       byId.set(entry.id, { ...prev, ...entry, title: prev.title, content: prev.content });

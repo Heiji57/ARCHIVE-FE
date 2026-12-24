@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch } from "react";
+import type { CoalescingQueues } from "./useCoalescingQueues";
 import type { AppAction } from "@/app/model/actions";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { Todo } from "@/entities/todo/model/types";
@@ -19,6 +20,7 @@ export interface UseServerSyncArgs {
   userId: string | undefined;
   todos: Todo[];
   entries: JournalEntry[];
+  summaryQueue: CoalescingQueues["summaryQueue"];
   dispatch: Dispatch<AppAction>;
 }
 
@@ -28,7 +30,7 @@ export interface UseServerSyncArgs {
  *  2. 캘린더 동기화 폴링 폴백 — SSE 이벤트 유실 대비 pending/syncing 할 일 재조회.
  * 데모/mock 모드에서는 아무 것도 하지 않는다.
  */
-export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyncArgs) {
+export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }: UseServerSyncArgs) {
   // 이미 처리한 summary 알림 ID — 재연결 replay 와 per-summary SSE 중복 처리 방지.
   const processedNotifIdsRef = useRef<Set<string>>(new Set());
 
@@ -36,6 +38,12 @@ export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyn
 
   // 모든 요약 타입을 재조회해 state 에 upsert — 토스트 없이 silent 갱신.
   const refetchSummaries = useCallback(async () => {
+    // 쓰고 있는 요약을 그 전에 읽은 글로 덮지 않는다.
+    const since = summaryQueue.mark();
+    const apply = (entry: JournalEntry) => {
+      if (summaryQueue.hasUnsaved(entry.id) || summaryQueue.changedSince(entry.id, since)) return;
+      dispatch({ type: "entry/upsert", payload: { entry } });
+    };
     try {
       const [weekly, monthly, annual] = await Promise.all([
         apiListSummaries("weekly").catch((): JournalEntry[] => []),
@@ -43,7 +51,7 @@ export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyn
         apiListSummaries("annual").catch((): JournalEntry[] => []),
       ]);
       for (const entry of [...weekly, ...monthly, ...annual]) {
-        dispatch({ type: "entry/upsert", payload: { entry } });
+        apply(entry);
       }
       // 위 목록은 완료된 요약만 준다. "만드는 중"으로 남은 것은 하나씩 읽어 실패도 반영한다
       // (만드는 중이면 편집기가 글을 가리므로, 지켜보던 화면을 닫아도 풀려야 한다).
@@ -56,7 +64,7 @@ export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyn
           apiGetSummaryEntry(e.id)
             .then((entry) => {
               // 늦게 온 "만드는 중"이 이미 끝난 요약을 되돌리지 않게, 끝난 것만 반영한다.
-              if (!isGenerating(entry)) dispatch({ type: "entry/upsert", payload: { entry } });
+              if (!isGenerating(entry)) apply(entry);
             })
             .catch(() => {}),
         ),
@@ -64,7 +72,7 @@ export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyn
     } catch {
       /* 네트워크 오류 — 다음 재연결 시 보정 */
     }
-  }, [dispatch, entriesRef]);
+  }, [dispatch, entriesRef, summaryQueue]);
 
   // ─── 실시간 알림 SSE 구독 (자동 재연결) ───────────────────────────────────
   useEffect(() => {

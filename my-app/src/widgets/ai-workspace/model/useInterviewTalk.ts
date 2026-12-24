@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AiInterviewQuestion, AiMessageContext, AiRetroInterview } from "@/entities/ai/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import type { AnswerDraft, InterviewDraft } from "./interview";
+import { createKeyedStore } from "./keyedStore";
 import { setInterviewDraft, useInterviewDraft } from "./interviewDrafts";
 import { buildReply, currentQuestion, isSkipCommand, reask, skipRest, spoken } from "./interviewTalk";
 import { SENT_ELSEWHERE, type SendFailure } from "./useAiChat";
@@ -9,6 +10,8 @@ import { useAiErrorText } from "./useAiErrorText";
 
 /** 답을 보내는 중인 질문 묶음. 빗금이와 AI 탭은 busy 가 따로라, 같은 답을 두 번 보내지 않게 여기서 함께 막는다. */
 const submitting = new Set<string>();
+/** 답을 보낸 질문 묶음. 다른 화면이 메시지를 다시 읽기 전에 처음부터 또 묻지 않게. */
+const answered = createKeyedStore<true>();
 
 export interface InterviewTalkApi {
   interview: AiRetroInterview;
@@ -48,7 +51,8 @@ export function useInterviewTalk(
   const [failed, setFailed] = useState<{ id: string; text: string } | null>(null);
   /** 답을 미뤄 두고 다른 부탁을 적는 중인 질문 묶음. */
   const [aside, setAside] = useState<string | null>(null);
-  if (!interview) return null;
+  const isAnswered = answered.useValue(id);
+  if (!interview || isAnswered) return null;
 
   const current = currentQuestion(interview, draft);
 
@@ -61,7 +65,10 @@ export function useInterviewTalk(
       submitting.delete(id),
     );
     if (failure && failure.code !== SENT_ELSEWHERE) setFailed({ id, text: errors.failure(failure) });
-    else setInterviewDraft(id, null);
+    else {
+      answered.set(id, true);
+      setInterviewDraft(id, null);
+    }
   };
   /** 답을 적어 두고, 더 물을 것이 없으면 보낸다. */
   const commit = (next: InterviewDraft) => {

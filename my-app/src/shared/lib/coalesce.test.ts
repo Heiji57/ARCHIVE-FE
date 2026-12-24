@@ -145,4 +145,16 @@ describe("coalesce settle", () => {
     expect(q.changedSince("e1", q.mark())).toBe(false);
     expect(q.changedSince("e2", before)).toBe(false);
   });
+
+  it("heldSince: 읽는 사이 고치거나 지우거나 id 가 바뀐 것까지", async () => {
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send: () => Promise.resolve() });
+    q.enqueue("old", { content: "a" });
+    await q.settle("old");
+    const since = q.mark();
+    expect(q.heldSince(since)).toEqual([]);
+    q.enqueue("edited", { content: "a" });
+    q.cancel("removed");
+    q.touch("newId");
+    expect(q.heldSince(since).sort()).toEqual(["edited", "newId", "removed"]);
+  });
 });
