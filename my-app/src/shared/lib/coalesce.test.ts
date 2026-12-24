@@ -63,4 +63,38 @@ describe("coalesce settle", () => {
     q.enqueue("e1", { content: "b" });
     await expect(q.settle("e1")).resolves.toBe(true);
   });
+
+  it("저장에 실패한 변경은 남겨 두고 다음 settle 때 다시 보낸다", async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined);
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    await expect(q.settle("e1")).resolves.toBe(false);
+    expect(q.hasUnsaved("e1")).toBe(true); // 서버 값으로 덮으면 안 된다
+    await expect(q.settle("e1")).resolves.toBe(false); // 다시 눌러도 그냥 지나가지 않는다
+    await expect(q.settle("e1")).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenLastCalledWith("e1", { content: "a" });
+    expect(q.hasUnsaved("e1")).toBe(false);
+  });
+
+  it("실패한 뒤 새로 고친 값이 저장되면 옛 값을 다시 보내지 않는다", async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined);
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    await q.settle("e1");
+    q.enqueue("e1", { content: "b" });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(q.hasUnsaved("e1")).toBe(false);
+    await expect(q.settle("e1")).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancel 은 실패해 남은 변경도 버린다", async () => {
+    const send = vi.fn().mockRejectedValue(new Error("x"));
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    await q.settle("e1");
+    q.cancel("e1");
+    expect(q.hasUnsaved("e1")).toBe(false);
+  });
 });

@@ -2,7 +2,7 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { AiProposal, AiProposalItem } from "@/entities/ai/model/types";
 import { RETRO_LIST_STALE_EVENT, emitAppEvent } from "@/shared/lib/appEvents";
 import { useUserColors } from "@/shared/lib/userColors";
-import { affectedRetros, affectedTodos, appliedItems, strOf } from "./proposal";
+import { affectedRetros, affectedTodos, appliedItems, settleIds, strOf } from "./proposal";
 import { markSummaryApplied } from "./summaryProgress";
 
 /** 화면에 쓰던 글을 어떻게 했는지 — 카드에 한 줄로 알린다. */
@@ -19,12 +19,22 @@ export function useProposalSync() {
     return kept.length > 0 ? "kept" : null;
   };
   const moveTo = async (items: AiProposalItem[], side: "before" | "after") => {
+    // 새로 만든 폴더의 id 는 제안에 없다. 회고는 다시 읽으면 알지만 요약 응답에는 폴더가 없어, 이름이 하나뿐일 때 이름으로 찾는다.
+    const isNew = (i: AiProposalItem) => side === "after" && !strOf(i.after, "folder_id");
+    const isSummary = (id: string) => !!app.state.entries.find((e) => e.id === id)?.isSummary;
+    const folders = items.some((i) => isNew(i) && i.entryId && isSummary(i.entryId))
+      ? await app.loadAllFolders().catch(() => null)
+      : null;
     await Promise.all(
       items.map((i) => {
         if (!i.entryId) return null;
         const folderId = strOf(i[side], "folder_id");
-        // 새로 만든 폴더의 id 는 제안에 없다 — 회고를 다시 읽어 안다.
-        if (side === "after" && !folderId) return app.reloadEntry(i.entryId);
+        if (isNew(i)) {
+          if (!isSummary(i.entryId)) return app.reloadEntry(i.entryId);
+          const same = (folders ?? []).filter((f) => f.name === strOf(i.after, "folder_name"));
+          if (same.length === 1) app.patchEntriesLocal([i.entryId], { folderId: same[0].id });
+          return null;
+        }
         app.patchEntriesLocal([i.entryId], { folderId });
         return null;
       }),
@@ -35,21 +45,14 @@ export function useProposalSync() {
   return {
     /**
      * 적용·되돌리기 전에 그 대상에 대기 중인 자동 저장을 먼저 보낸다. 화면에서 고친 글이 있으면 서버가 "그사이 바뀜"으로
-     * 막아 주므로 글을 잃지 않는다. 저장에 실패하면 false — 적용하지 않는다.
+     * 막아 주므로 글을 잃지 않는다. 저장에 실패하면 false — 적용하지도 되돌리지도 않는다.
      */
     settle: (p: AiProposal, items: AiProposalItem[]): Promise<boolean> => {
       const tags = p.kind === "tag_rename" || p.kind === "tag_delete";
       const names = new Set(tags ? items.flatMap((i) => [strOf(i.before, "name"), strOf(i.after, "name")]) : []);
-      return app.settleEdits({
-        todoIds: [
-          ...items.flatMap((i) => (i.todoId ? [i.todoId] : [])),
-          ...(tags ? app.state.todos.filter((x) => x.tags.some((g) => names.has(g))).map((x) => x.id) : []),
-        ],
-        entryIds: items.flatMap((i) => {
-          const id = i.entryId ?? (p.kind === "summary_generate" ? strOf(i.before, "summary_id") : null);
-          return id ? [id] : [];
-        }),
-      });
+      const ids = settleIds(p, items);
+      const tagged = tags ? app.state.todos.filter((x) => x.tags.some((g) => names.has(g))).map((x) => x.id) : [];
+      return app.settleEdits({ todoIds: [...ids.todoIds, ...tagged], entryIds: ids.entryIds });
     },
 
     afterApply: async (p: AiProposal): Promise<SyncNote> => {

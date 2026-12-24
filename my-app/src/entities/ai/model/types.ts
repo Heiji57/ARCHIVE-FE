@@ -176,6 +176,8 @@ export interface AiAppliedItem {
   htmlUrl: string | null;
   /** 만들기 시작한 요약 id(summary_generate). */
   summaryId: string | null;
+  /** 만들거나 고친 할 일 id(add 등). */
+  todoId: string | null;
   /** 만들거나 고친 회고 id(retro_draft·retro_edit 등). */
   entryId: string | null;
 }

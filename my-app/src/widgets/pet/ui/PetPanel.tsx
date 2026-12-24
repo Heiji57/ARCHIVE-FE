@@ -13,6 +13,10 @@ export interface PetPanelProps {
   hidden?: boolean;
   /** AI 가 답을 만드는 중. 그동안 보내지 않는다. */
   busy?: boolean;
+  /** 답을 만드는 중(보내는 중은 빼고). 끝나면 "마침"으로 친다. 없으면 busy. */
+  working?: boolean;
+  /** 마지막 일이 실패로 끝났는지 — 마침 동작을 하지 않는다. */
+  failed?: boolean;
   /** 데모 대본의 상태. 없으면 busy 로 정한다. */
   state?: PetState;
   /** 대화. 비어 있으면 인사와 부탁 예시를 보인다. */
@@ -45,6 +49,8 @@ export function PetPanel({
   docked,
   hidden = false,
   busy = false,
+  working = busy,
+  failed = false,
   state,
   thread,
   scrollKey,
@@ -69,11 +75,11 @@ export function PetPanel({
   const threadRef = useRef<HTMLDivElement>(null);
 
   // 렌더 중 이전 값과 비교해 상태를 맞춘다(effect 에서 setState 하지 않는다).
-  const [prevBusy, setPrevBusy] = useState(busy);
-  if (prevBusy !== busy) {
-    setPrevBusy(busy);
-    if (prevBusy && !busy) {
-      setJustDone(true);
+  const [prevWorking, setPrevWorking] = useState(working);
+  if (prevWorking !== working) {
+    setPrevWorking(working);
+    if (prevWorking && !working) {
+      if (!failed) setJustDone(true);
       if (!shown) setUnread(true);
     }
   }

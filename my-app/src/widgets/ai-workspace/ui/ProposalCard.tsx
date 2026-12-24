@@ -161,7 +161,10 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
 
   const undo = () =>
     run(async () => {
-      await sync.settle(proposal, appliedItems(proposal));
+      if (!(await sync.settle(proposal, appliedItems(proposal)))) {
+        setError(t("ai.proposal.unsaved"));
+        return;
+      }
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);

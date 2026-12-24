@@ -172,6 +172,24 @@ export function affectedRetros(items: AiProposalItem[]): Array<{ dateKey: string
   });
 }
 
+/**
+ * 적용·되돌리기 전에 저장을 먼저 끝내야 하는 할 일·회고 id. 새로 만든 것(add·retro_draft)의 id 는
+ * 항목에 없고 적용 결과에만 있다. 태그는 어느 할 일인지 제안에 없으므로 부르는 쪽이 더한다.
+ */
+export function settleIds(p: AiProposal, items: AiProposalItem[]): { todoIds: string[]; entryIds: string[] } {
+  const ids = (list: Array<string | null | undefined>) => [...new Set(list.filter((x): x is string => !!x))];
+  return {
+    todoIds: ids(items.flatMap((i) => [i.todoId, p.applied?.[i.key]?.todoId])),
+    entryIds: ids(
+      items.flatMap((i) => [
+        i.entryId,
+        p.applied?.[i.key]?.entryId,
+        p.kind === "summary_generate" ? strOf(i.before, "summary_id") : null,
+      ]),
+    ),
+  };
+}
+
 /** 태그 변화: 뺀 것, 더한 것, 그대로인 것. */
 export function tagChange(before: unknown, after: unknown): { removed: string[]; added: string[]; kept: string[] } {
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);

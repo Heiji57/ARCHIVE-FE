@@ -614,7 +614,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state.currentUser?.id]);
 
   // ─── API 모드: 서버 동기화 인프라(SSE 알림 스트림 + 캘린더 폴링 폴백) ────────
-  useServerSync({ userId: state.currentUser?.id, todos: state.todos, dispatch });
+  useServerSync({ userId: state.currentUser?.id, todos: state.todos, entries: state.entries, dispatch });
 
   // ─── API 모드 헬퍼 ──────────────────────────────────────────────────────────
   // 실패 시 일시적 토스트로 알린다 (네트워크 오류 메시지 재사용).
@@ -839,7 +839,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /** 이 회고들 중 아직 저장하지 않은 글이 있는 것 — 다시 읽은 값으로 덮지 않는다. */
   const unsavedEntryIds = useCallback(
     (entries: JournalEntry[]) =>
-      entries.map((e) => e.id).filter((id) => entryQueue.isPending(id) || summaryQueue.isPending(id)),
+      entries.map((e) => e.id).filter((id) => entryQueue.hasUnsaved(id) || summaryQueue.hasUnsaved(id)),
     [entryQueue, summaryQueue],
   );
 
@@ -1977,7 +1977,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         payload: {
           dateKeys: ok.map((r) => r.k),
           todos,
-          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.isPending(id)),
+          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.hasUnsaved(id)),
         },
       });
     },
@@ -1999,7 +1999,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         payload: {
           dateKeys: local.filter((k) => ok.some((r) => r.c.from <= k && k <= r.c.to)),
           todos,
-          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.isPending(id)),
+          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.hasUnsaved(id)),
         },
       });
     },
@@ -2029,7 +2029,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const entry = await (summary ? apiGetSummaryEntry(id) : apiGetEntry(id));
         // merge 는 이미 아는 요약의 본문을 지키므로, 요약은 upsert 로 새 글을 받는다.
         if (unsavedEntryIds([entry]).length > 0) dispatch({ type: "entries/merge", payload: { entries: [entry], keepIds: [id] } });
-        else dispatch({ type: "entry/upsert", payload: { entry } });
+        else {
+          dispatch({ type: "entry/upsert", payload: { entry } });
+          // upsert 는 폴더를 바꾸지 않는다(요약 응답에 폴더가 없어서). 회고 응답에는 있으므로 따로 맞춘다.
+          if (!summary) dispatch({ type: "entry/update", payload: { id, patch: { folderId: entry.folderId } } });
+        }
         return true;
       } catch {
         return false; // 다음 목록 조회에서 맞춰진다

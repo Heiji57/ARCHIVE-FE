@@ -38,6 +38,9 @@ describe("toProposal", () => {
     const id = (entry_id: unknown) => toProposal(raw({ applied: { i1: { entry_id, created: true } } })).applied?.i1.entryId;
     expect([id("e9"), id(null), id(3)]).toEqual(["e9", null, null]);
   });
+  it("적용해 만든 할 일 id 를 읽는다", () => {
+    expect(toProposal(raw({ applied: { i1: { todo_id: "t9", created: true } } })).applied?.i1.todoId).toBe("t9");
+  });
   it("GitHub 주소만 링크로 남긴다", () => {
     const url = (html_url: string) => toProposal(raw({ applied: { i1: { html_url } } })).applied?.i1.htmlUrl;
     expect(url("https://github.com/a/b/blob/main/x.md")).toBe("https://github.com/a/b/blob/main/x.md");

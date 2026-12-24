@@ -72,6 +72,7 @@ export function LivePet({ hidden }: { hidden: boolean }) {
     setSendError(null);
     void chat.send(text).then((f) => {
       if (!f || f.code === ABORTED) return;
+      if (f.code !== SENT_ELSEWHERE) setInput((cur) => cur || text); // 못 보낸 글은 돌려준다
       setSendError(f.code === SENT_ELSEWHERE ? t("ai.sentElsewhere") : errors.failure(f));
     });
   };
@@ -180,6 +181,8 @@ export function LivePet({ hidden }: { hidden: boolean }) {
       docked={route !== "retrospectives"}
       hidden={hidden}
       busy={busy}
+      working={turns.some((x) => !x.errorCode)}
+      failed={!!last?.errorCode}
       thread={thread}
       scrollKey={scrollKey}
       actions={actions}

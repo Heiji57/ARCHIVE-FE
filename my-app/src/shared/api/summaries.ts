@@ -332,6 +332,7 @@ export function streamSummary(
       if (ok) return open(true);
     }
     if (!res.ok || !res.body) {
+      terminalDispatched = true; // onError 로 알렸다 — 뒤에서 onTimeout 을 또 부르지 않게
       handlers.onError?.();
       return;
     }

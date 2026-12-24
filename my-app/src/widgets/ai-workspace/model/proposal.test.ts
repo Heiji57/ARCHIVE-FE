@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AI_PROPOSAL_KINDS, type AiProposal, type AiProposalItem } from "@/entities/ai/model/types";
 import {
-  affectedRetros, affectedTodos, appliedItems, applyKey, confirmPlan, doneKey, provenanceNotice, summaryRange, summaryTexts, tagChange,
+  affectedRetros, affectedTodos, appliedItems, applyKey, confirmPlan, doneKey, provenanceNotice, settleIds, summaryRange, summaryTexts, tagChange,
 } from "./proposal";
 import { slotItems } from "./slots";
 
@@ -37,6 +37,23 @@ describe("경고 창 판단", () => {
     const p = prop("tag_rename", [merge, rename]);
     expect(confirmPlan(p, [merge, rename])?.merge).toBe(true);
     expect(confirmPlan(p, [rename])).toBeNull();
+  });
+});
+
+describe("저장을 먼저 끝낼 대상", () => {
+  const res = { htmlUrl: null, summaryId: null, todoId: null, entryId: null };
+  it("적용 전: 항목의 대상", () => {
+    const items = [item({ todoId: "t1" }), item({ key: "i2", entryId: "e1" })];
+    expect(settleIds(prop("retro_edit", items), items)).toEqual({ todoIds: ["t1"], entryIds: ["e1"] });
+  });
+  it("되돌리기: 적용해 새로 만든 회고·할 일도", () => {
+    const items = [item(), item({ key: "i2" })];
+    const p = { ...prop("add", items), applied: { i1: { ...res, todoId: "t9" }, i2: { ...res, entryId: "e9" } } };
+    expect(settleIds(p, items)).toEqual({ todoIds: ["t9"], entryIds: ["e9"] });
+  });
+  it("요약 다시 만들기: 옛 요약", () => {
+    const items = [item({ before: { summary_id: "s1" } })];
+    expect(settleIds(prop("summary_generate", items), items).entryIds).toEqual(["s1"]);
   });
 });
 
@@ -84,7 +101,7 @@ describe("종류별", () => {
     expect([applyKey(p, p.items), doneKey(p)]).toEqual(["ai.proposal.apply.tag_merge", "ai.proposal.done.tag_merge"]);
   });
   it("일부만 적용했으면 적용한 항목만", () => {
-    const p = { ...prop("add", [item({ key: "a" }), item({ key: "b" })]), applied: { b: { htmlUrl: null, summaryId: null, entryId: null } } };
+    const p = { ...prop("add", [item({ key: "a" }), item({ key: "b" })]), applied: { b: { htmlUrl: null, summaryId: null, todoId: null, entryId: null } } };
     expect(appliedItems(p).map((i) => i.key)).toEqual(["b"]);
   });
 });

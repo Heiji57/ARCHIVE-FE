@@ -81,6 +81,7 @@ function toApplied(raw: unknown): Record<string, AiAppliedItem> | null {
         {
           htmlUrl: typeof url === "string" && url.startsWith(GITHUB_URL) ? url : null,
           summaryId: id("summary_id"),
+          todoId: id("todo_id"),
           entryId: id("entry_id"),
         },
       ];
