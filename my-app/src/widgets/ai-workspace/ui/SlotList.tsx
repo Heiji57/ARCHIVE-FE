@@ -1,17 +1,16 @@
 import { useMemo, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import { useTodayKey } from "@/app/providers/useToday";
 import type { AiProposal } from "@/entities/ai/model/types";
-import { addDays, fromDateKey, toDateKey } from "@/shared/lib/date";
-import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
+import { useTranslation } from "@/shared/lib/i18n";
 import { buildSlotDays, fmtMin, pickExpanded, slotItems, type SlotDay, type SlotLine } from "../model/slots";
 import { PlainText } from "./PlainText";
+import { useSlotText } from "./useSlotText";
 import "./slots.css";
 
 /**
  * AI 제안 미리보기 — "앞뒤 일정 사이에 끼우기"(시안 3안). 계산은 model/slots.ts.
- *  - AI 탭: 3일 이하는 모두 펼치고, 4일 이상이면 위에 날짜 알약 + 겹친 날·가까운 날 2개만 펼치고 나머지는 한 줄로 접는다.
- *  - 빗금이 카드(compact): 첫날(겹친 날이 있으면 그날)만 펼친다.
+ *  - 3일 이하는 모두 펼치고, 4일 이상이면 위에 날짜 알약 + 겹친 날·가까운 날 2개만 펼치고 나머지는 한 줄로 접는다.
+ *  - AI 탭에서만 쓴다. 빗금이는 SlotLines.
  * 넣음/뺌은 여러 항목이 있고 아직 확인 전일 때만.
  */
 export function SlotList({
@@ -20,18 +19,15 @@ export function SlotList({
   toggleable,
   busy,
   onToggle,
-  compact = false,
 }: {
   proposal: AiProposal;
   selected: Set<string>;
   toggleable: boolean;
   busy: boolean;
   onToggle: (key: string) => void;
-  compact?: boolean;
 }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const { state } = useArchiveApp();
-  const todayKey = useTodayKey();
   const [showAll, setShowAll] = useState(false);
   const pending = proposal.status === "pending";
   const isMove = proposal.kind === "move";
@@ -49,29 +45,12 @@ export function SlotList({
     [proposal, state.todos, pending],
   );
   const expanded = useMemo(
-    () => (showAll ? new Set(days.map((d) => d.date)) : pickExpanded(days, compact ? 1 : 2)),
-    [days, showAll, compact],
+    () => (showAll ? new Set(days.map((d) => d.date)) : pickExpanded(days, 2)),
+    [days, showAll],
   );
   const folded = days.filter((d) => !expanded.has(d.date));
 
-  const rel = useMemo(() => {
-    const today = fromDateKey(todayKey);
-    const m: Record<string, TranslationKey> = {
-      [toDateKey(addDays(today, -1))]: "ai.day.yesterday",
-      [todayKey]: "ai.day.today",
-      [toDateKey(addDays(today, 1))]: "ai.day.tomorrow",
-      [toDateKey(addDays(today, 2))]: "ai.day.after",
-    };
-    return m;
-  }, [todayKey]);
-  const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(fromDateKey(d));
-  const shortDay = (d: string) => fmt(d, { month: "numeric", day: "numeric", weekday: "short" });
-  const dayName = (d: string) => (rel[d] ? t(rel[d]) : fmt(d, { weekday: "short" }));
-  const dur = (m: number) => {
-    const h = Math.floor(m / 60);
-    const r = m % 60;
-    return h && r ? t("ai.dur.hm", { h, m: r }) : h ? t("ai.dur.h", { h }) : t("ai.dur.m", { m: r });
-  };
+  const { rel, shortDay, dayName, dur } = useSlotText();
   const fromText = (f: { date: string | null; time: string | null }) =>
     [f.date ? (rel[f.date] ? t(rel[f.date]) : shortDay(f.date)) : null, f.time].filter(Boolean).join(" ");
 
@@ -142,8 +121,8 @@ export function SlotList({
   const foldedClash = folded.filter((d) => d.clash).length;
 
   return (
-    <div className="sl" data-compact={compact || undefined}>
-      {days.length >= 4 && !compact ? (
+    <div className="sl">
+      {days.length >= 4 ? (
         <div className="sl-sum">
           {days.map((d) => (
             <span key={d.date} data-on={expanded.has(d.date) || undefined}>

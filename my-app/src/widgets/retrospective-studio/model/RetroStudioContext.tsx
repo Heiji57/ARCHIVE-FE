@@ -6,6 +6,7 @@ import type { FolderSummary } from "@/entities/folder/model/types";
 import type { SummaryKind } from "@/entities/summary/model/types";
 import { buildDemoTopics } from "@/entities/topic/model/demo";
 import { USE_API } from "@/shared/api/config";
+import { ENTRY_REMOVED_EVENT, RETRO_LIST_STALE_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 import { useTranslation } from "@/shared/lib/i18n";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
 import { defaultTitle } from "./format";
@@ -76,6 +77,26 @@ export function RetroStudioProvider({
   const list = useRetroList({ type, folder, q: q.trim(), range });
   const allFolders = useAllFolders(state.folders, true);
   const topicCount = useTopicCount(today);
+
+  // AI 제안이 서버의 회고를 바꿨다 — 목록과 폴더를 다시 읽고, 지운 회고를 열어 두었으면 목록으로 돌아간다.
+  const { refetch } = list;
+  const { invalidate } = allFolders;
+  const openId = p.view === "editor" ? p.entryId : undefined;
+  useEffect(
+    () =>
+      onAppEvent(RETRO_LIST_STALE_EVENT, () => {
+        refetch();
+        invalidate();
+      }),
+    [refetch, invalidate],
+  );
+  useEffect(
+    () =>
+      onAppEvent(ENTRY_REMOVED_EVENT, (id) => {
+        if (id === openId) navigate({});
+      }),
+    [openId, navigate],
+  );
 
   const toast = useCallback((title: string) => pushNotification("success", title, "", { transient: true }), [pushNotification]);
 

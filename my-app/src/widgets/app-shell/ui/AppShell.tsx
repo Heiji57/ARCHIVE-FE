@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { AppRoute } from "@/app/model/types";
 import { getSettingsSectionFromHash, type RetroRouteParams } from "@/app/router/navigation";
 import type { SettingsSection } from "@/shared/config/settingsSections";
+import { useFeatureSource } from "@/shared/lib/serverFeatures";
 import { GlobalSearch, useRegisterPaletteCommand } from "@/widgets/global-search";
 import { NotificationPanel } from "@/widgets/notifications";
+import { usePetEnabled } from "@/widgets/settings-sheet";
 import { RightPanelCtx, type RightPanelApi, type RightPanelTab } from "../model/rightPanel";
 import { SettingsSheetCtx, type SettingsSheetApi } from "../model/settingsSheet";
 import { ShellCtx, type ShellState } from "../model/shellSlots";
@@ -68,6 +70,13 @@ export function AppShell({ route, children, onNavigate, onRetroNavigate }: AppSh
     });
   }, []);
 
+  // ---------- 빗금이 ----------
+  // 오른쪽 패널과 같은 자리를 쓴다. 닫으면 열려 있던 오른쪽 패널이 다시 보인다.
+  const [petOpen, setPetOpenState] = useState(false);
+  const petSource = useFeatureSource("ai");
+  const [petEnabled] = usePetEnabled();
+  const petShown = petOpen && petEnabled && petSource !== "off" && shellRoute !== "ai";
+
   // ---------- 오른쪽 패널 ----------
   // 넓은 화면은 기본으로 열려 있고(기억함), 좁은 화면(1000px 이하)은 겹쳐 열리므로 기본으로 닫는다.
   const [rp, setRp] = useState<{ open: boolean; tab: RightPanelTab }>(() => {
@@ -76,9 +85,14 @@ export function AppShell({ route, children, onNavigate, onRetroNavigate }: AppSh
     return { open: o !== "0", tab: (tab as RightPanelTab) || "day" };
   });
   const [narrowOpen, setNarrowOpen] = useState(false);
-  const panelOpen = narrow ? narrowOpen : rp.open;
+  const panelOpen = !petShown && (narrow ? narrowOpen : rp.open);
+  const setPetOpen = useCallback((open: boolean) => {
+    setPetOpenState(open);
+    if (open) setNarrowOpen(false);
+  }, []);
   const setPanel = useCallback(
     (open: boolean, tab?: RightPanelTab) => {
+      if (open) setPetOpenState(false);
       if (narrow) setNarrowOpen(open);
       setRp((cur) => {
         const next = { open: narrow ? cur.open : open, tab: tab ?? cur.tab };
@@ -152,8 +166,11 @@ export function AppShell({ route, children, onNavigate, onRetroNavigate }: AppSh
       closeNotifications,
       notificationsOpen: notifOpen,
       openKeys: () => setKeysOpen(true),
+      petOpen,
+      setPetOpen,
+      petShown,
     }),
-    [shellRoute, onNavigate, onRetroNavigate, collapsed, toggleSidebar, closeNotifications, notifOpen],
+    [shellRoute, onNavigate, onRetroNavigate, collapsed, toggleSidebar, closeNotifications, notifOpen, petOpen, setPetOpen, petShown],
   );
 
   useRegisterPaletteCommand({

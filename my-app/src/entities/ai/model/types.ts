@@ -63,14 +63,72 @@ export interface AiMessage {
   /** 도구 호출 기록(모양은 서버 정의 없음) — 일반 텍스트(JSON)로만 보여 준다. */
   toolCalls: unknown[];
   createdAt: string;
+  /** assistant 메시지가 회고 질문이면 그 질문 묶음. 옛 백엔드·일반 답은 null. */
+  interview: AiRetroInterview | null;
+  /** user 메시지가 회고 질문에 보낸 대답이면 그 대답. 아니면 null. */
+  retroInterview: AiRetroInterviewReply | null;
+}
+
+// ─── 회고 인터뷰 ─────────────────────────────────────────────────────────────
+export type AiInterviewRetroType = "daily" | "weekly";
+
+/** 이번에 쓸(고칠) 회고. 질문이 없는 회고도 있다. 주간의 date 는 그 주의 시작일. */
+export interface AiInterviewRetro {
+  date: string;
+  type: AiInterviewRetroType;
+  mode: "create" | "edit";
+}
+
+export interface AiInterviewQuestion {
+  id: string;
+  date: string;
+  type: AiInterviewRetroType;
+  section: string;
+  question: string;
+  /** scale 은 1~5 정수. */
+  kind: "text" | "choice" | "scale";
+  options: string[];
+}
+
+export interface AiRetroInterview {
+  id: string;
+  round: number;
+  retros: AiInterviewRetro[];
+  questions: AiInterviewQuestion[];
+}
+
+/** 질문 id → 대답. 답하지 않은 질문은 키가 없다. */
+export type AiInterviewAnswers = Record<string, string | number>;
+
+export interface AiRetroInterviewReply {
+  id: string;
+  answers: AiInterviewAnswers;
+  skip: boolean;
+}
+
+/** 메시지를 보낼 때 같이 싣는 화면 맥락(서버가 읽는 것은 retroInterview 뿐). */
+export interface AiMessageContext {
+  retroInterview?: AiRetroInterviewReply;
 }
 
 // ─── 제안 ───────────────────────────────────────────────────────────────────
-export type AiProvenanceSource = "google_invite" | "github" | "ai_tainted" | "history";
+export type AiProvenanceSource =
+  | "google_invite"
+  | "github"
+  | "ai_commit"
+  | "ai_tainted"
+  | "ai_derived"
+  | "notification"
+  | "history";
 
 export interface AiProvenance {
-  /** 외부(다른 사람이 쓴) 데이터를 읽고 만든 제안 — 경고 + 적용 전 확인 필수. */
+  /** 외부(다른 사람이 쓴) 데이터를 읽고 만든 제안. */
   tainted: boolean;
+  /**
+   * 적용 전에 경고 창으로 확인받아야 하는지. 창을 띄울지는 이 값으로만 정한다(sources 로 다시 판단하지 않음).
+   * 옛 백엔드에는 없어 tainted 로 대신한다(shared/api/ai.ts).
+   */
+  confirmRequired: boolean;
   sources: AiProvenanceSource[];
   /** 지시문처럼 보여 AI 에게 숨긴 내용 수. */
   flagged: number;
@@ -81,26 +139,62 @@ export interface AiProvenance {
 export interface AiProposalItem {
   key: string;
   todoId: string | null;
+  /** 대상 회고 — retro_edit·retro_delete·retro_push·folder_move 에만. */
+  entryId: string | null;
   title: string;
+  /** 모양은 kind 마다 다르다(키는 snake_case, 시각은 UTC ISO). 새로 만드는 것은 null. */
   before: Record<string, unknown> | null;
-  after: Record<string, unknown>;
+  /** 지우는 제안(todo_delete·retro_delete·tag_delete)은 null. */
+  after: Record<string, unknown> | null;
   /** 같은 시간에 이미 있는 할 일 id — 겹침 경고. */
   clash: string[];
+  /** google_calendar: 연결된 Google 일정도 함께 바뀌거나 지워진다. */
+  effects: string[];
+  undoable: boolean;
 }
 
-export type AiProposalKind = "add" | "move" | "retro_draft";
+export const AI_PROPOSAL_KINDS = [
+  "add",
+  "move",
+  "todo_update",
+  "todo_delete",
+  "retro_draft",
+  "retro_edit",
+  "tag_rename",
+  "folder_move",
+  "retro_push",
+  "retro_delete",
+  "tag_delete",
+  "summary_generate",
+] as const;
+export type AiProposalKind = (typeof AI_PROPOSAL_KINDS)[number];
 export type AiProposalStatus = "pending" | "applied" | "dismissed" | "undone";
+
+/** 항목별 적용 결과에서 화면이 쓰는 값만. */
+export interface AiAppliedItem {
+  /** GitHub 로 보낸 파일 주소. https://github.com/ 로 시작하지 않으면 null(링크로 만들지 않는다). */
+  htmlUrl: string | null;
+  /** 만들기 시작한 요약 id(summary_generate). */
+  summaryId: string | null;
+  /** 만들거나 고친 할 일 id(add 등). */
+  todoId: string | null;
+  /** 만들거나 고친 회고 id(retro_draft·retro_edit 등). */
+  entryId: string | null;
+}
 
 export interface AiProposal {
   id: string;
   provenance: AiProvenance;
-  kind: AiProposalKind;
+  /** 이 화면이 모르는 새 종류면 null — "추가" 로 보여 주지 않고 새로고침을 안내한다. */
+  kind: AiProposalKind | null;
   summary: string;
   status: AiProposalStatus;
   conversationId: string | null;
   items: AiProposalItem[];
-  /** 실제로 적용된 항목 key(서버 applied 의 키). 적용 전·없으면 null. */
-  appliedKeys?: string[] | null;
+  /** 되돌릴 수 있는 항목이 있는지(적용 뒤에는 적용한 항목 기준). */
+  undoable: boolean;
+  /** 실제로 적용된 항목의 결과(키 = 항목 key). 적용 전·없으면 null. */
+  applied: Record<string, AiAppliedItem> | null;
 }
 
 // ─── 설정·기억·예약 ─────────────────────────────────────────────────────────

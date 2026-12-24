@@ -58,8 +58,9 @@ export function toMinutes(v: string | null): number | null {
 
 export const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-/** 제안 항목 → 날짜·시각을 읽은 항목. 날짜가 없는 항목(회고 초안 등)은 뺀다. */
+/** 제안 항목 → 날짜·시각을 읽은 항목. 일정에 끼워 넣는 추가·옮기기만 — 다른 종류는 날짜가 있어도 빈 목록. */
 export function slotItems(p: AiProposal): SlotItem[] {
+  if (p.kind !== "add" && p.kind !== "move") return [];
   const out: SlotItem[] = [];
   for (const it of p.items) {
     const date = str(it.after, "date_key", "dateKey");

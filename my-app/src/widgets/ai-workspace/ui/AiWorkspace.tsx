@@ -1,19 +1,19 @@
 /**
  * AI 비서 화면(실제 모드) — 시안 `prototypes/linear-shell/d-ai.html`(g1, 결과 2, 배경 10) 모양.
  *  - 왼쪽 사이드바: "AI 비서 · 새 대화" + "지난 대화" 목록(지우기).
- *  - 빈 화면: 인사 두 줄 + 가운데 입력창 + 제안 칩. 배경은 왼쪽 위·오른쪽 아래 인디고 빗금(대화 중에는 절반으로 옅게).
- *  - 대화: 부탁 한 줄 + 상태, 진행 막대와 단계 문구, 답, 결과 표(넣음/뺌, N개 추가, 되돌리기). 아래 고정 입력창.
+ *  - 빈 화면: 인사 두 줄 + 가운데 한 줄 입력창 + 제안 칩. 배경은 땅 너머로 번지는 빛(AiHorizon), 대화 중에는 없음.
+ *  - 대화: 부탁, 진행 막대와 단계 문구, 답 또는 하나씩 묻는 회고 질문(InterviewTalk), 제안 카드. 아래 고정 입력창에서 질문에도 답한다.
  * 서버 전용 기능 — 데모는 AiHome(대본)이 그린다.
  *
  * 보안(지시서 7장):
  *  - 답·메시지·제안·toolCalls 는 PlainText(텍스트 노드)로만 그린다 — 이미지·HTML·링크 미리보기 없음.
  *  - 외부 데이터를 읽은 대화는 범위가 좁다는 안내와 "새 대화" 버튼을 대화 위에 둔다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
-import type { AiMessage, AiUsage } from "@/entities/ai/model/types";
-import { apiErrorMessageKey, apiGetAiUsage } from "@/shared/api";
+import type { AiUsage } from "@/entities/ai/model/types";
+import { apiGetAiUsage } from "@/shared/api";
 import { useTranslation } from "@/shared/lib/i18n";
 import {
   AI_CONVERSATION_DELETED_EVENT,
@@ -22,7 +22,13 @@ import {
   emitAppEvent,
   onAppEvent,
 } from "@/shared/lib/appEvents";
-import { ABORTED, SENT_ELSEWHERE, useAiChat, type AiTurn, type SendFailure } from "../model/useAiChat";
+import { groupExchanges, openInterview, settledIndex, type Exchange } from "../model/exchanges";
+import { ABORTED, SENT_ELSEWHERE, useAiChat, type AiTurn } from "../model/useAiChat";
+import { ANSWER_MAX } from "../model/interview";
+import { useAiErrorText } from "../model/useAiErrorText";
+import { useInterviewTalk } from "../model/useInterviewTalk";
+import { AiHorizon } from "./AiHorizon";
+import { InterviewTalk } from "./InterviewTalk";
 import { PlainText, ToolCallsText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
 // 시안 결과 화면의 공통 모양(ag-·ap-: 인사, 칩, 스레드, 결과 표, 진행 막대)은 데모(AiHome)와 같은 CSS 를 쓴다.
@@ -44,21 +50,6 @@ const SUGGESTIONS = [
   { key: "move", labelKey: "ai.home.sug.move", ask: "오늘 못 끝낸 일 내일로 옮겨줘" },
 ] as const;
 
-/** 메시지를 "부탁 하나 + 그 답들" 묶음으로. */
-interface Exchange {
-  key: string;
-  ask: AiMessage | null;
-  answers: AiMessage[];
-}
-function groupExchanges(messages: AiMessage[]): Exchange[] {
-  const out: Exchange[] = [];
-  for (const m of messages) {
-    if (m.role === "user" || out.length === 0) out.push({ key: m.id, ask: m.role === "user" ? m : null, answers: [] });
-    if (m.role === "assistant") out[out.length - 1].answers.push(m);
-  }
-  return out;
-}
-
 /** 진행 막대(시안 aiv ap2): 지나간 단계는 옅게, 지금 단계는 밝게. 서버가 단계 수를 미리 주지 않으므로 받은 만큼 + 1칸. */
 function LiveProgress({ steps, label }: { steps: string[]; label: string }) {
   const n = Math.max(3, steps.length + 1);
@@ -74,30 +65,34 @@ function LiveProgress({ steps, label }: { steps: string[]; label: string }) {
   );
 }
 
-/** 시안 입력창: 테두리 있는 글 칸 + 안쪽 아래 도구 줄(빠른 채우기, 보내기). */
+/** 입력창: 한 줄로 시작해 쓰는 만큼 늘어나는 글 칸 + 보내기 아이콘. */
 function Composer({
   value,
   onChange,
   onSend,
   busy,
   placeholder,
-  tools,
+  maxLength = 4000,
+  extra,
+  inputRef,
 }: {
   value: string;
   onChange: (v: string) => void;
   onSend: () => void;
   busy: boolean;
   placeholder: string;
-  tools?: ReactNode;
+  maxLength?: number;
+  /** 보내기 왼쪽 버튼(답 적기와 다른 부탁을 오간다). */
+  extra?: ReactNode;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   const { t } = useTranslation();
-  const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    const ta = ref.current;
+    const ta = inputRef.current;
     if (!ta) return;
     ta.style.height = "auto";
-    ta.style.height = `${Math.min(260, ta.scrollHeight + 2)}px`;
-  }, [value]);
+    ta.style.height = `${Math.min(260, ta.scrollHeight)}px`;
+  }, [value, inputRef]);
   return (
     <form
       className="aw-cmp"
@@ -107,11 +102,11 @@ function Composer({
       }}
     >
       <textarea
-        ref={ref}
+        ref={inputRef}
         rows={1}
-        maxLength={4000}
+        maxLength={maxLength}
         placeholder={placeholder}
-        aria-label={t("ai.home.placeholder")}
+        aria-label={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -121,15 +116,12 @@ function Composer({
           }
         }}
       />
-      <div className="aw-cbar">
-        {tools}
-        <span className="sp" />
-        <button type="submit" className="aw-go" disabled={busy || !value.trim()} aria-label={t("ai.send")}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 19V5M6 11l6-6 6 6" />
-          </svg>
-        </button>
-      </div>
+      {extra}
+      <button type="submit" className="aw-go" disabled={busy || !value.trim()} aria-label={t("ai.send")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19V5M6 11l6-6 6 6" />
+        </svg>
+      </button>
     </form>
   );
 }
@@ -138,8 +130,9 @@ function Composer({
 export type AiWorkspaceFrame = ComponentType<{ sidebar?: ReactNode; toolbar?: ReactNode; children?: ReactNode }>;
 
 /** 실제 모드의 AI 비서 화면(AiPage 가 데모가 아닐 때만 그린다). 대화 목록은 셸 사이드바에 그린다. */
-export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
+export function AiWorkspace({ frame: Frame, onShowRetros }: { frame: AiWorkspaceFrame; onShowRetros: () => void }) {
   const { t } = useTranslation();
+  const errors = useAiErrorText();
   const { state } = useArchiveApp();
   const [initialId] = useState(conversationIdFromUrl);
   const chat = useAiChat(initialId);
@@ -147,9 +140,9 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { turns, messages, proposals, select } = chat;
-  const busy = turns.some((tn) => !tn.errorCode);
+  const { turns, messages, proposals, select, busy } = chat;
 
   // 이미 AI 화면에 있을 때 알림 링크로 다른 대화를 여는 경우.
   useEffect(() => onAppEvent(OPEN_CONVERSATION_EVENT, select), [select]);
@@ -169,45 +162,42 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
       .catch(() => setUsage(null));
   }, [messages.length]);
 
-  // 새 차례·진행이 오면 스레드 맨 아래로.
+  const exchanges = useMemo(() => groupExchanges(messages, turns), [messages, turns]);
+  const talk = useInterviewTalk(openInterview(exchanges, messages), busy, chat.send);
+  const answering = !!talk?.answering;
+
+  // 새 차례·진행·질문이 오면 스레드 맨 아래로.
+  const asking = talk?.current?.id;
+  const talkError = talk?.error;
   useEffect(() => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length, turns, proposals.length]);
+    // 누른 버튼(보기, 건너뛰기)이 사라져 갈 곳을 잃은 키보드는 입력칸으로. 손가락으로 쓰는 기기는 자판이 올라오므로 두지 않는다.
+    if (asking && document.activeElement === document.body && window.matchMedia("(hover: hover)").matches)
+      inputRef.current?.focus({ preventScroll: true });
+  }, [messages.length, turns, proposals.length, asking, talkError]);
 
   const startNew = () => {
     setSendError(null);
     chat.startNew();
   };
 
-  const exchanges = useMemo(() => groupExchanges(messages), [messages]);
-  const liveByAsk = useMemo(() => new Map(turns.map((tn) => [tn.userMessageId, tn])), [turns]);
   // 진행 중 차례의 제안은 그 차례 아래에, 끝난 제안은 지난 대화 뒤에. 같은 id 는 한 번만.
   const liveIds = useMemo(() => new Set(turns.flatMap((tn) => tn.proposals.map((p) => p.id))), [turns]);
   const settled = proposals.filter((p) => !liveIds.has(p.id));
-  const anyTainted = [...proposals, ...turns.flatMap((tn) => tn.proposals)].some((p) => p.provenance.tainted);
-  // 끝난 제안은 마지막으로 끝난 묶음(진행 중 묶음 바로 앞, 없으면 맨 끝 묶음)의 답 아래에 붙인다.
-  // 서버가 제안과 메시지를 잇는 값을 주지 않으므로 대화의 끝난 제안을 한곳에 모은다.
-  // 실패한 차례(errorCode)는 안내만 남아 있으므로 "진행 중"으로 치지 않는다.
-  const firstLive = exchanges.findIndex((x) => {
-    const tn = x.ask ? liveByAsk.get(x.ask.id) : undefined;
-    return !!tn && !tn.errorCode;
-  });
-  const settledAt = (firstLive === -1 ? exchanges.length : firstLive) - 1;
-  const settledCards = settled.map((p) => (
-    <ProposalCard key={p.id} variant="table" proposal={p} onChange={chat.replaceProposal} onStartNew={startNew} />
-  ));
-
-  const failureText = (f: SendFailure) => {
-    const key = apiErrorMessageKey(f.code);
-    if (!key) return t("auth.error.network");
-    return t(key, f.details ? { used: f.details.used, limit: f.details.limit } : { used: "?", limit: "?" });
-  };
-  const errorText = (code: string) => {
-    const key = apiErrorMessageKey(code);
-    return key ? t(key, { used: "?", limit: "?" }) : t("error.INTERNAL_ERROR");
-  };
-
+  const narrowed = [...proposals, ...turns.flatMap((tn) => tn.proposals)].some((p) => p.provenance.confirmRequired);
+  const settledAt = settledIndex(exchanges);
+  const card = (p: (typeof proposals)[number]) => (
+    <ProposalCard
+      key={p.id}
+      variant="table"
+      proposal={p}
+      onChange={chat.replaceProposal}
+      onStartNew={startNew}
+      onShowRetros={onShowRetros}
+    />
+  );
+  const settledCards = settled.map(card);
   const submit = useCallback(
     async (raw: string) => {
       const text = raw.trim();
@@ -224,10 +214,10 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
       }
       // 보내기 전 중단(대화 전환 등)이면 오류 없이, 실패면 안내와 함께 입력 글을 되돌린다.
       // 단, 그사이 새로 쓴 글은 덮지 않는다.
-      if (failure.code !== ABORTED) setSendError(failureText(failure));
+      if (failure.code !== ABORTED) setSendError(errors.failure(failure));
       setDraft((cur) => (cur ? cur : text));
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- failureText 는 t 에만 의존
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- errors 는 t 에만 의존
     [chat.send, t, busy],
   );
 
@@ -238,20 +228,19 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
     <>
       {/* 차례는 끝나면 목록에서 빠지므로, 오류가 없으면 아직 일하는 중 — 답 글이 오기 시작해도 진행 막대는 남긴다. */}
       {!tn.errorCode ? <LiveProgress steps={tn.steps} label={t("ai.thinking")} /> : null}
-      {!tn.text && !tn.errorCode ? (
+      {!tn.text && !tn.interview && !tn.errorCode ? (
         <div className="ap-sk" aria-hidden="true">
           <i />
           <i />
           <i />
         </div>
       ) : null}
-      {tn.text ? <PlainText text={tn.text} className="ap-say" /> : null}
-      {tn.proposals.map((p) => (
-        <ProposalCard key={p.id} variant="table" proposal={p} onChange={chat.replaceProposal} onStartNew={startNew} />
-      ))}
+      {/* 질문은 글로도 오지만 질문 대화가 대신한다. */}
+      {tn.text && !tn.interview ? <PlainText text={tn.text} className="ap-say" /> : null}
+      {tn.proposals.map(card)}
       {tn.errorCode ? (
         <p className="aw-err" role="alert">
-          {errorText(tn.errorCode)}
+          {errors.code(tn.errorCode)}
         </p>
       ) : null}
     </>
@@ -299,29 +288,10 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
     </>
   );
 
-  const fillTools = (
-    <>
-      <button type="button" className="aw-tool" onClick={() => setDraft(SUGGESTIONS[0].ask)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4" y="4" width="16" height="16" rx="4" />
-          <path d="m8.5 12 2.5 2.5 4.5-5" />
-        </svg>
-        {t("ai.result.col.todo")}
-      </button>
-      <button type="button" className="aw-tool" onClick={() => setDraft(SUGGESTIONS[1].ask)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 3h9l3 3v15H6z" />
-          <path d="M9 11h6M9 15h4" />
-        </svg>
-        {t("ai.result.retro")}
-      </button>
-    </>
-  );
-
   return (
     <Frame sidebar={sidebar} toolbar={toolbar}>
       <div className={`ag-page aw-page ${hasThread ? "talk" : "land"}`}>
-        <div className="aw-bg" aria-hidden="true" />
+        {hasThread ? null : <AiHorizon />}
         {!hasThread ? (
           <div className="ag-home">
             <div className="ag-home-in">
@@ -335,12 +305,12 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
                 {t("ai.home.greeting")}
               </h1>
               <Composer
+                inputRef={inputRef}
                 value={draft}
                 onChange={setDraft}
                 onSend={() => void submit(draft)}
                 busy={busy}
                 placeholder={t("ai.home.placeholder")}
-                tools={fillTools}
               />
               {sendError ? (
                 <p className="aw-err" role="alert">
@@ -360,7 +330,7 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
           <>
             <div ref={threadRef} className="ag-th">
               <div className="ag-th-in">
-                {anyTainted ? (
+                {narrowed ? (
                   <div className="aw-scope" role="note">
                     <span>{t("ai.scopeHint")}</span>
                     <button type="button" className="ap-b" onClick={startNew}>
@@ -368,28 +338,27 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
                     </button>
                   </div>
                 ) : null}
-                {chat.loadError ? <p className="aw-err">{errorText(chat.loadError)}</p> : null}
-                {exchanges.map((x, i) => {
-                  const tn = x.ask ? liveByAsk.get(x.ask.id) : undefined;
-                  return (
-                    <div key={x.key} className="aw-group">
-                      {i === 0 && settledAt < 0 ? settledCards : null}
-                      <article className="ag-turn">
-                        {/* 내 부탁은 오른쪽 말풍선(시안 d-ai.html .ax-u). 진행 중임은 아래 진행 막대가 보여 준다. */}
-                        {x.ask ? <PlainText text={x.ask.content} className="ag-you" /> : null}
-                        {x.answers.map((m) => (
-                          <div key={m.id} className="aw-ans">
-                            <PlainText text={m.content} className="ap-say" />
-                            <ToolCallsText toolCalls={m.toolCalls} label={t("ai.toolCalls")} />
-                          </div>
-                        ))}
-                        {i === settledAt ? settledCards : null}
-                        {tn ? liveTurn(tn) : null}
-                      </article>
-                    </div>
-                  );
-                })}
-                {exchanges.length === 0 ? settledCards : null}
+                {chat.loadError ? <p className="aw-err">{errors.code(chat.loadError)}</p> : null}
+                {settledAt < 0 ? settledCards : null}
+                {exchanges.map((x: Exchange, i) => (
+                  <article key={x.key} className="ag-turn">
+                    {/* 질문에 보낸 답("답변을 보냈어요")은 위의 질문 대화에 이미 있다. 내 부탁은 오른쪽 말풍선(시안 d-ai.html .ax-u). 진행 중임은 아래 진행 막대가 보여 준다. */}
+                    {x.ask && !x.ask.retroInterview ? <PlainText text={x.ask.content} className="ag-you" /> : null}
+                    {x.answers.map((m) =>
+                      m.interview && m.toolCalls.length === 0 ? null : (
+                        <div key={m.id} className="aw-ans">
+                          {m.interview ? null : <PlainText text={m.content} className="ap-say" />}
+                          <ToolCallsText toolCalls={m.toolCalls} label={t("ai.toolCalls")} />
+                        </div>
+                      ),
+                    )}
+                    {i === settledAt ? settledCards : null}
+                    {x.turn ? liveTurn(x.turn) : null}
+                    {x.interviews.map((iv) => (
+                      <InterviewTalk key={iv.id} interview={iv} messages={messages} busy={busy} talk={talk} bubble="ag-you" />
+                    ))}
+                  </article>
+                ))}
               </div>
             </div>
             <div className="ag-dock">
@@ -399,12 +368,21 @@ export function AiWorkspace({ frame: Frame }: { frame: AiWorkspaceFrame }) {
                 </p>
               ) : null}
               <Composer
-                value={draft}
-                onChange={setDraft}
-                onSend={() => void submit(draft)}
+                inputRef={inputRef}
+                // 답과 다른 부탁은 글을 따로 둔다 — 오갈 때 섞이지 않게.
+                value={talk && answering ? talk.text : draft}
+                onChange={talk && answering ? talk.setText : setDraft}
+                onSend={() => (talk && answering ? talk.answer(talk.text) : void submit(draft))}
                 busy={busy}
-                placeholder={t("ai.thread.placeholder")}
-                tools={fillTools}
+                placeholder={t(answering ? "ai.talk.answer" : talk?.current ? "ai.talk.other" : "ai.thread.placeholder")}
+                maxLength={answering ? ANSWER_MAX : undefined}
+                extra={
+                  talk?.current ? (
+                    <button type="button" className="aw-cmp-x" onClick={() => talk.setAnswering(!answering)}>
+                      {t(answering ? "ai.talk.toOther" : "ai.talk.toAnswer")}
+                    </button>
+                  ) : null
+                }
               />
             </div>
           </>

@@ -3,8 +3,10 @@ import type { AppAction } from "@/app/model/actions";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { Todo } from "@/entities/todo/model/types";
 import { isDemoMode } from "@/app/config/demo";
+import { useLatestRef } from "@/shared/lib/useLatestRef";
 import {
   USE_API,
+  apiGetSummaryEntry,
   apiListNotifications,
   apiListSummaries,
   apiListTodos,
@@ -14,6 +16,7 @@ import {
 export interface UseServerSyncArgs {
   userId: string | undefined;
   todos: Todo[];
+  entries: JournalEntry[];
   dispatch: Dispatch<AppAction>;
 }
 
@@ -23,9 +26,11 @@ export interface UseServerSyncArgs {
  *  2. 캘린더 동기화 폴링 폴백 — SSE 이벤트 유실 대비 pending/syncing 할 일 재조회.
  * 데모/mock 모드에서는 아무 것도 하지 않는다.
  */
-export function useServerSync({ userId, todos, dispatch }: UseServerSyncArgs) {
+export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyncArgs) {
   // 이미 처리한 summary 알림 ID — 재연결 replay 와 per-summary SSE 중복 처리 방지.
   const processedNotifIdsRef = useRef<Set<string>>(new Set());
+
+  const entriesRef = useLatestRef(entries);
 
   // 모든 요약 타입을 재조회해 state 에 upsert — 토스트 없이 silent 갱신.
   const refetchSummaries = useCallback(async () => {
@@ -38,10 +43,23 @@ export function useServerSync({ userId, todos, dispatch }: UseServerSyncArgs) {
       for (const entry of [...weekly, ...monthly, ...annual]) {
         dispatch({ type: "entry/upsert", payload: { entry } });
       }
+      // 위 목록은 완료된 요약만 준다. "만드는 중"으로 남은 것은 하나씩 읽어 실패도 반영한다
+      // (만드는 중이면 편집기가 글을 가리므로, 지켜보던 화면을 닫아도 풀려야 한다).
+      const listed = new Set([...weekly, ...monthly, ...annual].map((e) => e.id));
+      const stuck = entriesRef.current.filter(
+        (e) => e.isSummary && (e.status === "pending" || e.status === "in_progress") && !listed.has(e.id),
+      );
+      await Promise.all(
+        stuck.map((e) =>
+          apiGetSummaryEntry(e.id)
+            .then((entry) => dispatch({ type: "entry/upsert", payload: { entry } }))
+            .catch(() => {}),
+        ),
+      );
     } catch {
       /* 네트워크 오류 — 다음 재연결 시 보정 */
     }
-  }, [dispatch]);
+  }, [dispatch, entriesRef]);
 
   // ─── 실시간 알림 SSE 구독 (자동 재연결) ───────────────────────────────────
   useEffect(() => {

@@ -23,8 +23,15 @@ export interface CoalescingQueue<P extends object> {
   cancel(key: string): void;
   /** key 에 아직 보내지 않았거나 보내는 중인 변경이 있는지. */
   isPending(key: string): boolean;
+  /** isPending 이거나, 저장에 실패해 서버에 없는 변경이 남아 있는지 — 서버 값으로 덮으면 안 된다. */
+  hasUnsaved(key: string): boolean;
   /** key 에 아직 보내지 않은(누적 중인) patch. 없으면 null. */
   peek(key: string): P | null;
+  /**
+   * 대기 중인 변경(앞서 저장에 실패한 것 포함)을 바로 보내고 전송이 모두 끝나기를 기다린다. 하나라도 실패하면 false.
+   * 서버가 같은 항목을 바꾸기 전에(AI 제안 적용) 화면에서 고친 것을 먼저 저장해 두는 용도.
+   */
+  settle(key: string): Promise<boolean>;
 }
 
 interface Entry<P> {
@@ -33,6 +40,9 @@ interface Entry<P> {
   inflight: boolean;
   /** in-flight 동안 새 patch 가 쌓였는지. */
   dirty: boolean;
+  /** settle 로 기다리는 쪽. 모두 끝나면 성공 여부를 알린다. */
+  waiters: Array<(ok: boolean) => void>;
+  failed: boolean;
 }
 
 export function createCoalescingQueue<P extends object>(opts: {
@@ -53,6 +63,18 @@ export function createCoalescingQueue<P extends object>(opts: {
   };
   const merge = opts.merge ?? defaultMerge;
   const entries = new Map<string, Entry<P>>();
+  /** 저장에 실패해 서버에 없는 변경. 저절로 다시 보내지 않고 settle 때만 다시 보낸다. */
+  const unsaved = new Map<string, P>();
+  /** 새 값이 저장되면 같은 필드의 옛 실패는 잊는다. */
+  const saved = (key: string, payload: P) => {
+    const left = unsaved.get(key);
+    if (!left) return;
+    const rest = Object.fromEntries(Object.entries(left).filter(([k]) => !(k in payload)));
+    if (Object.keys(rest).length > 0) unsaved.set(key, rest as P);
+    else unsaved.delete(key);
+  };
+
+  const newEntry = (): Entry<P> => ({ patch: {} as P, timer: null, inflight: false, dirty: false, waiters: [], failed: false });
 
   const clearTimer = (e: Entry<P>) => {
     if (e.timer !== null) {
@@ -75,7 +97,13 @@ export function createCoalescingQueue<P extends object>(opts: {
     e.dirty = false;
     e.patch = {} as P; // 다음 사이클을 위해 누적 초기화
     void send(key, payload)
-      .catch((err) => onError?.(key, err))
+      .then(() => saved(key, payload))
+      .catch((err) => {
+        e.failed = true;
+        const left = unsaved.get(key);
+        unsaved.set(key, left ? merge(left, payload) : payload);
+        onError?.(key, err);
+      })
       .finally(() => {
         const cur = entries.get(key);
         if (!cur) return;
@@ -85,6 +113,7 @@ export function createCoalescingQueue<P extends object>(opts: {
           dispatchSend(key);
         } else if (cur.timer === null) {
           entries.delete(key);
+          for (const done of cur.waiters) done(!cur.failed);
         }
       });
   };
@@ -93,7 +122,7 @@ export function createCoalescingQueue<P extends object>(opts: {
     enqueue(key, patch) {
       let e = entries.get(key);
       if (!e) {
-        e = { patch: {} as P, timer: null, inflight: false, dirty: false };
+        e = newEntry();
         entries.set(key, e);
       }
       e.patch = merge(e.patch, patch);
@@ -118,16 +147,37 @@ export function createCoalescingQueue<P extends object>(opts: {
       const e = entries.get(key);
       return !!e && (e.inflight || e.timer !== null || e.dirty);
     },
+    hasUnsaved(key) {
+      return unsaved.has(key) || this.isPending(key);
+    },
     peek(key) {
       const e = entries.get(key);
       return e && Object.keys(e.patch).length > 0 ? e.patch : null;
     },
+    settle(key) {
+      const left = unsaved.get(key);
+      let e = entries.get(key);
+      if (!e) {
+        if (!left) return Promise.resolve(true);
+        e = newEntry();
+        entries.set(key, e);
+      }
+      const cur = e;
+      if (left) cur.patch = merge(left, cur.patch);
+      return new Promise((resolve) => {
+        cur.waiters.push(resolve);
+        if (left || cur.timer !== null) dispatchSend(key);
+      });
+    },
     cancel(key) {
+      unsaved.delete(key);
       const e = entries.get(key);
       if (!e) return;
       clearTimer(e);
-      if (!e.inflight) entries.delete(key);
-      else {
+      if (!e.inflight) {
+        entries.delete(key);
+        for (const done of e.waiters) done(true);
+      } else {
         e.patch = {} as P;
         e.dirty = false;
       }

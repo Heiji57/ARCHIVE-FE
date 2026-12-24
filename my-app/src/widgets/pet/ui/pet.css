@@ -7,6 +7,13 @@
   stroke-width: 2.4;
 }
 
+.hx .hx-base {
+  fill: #4b4f59;
+}
+.hx[data-small] .hx-h {
+  stroke: #c3c7d0;
+}
+
 /* ── fill 애니메이션 (done 상태) ── */
 .hx .hx-fill {
   fill: var(--done, #4caf50);

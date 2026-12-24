@@ -12,6 +12,13 @@ export const AI_CONVERSATION_UPDATED_EVENT = "archive:ai-conversation-updated";
 /** AI 대화를 지웠다(detail = 대화 id). 그 대화를 이어 가던 빗금이는 새 대화로 돌아간다. */
 export const AI_CONVERSATION_DELETED_EVENT = "archive:ai-conversation-deleted";
 
+/** 회고 목록·폴더 내용이 서버에서 바뀌었다(detail = "all"). 열려 있는 회고 화면이 목록과 폴더를 다시 읽는다. */
+export const RETRO_LIST_STALE_EVENT = "archive:retro-list-stale";
+/** 회고가 휴지통으로 갔다(detail = 회고 id). 그 회고를 열어 둔 편집기는 목록으로 돌아간다. */
+export const ENTRY_REMOVED_EVENT = "archive:entry-removed";
+/** 그 이름의 태그가 없어졌다 — 지웠거나 이름이 바뀜(detail = 옛 태그 이름). 그 태그로 거르고 있던 화면은 거르기를 푼다. */
+export const TAG_REMOVED_EVENT = "archive:tag-removed";
+
 /** 창 이벤트로 id 하나를 알린다. */
 export function emitAppEvent(name: string, id: string): void {
   window.dispatchEvent(new CustomEvent(name, { detail: id }));
