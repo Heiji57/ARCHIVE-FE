@@ -97,4 +97,52 @@ describe("coalesce settle", () => {
     q.cancel("e1");
     expect(q.hasUnsaved("e1")).toBe(false);
   });
+
+  it("새 값을 보내는 중이면 앞서 실패한 옛 값을 다시 보내지 않는다", async () => {
+    let finish = () => {};
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("x"))
+      .mockImplementationOnce(() => new Promise<void>((r) => (finish = r)))
+      .mockResolvedValue(undefined);
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "옛 글" });
+    await vi.advanceTimersByTimeAsync(1000);
+    q.enqueue("e1", { content: "새 글" });
+    await vi.advanceTimersByTimeAsync(1000);
+    const done = q.settle("e1");
+    finish();
+    await expect(done).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenLastCalledWith("e1", { content: "새 글" });
+  });
+
+  it("취소한 전송이 나중에 실패해도 남기지 않는다", async () => {
+    let fail = () => {};
+    const send = vi.fn().mockImplementationOnce(() => new Promise<void>((_, r) => (fail = () => r(new Error("x")))));
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    q.flush("e1");
+    q.cancel("e1");
+    fail();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(q.hasUnsaved("e1")).toBe(false);
+    await expect(q.settle("e1")).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("changedSince: 읽는 사이에 고쳤거나 저장이 끝났는지", async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    const before = q.mark();
+    expect(q.changedSince("e1", before)).toBe(false);
+    q.enqueue("e1", { content: "a" });
+    const during = q.mark(); // 고친 뒤, 저장되기 전에 읽기 시작
+    await q.settle("e1");
+    expect(q.hasUnsaved("e1")).toBe(false);
+    expect(q.changedSince("e1", before)).toBe(true);
+    expect(q.changedSince("e1", during)).toBe(true);
+    expect(q.changedSince("e1", q.mark())).toBe(false);
+    expect(q.changedSince("e2", before)).toBe(false);
+  });
 });

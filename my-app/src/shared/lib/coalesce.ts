@@ -25,6 +25,12 @@ export interface CoalescingQueue<P extends object> {
   isPending(key: string): boolean;
   /** isPending 이거나, 저장에 실패해 서버에 없는 변경이 남아 있는지 — 서버 값으로 덮으면 안 된다. */
   hasUnsaved(key: string): boolean;
+  /**
+   * 서버 값을 읽기 시작할 때 mark() 를 받아 두고, 읽은 뒤 changedSince 로 그사이 고쳤거나 저장이 끝났는지 본다.
+   * 그랬다면 읽은 값이 화면의 글보다 옛것일 수 있다(저장이 이미 끝났으면 hasUnsaved 로는 알 수 없다).
+   */
+  mark(): number;
+  changedSince(key: string, mark: number): boolean;
   /** key 에 아직 보내지 않은(누적 중인) patch. 없으면 null. */
   peek(key: string): P | null;
   /**
@@ -42,7 +48,8 @@ interface Entry<P> {
   dirty: boolean;
   /** settle 로 기다리는 쪽. 모두 끝나면 성공 여부를 알린다. */
   waiters: Array<(ok: boolean) => void>;
-  failed: boolean;
+  /** 지금 보내고 있는 patch. */
+  sending: P | null;
 }
 
 export function createCoalescingQueue<P extends object>(opts: {
@@ -65,16 +72,22 @@ export function createCoalescingQueue<P extends object>(opts: {
   const entries = new Map<string, Entry<P>>();
   /** 저장에 실패해 서버에 없는 변경. 저절로 다시 보내지 않고 settle 때만 다시 보낸다. */
   const unsaved = new Map<string, P>();
+  /** 고치거나 저장이 끝난 순서. */
+  const touched = new Map<string, number>();
+  let clock = 0;
+  const touch = (key: string) => void touched.set(key, ++clock);
+  const without = (patch: P, covered: object) =>
+    Object.fromEntries(Object.entries(patch).filter(([k]) => !(k in covered))) as P;
   /** 새 값이 저장되면 같은 필드의 옛 실패는 잊는다. */
   const saved = (key: string, payload: P) => {
     const left = unsaved.get(key);
     if (!left) return;
-    const rest = Object.fromEntries(Object.entries(left).filter(([k]) => !(k in payload)));
-    if (Object.keys(rest).length > 0) unsaved.set(key, rest as P);
+    const rest = without(left, payload);
+    if (Object.keys(rest).length > 0) unsaved.set(key, rest);
     else unsaved.delete(key);
   };
 
-  const newEntry = (): Entry<P> => ({ patch: {} as P, timer: null, inflight: false, dirty: false, waiters: [], failed: false });
+  const newEntry = (): Entry<P> => ({ patch: {} as P, timer: null, inflight: false, dirty: false, waiters: [], sending: null });
 
   const clearTimer = (e: Entry<P>) => {
     if (e.timer !== null) {
@@ -94,32 +107,38 @@ export function createCoalescingQueue<P extends object>(opts: {
     }
     const payload = e.patch;
     e.inflight = true;
+    e.sending = payload;
     e.dirty = false;
     e.patch = {} as P; // 다음 사이클을 위해 누적 초기화
     void send(key, payload)
       .then(() => saved(key, payload))
       .catch((err) => {
-        e.failed = true;
-        const left = unsaved.get(key);
-        unsaved.set(key, left ? merge(left, payload) : payload);
+        // 보내는 중에 cancel 한 것은 버린 값이다 — 남겨 두면 다음 settle 때 되살아난다.
+        if (e.sending === payload) {
+          const left = unsaved.get(key);
+          unsaved.set(key, left ? merge(left, payload) : payload);
+        }
         onError?.(key, err);
       })
       .finally(() => {
+        touch(key);
         const cur = entries.get(key);
         if (!cur) return;
         cur.inflight = false;
+        cur.sending = null;
         if (cur.dirty) {
           // 전송 중 쌓인 변경을 한 번 더 보낸다.
           dispatchSend(key);
         } else if (cur.timer === null) {
           entries.delete(key);
-          for (const done of cur.waiters) done(!cur.failed);
+          for (const done of cur.waiters) done(!unsaved.has(key));
         }
       });
   };
 
   return {
     enqueue(key, patch) {
+      touch(key);
       let e = entries.get(key);
       if (!e) {
         e = newEntry();
@@ -150,13 +169,18 @@ export function createCoalescingQueue<P extends object>(opts: {
     hasUnsaved(key) {
       return unsaved.has(key) || this.isPending(key);
     },
+    mark: () => clock,
+    changedSince: (key, mark) => (touched.get(key) ?? 0) > mark,
     peek(key) {
       const e = entries.get(key);
       return e && Object.keys(e.patch).length > 0 ? e.patch : null;
     },
     settle(key) {
-      const left = unsaved.get(key);
       let e = entries.get(key);
+      const lost = unsaved.get(key);
+      // 같은 필드의 새 값을 보내는 중이면 옛 값은 다시 보내지 않는다.
+      const rest = lost && without(lost, e?.sending ?? {});
+      const left = rest && Object.keys(rest).length > 0 ? rest : null;
       if (!e) {
         if (!left) return Promise.resolve(true);
         e = newEntry();
@@ -180,6 +204,7 @@ export function createCoalescingQueue<P extends object>(opts: {
       } else {
         e.patch = {} as P;
         e.dirty = false;
+        e.sending = null;
       }
     },
   };

@@ -11,6 +11,8 @@ export type SummaryProgress = "making" | "done" | "failed" | "late";
 /** 적용하고 이만큼은 스트림이 옛 상태를 줄 수 있다. */
 export const FRESH_MS = 3000;
 const MAX_RETRY = 3;
+/** 오래 걸리면 이만큼마다 한 번만 본다. */
+export const LATE_MS = 60_000;
 
 export interface WatchDeps {
   stream: typeof streamSummary;
@@ -25,7 +27,7 @@ const realDeps: WatchDeps = {
     apiGetSummary(id)
       .then((s) => s.status)
       .catch((e: unknown) => {
-        if (isApiError(e) && e.httpStatus === 404) return null;
+        if (isApiError(e) && e.code === "RETRO_SUMMARY_NOT_FOUND") return null;
         throw e;
       }),
   now: () => Date.now(),
@@ -51,10 +53,17 @@ export function watchSummary(
     if (stopped) return;
     timer = setTimeout(() => void check(), FRESH_MS);
   };
-  const again = () => {
-    // 연결이 자꾸 끊기면 계속 두드리지 않는다. 끝나면 서버 알림이 온다.
+  /** 오래 걸린다고 알리고 드물게 다시 본다 — 끝나면 카드도 바뀌어야 한다. */
+  const late = () => {
     if (stopped) return;
-    if (++retries > MAX_RETRY) onChange("late");
+    onChange("late");
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void check(true), LATE_MS);
+  };
+  const again = () => {
+    // 연결이 자꾸 끊기면 계속 두드리지 않는다.
+    if (stopped) return;
+    if (++retries > MAX_RETRY) late();
     else later();
   };
   const settle = (s: SummaryProgress) => {
@@ -83,7 +92,7 @@ export function watchSummary(
     if (status === "completed") onChange("done");
     else if (status === "failed") onChange("failed");
     else if (status === null) onChange(null);
-    else if (timedOut) onChange("late");
+    else if (timedOut) late();
     else {
       onChange("making");
       open();

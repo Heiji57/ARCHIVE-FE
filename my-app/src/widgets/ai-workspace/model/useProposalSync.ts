@@ -32,7 +32,9 @@ export function useProposalSync() {
         if (isNew(i)) {
           if (!isSummary(i.entryId)) return app.reloadEntry(i.entryId);
           const same = (folders ?? []).filter((f) => f.name === strOf(i.after, "folder_name"));
-          if (same.length === 1) app.patchEntriesLocal([i.entryId], { folderId: same[0].id });
+          const top = same.filter((f) => f.parentFolderId === null); // 하위 폴더에 같은 이름이 있을 수 있다
+          const made = top.length === 1 ? top[0] : same.length === 1 ? same[0] : null;
+          if (made) app.patchEntriesLocal([i.entryId], { folderId: made.id });
           return null;
         }
         app.patchEntriesLocal([i.entryId], { folderId });

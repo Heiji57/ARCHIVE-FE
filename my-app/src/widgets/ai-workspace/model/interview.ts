@@ -1,4 +1,5 @@
 /** 회고 질문의 순수 계산 — 상태, 묶기, 대답 만들기. */
+import { ANSWER_MAX } from "@/entities/ai/lib/interview";
 import type {
   AiInterviewAnswers,
   AiInterviewQuestion,
@@ -8,8 +9,7 @@ import type {
   AiRetroInterviewReply,
 } from "@/entities/ai/model/types";
 
-/** 답 하나의 최대 길이(api.yaml AiRetroInterviewReply.answers). */
-export const ANSWER_MAX = 1000;
+export { ANSWER_MAX };
 export const SCALE = [1, 2, 3, 4, 5] as const;
 
 /** 질문 하나에 적던 답. 건너뛰어도 적은 것은 남겨 두어 다시 누르면 돌아온다. */

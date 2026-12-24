@@ -10,6 +10,9 @@ import type {
   AiRetroInterviewReply,
 } from "../model/types";
 
+/** 답 하나의 최대 길이(api.yaml AiRetroInterviewReply.answers). 이보다 긴 보기는 골라도 보낼 수 없어 뺀다. */
+export const ANSWER_MAX = 1000;
+
 const obj = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -34,7 +37,7 @@ function parseQuestion(raw: unknown): AiInterviewQuestion | null {
     section: typeof q.section === "string" ? q.section : "",
     question: q.question,
     kind: q.kind,
-    options: Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === "string") : [],
+    options: Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === "string" && o.length <= ANSWER_MAX) : [],
   };
 }
 

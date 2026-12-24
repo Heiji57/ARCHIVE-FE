@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AiInterviewQuestion, AiRetroInterview } from "@/entities/ai/model/types";
 import type { InterviewDraft } from "./interview";
-import { buildReply, currentQuestion, reask, skipRest, spoken, talkRows } from "./interviewTalk";
+import { buildReply, currentQuestion, isSkipCommand, reask, skipRest, spoken, talkRows } from "./interviewTalk";
 
 const q = (id: string, over: Partial<AiInterviewQuestion> = {}): AiInterviewQuestion => ({
   id, date: "2026-12-24", type: "daily", section: "", question: id, kind: "text", options: [], ...over,
@@ -23,6 +23,12 @@ describe("spoken: 말한 답을 질문 종류에 맞게", () => {
     for (const bad of ["0", "6", "4.5", "좋음", "44"]) expect(spoken(card.questions[2], bad)).toBeNull();
   });
   it("빈 글은 답이 아니다", () => expect(spoken(card.questions[0], "   ")).toBeNull());
+});
+
+it("isSkipCommand: 같은 글자의 보기가 있으면 건너뛰기가 아니라 답이다", () => {
+  expect(isSkipCommand(card.questions[1], " Skip ", "Skip")).toBe(true);
+  expect(isSkipCommand(q("d", { kind: "choice", options: ["Skip", "Run"] }), "Skip", "Skip")).toBe(false);
+  expect(isSkipCommand(card.questions[0], "TTL", "Skip")).toBe(false);
 });
 
 describe("currentQuestion", () => {
