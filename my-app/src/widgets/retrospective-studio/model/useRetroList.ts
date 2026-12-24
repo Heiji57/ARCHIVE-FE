@@ -32,6 +32,8 @@ export interface RetroListResult {
   /** null: 아직 모름, false: 데모/mock(로컬 목록). */
   serverMode: boolean | null;
   refetch: () => void;
+  /** 첫 쪽부터 다시 받는다 — 다른 곳에서 바뀌어 앞쪽 순서가 달라졌을 수 있을 때. */
+  refresh: () => void;
 }
 
 const matchQ = (e: JournalEntry, q: string) => {
@@ -152,5 +154,9 @@ export function useRetroList(query: RetroListQuery): RetroListResult {
     error: error && mode !== false,
     serverMode: mode,
     refetch: () => setTick((t) => t + 1),
+    refresh: () => {
+      setPaging({ ...cur, page: 1 });
+      setTick((t) => t + 1);
+    },
   };
 }

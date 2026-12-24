@@ -124,7 +124,9 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
     const inside = rootRef.current?.contains(document.activeElement) || document.activeElement === document.body;
     try {
       await fn();
-      if (inside) rootRef.current?.focus({ preventScroll: true });
+      // 기다리는 사이 다른 곳(입력칸)으로 옮겼으면 뺏지 않는다.
+      const at = document.activeElement;
+      if (inside && (at === document.body || rootRef.current?.contains(at))) rootRef.current?.focus({ preventScroll: true });
     } catch (e) {
       const detail = isApiError(e) ? confirmRequiredDetail(e) : null;
       const plan = detail ? confirmPlan(proposal, chosen, true) : null;
@@ -150,7 +152,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       // 요약은 적용한 시각을 먼저 적어 둬야 카드가 진행을 바르게 읽는다 — 화면 맞추기를 먼저 시작한다.
       const synced = sync.afterApply(next);
       onChange(next);
-      void synced.then(setNote);
+      setNote(await synced); // 화면을 다 맞출 때까지 되돌리기를 막는다 — 늦게 끝난 맞추기가 되돌린 것을 덮지 않게
     });
 
   const onApplyClick = () => {
@@ -168,7 +170,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);
-      void sync.afterUndo(proposal, res.skipped).then(setNote);
+      setNote(await sync.afterUndo(proposal, res.skipped));
     });
 
   const dismiss = () => run(async () => onChange(await apiDismissAiProposal(proposal.id)));

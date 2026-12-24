@@ -168,7 +168,7 @@ export function LivePet({ hidden }: { hidden: boolean }) {
           <Plus size={18} aria-hidden="true" />
         </button>
       ) : null}
-      <button type="button" className="pet-ib" onClick={openInTab} title={t("ai.hatch.openTab")} aria-label={t("ai.hatch.openTab")}>
+      <button type="button" className="pet-ib" onClick={openInTab} disabled={busy && !chat.activeId} title={t("ai.hatch.openTab")} aria-label={t("ai.hatch.openTab")}>
         <Maximize2 size={18} aria-hidden="true" />
       </button>
     </>

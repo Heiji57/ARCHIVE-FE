@@ -3,9 +3,12 @@ import type { AiInterviewQuestion, AiMessageContext, AiRetroInterview } from "@/
 import { useTranslation } from "@/shared/lib/i18n";
 import type { AnswerDraft, InterviewDraft } from "./interview";
 import { setInterviewDraft, useInterviewDraft } from "./interviewDrafts";
-import { buildReply, currentQuestion, reask, skipRest, spoken } from "./interviewTalk";
+import { buildReply, currentQuestion, isSkipCommand, reask, skipRest, spoken } from "./interviewTalk";
 import { SENT_ELSEWHERE, type SendFailure } from "./useAiChat";
 import { useAiErrorText } from "./useAiErrorText";
+
+/** 답을 보내는 중인 질문 묶음. 빗금이와 AI 탭은 busy 가 따로라, 같은 답을 두 번 보내지 않게 여기서 함께 막는다. */
+const submitting = new Set<string>();
 
 export interface InterviewTalkApi {
   interview: AiRetroInterview;
@@ -50,10 +53,13 @@ export function useInterviewTalk(
   const current = currentQuestion(interview, draft);
 
   const send = async (answers: InterviewDraft) => {
-    if (busy) return;
+    if (busy || submitting.has(id)) return;
     setFailed(null);
     const reply = buildReply(interview, answers);
-    const failure = await onSend(t(reply.skip ? "ai.interview.sentSkip" : "ai.interview.sent"), { retroInterview: reply });
+    submitting.add(id);
+    const failure = await onSend(t(reply.skip ? "ai.interview.sentSkip" : "ai.interview.sent"), { retroInterview: reply }).finally(() =>
+      submitting.delete(id),
+    );
     if (failure && failure.code !== SENT_ELSEWHERE) setFailed({ id, text: errors.failure(failure) });
     else setInterviewDraft(id, null);
   };
@@ -79,7 +85,7 @@ export function useInterviewTalk(
     },
     answer: (text) => {
       if (!current || !text.trim()) return;
-      const said = text.trim() === t("ai.talk.skip") ? { skipped: true } : spoken(current, text);
+      const said = isSkipCommand(current, text, t("ai.talk.skip")) ? { skipped: true } : spoken(current, text);
       if (said) put(current, said);
       else setFailed({ id, text: t("ai.talk.scaleOnly") });
     },

@@ -55,12 +55,14 @@ function RetroText({ content }: { content: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const short = plainExcerpt(content, 400);
+  // 좁은 패널에서 세 줄을 넘을 수 있으면 펼치기를 둔다 — 저장하기 전에 다 읽을 수 있어야 한다.
+  const more = content.trim() !== short || short.length > 60;
   return (
     <div className="pr-text">
-      <div className={open ? undefined : "pr-clamp"} style={{ "--lines": 3 } as React.CSSProperties}>
+      <div className={open || !more ? undefined : "pr-clamp"} style={{ "--lines": 3 } as React.CSSProperties}>
         <PlainText text={open ? content : short} />
       </div>
-      {content.trim() !== short ? (
+      {more ? (
         <button type="button" className="pr-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {t(open ? "ai.proposal.collapse" : "ai.proposal.expand")}
         </button>

@@ -13,6 +13,8 @@ import {
   streamNotifications,
 } from "@/shared/api";
 
+const isGenerating = (e: JournalEntry) => e.status === "pending" || e.status === "in_progress";
+
 export interface UseServerSyncArgs {
   userId: string | undefined;
   todos: Todo[];
@@ -47,12 +49,15 @@ export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyn
       // (만드는 중이면 편집기가 글을 가리므로, 지켜보던 화면을 닫아도 풀려야 한다).
       const listed = new Set([...weekly, ...monthly, ...annual].map((e) => e.id));
       const stuck = entriesRef.current.filter(
-        (e) => e.isSummary && (e.status === "pending" || e.status === "in_progress") && !listed.has(e.id),
+        (e) => e.isSummary && isGenerating(e) && !listed.has(e.id),
       );
       await Promise.all(
         stuck.map((e) =>
           apiGetSummaryEntry(e.id)
-            .then((entry) => dispatch({ type: "entry/upsert", payload: { entry } }))
+            .then((entry) => {
+              // 늦게 온 "만드는 중"이 이미 끝난 요약을 되돌리지 않게, 끝난 것만 반영한다.
+              if (!isGenerating(entry)) dispatch({ type: "entry/upsert", payload: { entry } });
+            })
             .catch(() => {}),
         ),
       );

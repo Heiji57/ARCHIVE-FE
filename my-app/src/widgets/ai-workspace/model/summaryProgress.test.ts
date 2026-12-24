@@ -70,6 +70,17 @@ describe("watchSummary", () => {
     await tick(0);
     expect(r.seen).toEqual(["making", "late"]);
   });
+  it("오래 걸린 뒤에도 끝나면 알린다", async () => {
+    const r = rig(["in_progress", "in_progress", "completed"]);
+    r.start(Date.now());
+    await tick(300_000);
+    r.streams[0].onTimeout?.();
+    await tick(0);
+    await tick(60_000);
+    expect(r.seen.at(-1)).toBe("late");
+    await tick(60_000);
+    expect(r.seen.at(-1)).toBe("done");
+  });
   it("새로고침 뒤에는 GET 으로 정한다", async () => {
     const done = rig(["completed"]);
     done.start(null);

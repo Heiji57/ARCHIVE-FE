@@ -200,6 +200,7 @@ export function PetPanel({
           ref={btnRef}
           type="button"
           className="pet-btn"
+          data-st={petState}
           data-unread={unread || undefined}
           onClick={show}
           aria-label={t("ai.hatch.label")}

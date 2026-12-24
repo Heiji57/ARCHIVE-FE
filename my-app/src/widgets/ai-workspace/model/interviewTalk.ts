@@ -23,6 +23,10 @@ export function currentQuestion(interview: AiRetroInterview, draft: InterviewDra
   return interview.questions.find((q) => !isSettled(q, draft[q.id])) ?? null;
 }
 
+/** 적은 글이 "건너뛰기" 명령인지. 같은 글자의 보기가 있으면 그 보기를 고른 것이다. */
+export const isSkipCommand = (q: AiInterviewQuestion, raw: string, command: string): boolean =>
+  raw.trim() === command && !(q.kind === "choice" && q.options.includes(command));
+
 /** 입력칸에 적어 보낸 글 → 답. 답이 될 수 없으면(빈 글, 1~5 가 아닌 점수) null. */
 export function spoken(q: AiInterviewQuestion, raw: string): AnswerDraft | null {
   const text = raw.trim();

@@ -101,6 +101,10 @@ describe("groupExchanges", () => {
 describe("parseInterview", () => {
   const good = iv();
   it("정상", () => expect(parseInterview(good)).toEqual(good));
+  it("보낼 수 없이 긴 보기는 뺀다", () => {
+    const raw = { ...good, questions: [q("q1", { kind: "choice", options: ["가", "나".repeat(1001)] })] };
+    expect(parseInterview(raw)?.questions[0].options).toEqual(["가"]);
+  });
   it.each([
     ["null", null],
     ["id 없음", { ...good, id: "" }],
