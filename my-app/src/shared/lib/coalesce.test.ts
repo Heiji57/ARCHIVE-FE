@@ -1,0 +1,66 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCoalescingQueue } from "./coalesce";
+
+type Patch = { content?: string };
+
+describe("coalesce settle", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { setTimeout, clearTimeout });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("대기 중인 것이 없으면 바로 끝난다", async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    await expect(q.settle("e1")).resolves.toBe(true);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("기다리지 않고 보낸 뒤 전송이 끝나야 끝난다", async () => {
+    let finish = () => {};
+    const send = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    const done = vi.fn();
+    void q.settle("e1").then(done);
+    expect(send).toHaveBeenCalledWith("e1", { content: "a" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledWith(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("보내는 중에 쌓인 변경까지 보낸 뒤 끝난다", async () => {
+    const finish: Array<() => void> = [];
+    const send = vi.fn(() => new Promise<void>((r) => finish.push(r)));
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    q.flush("e1");
+    q.enqueue("e1", { content: "ab" });
+    const done = vi.fn();
+    void q.settle("e1").then(done);
+    finish[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send).toHaveBeenLastCalledWith("e1", { content: "ab" });
+    expect(done).not.toHaveBeenCalled();
+    finish[1]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledWith(true);
+  });
+
+  it("저장에 실패하면 false, 다음 저장이 되면 다시 true", async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue(undefined);
+    const q = createCoalescingQueue<Patch>({ delayMs: 1000, send });
+    q.enqueue("e1", { content: "a" });
+    await expect(q.settle("e1")).resolves.toBe(false);
+    q.enqueue("e1", { content: "b" });
+    await expect(q.settle("e1")).resolves.toBe(true);
+  });
+});

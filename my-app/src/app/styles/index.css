@@ -58,6 +58,7 @@
 @import "./widgets/landing.css";
 @import "./widgets/integration.css";
 @import "./widgets/overflow.css";
+@import "./widgets/scene.css";
 
 /* 7. Legacy aliases (apple-* back-compat) */
 @import "./legacy/apple.css";

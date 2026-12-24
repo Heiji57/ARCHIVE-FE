@@ -40,6 +40,11 @@
   font-weight: 600;
 }
 
+/* 빗금이 패널 폭 — 패널(pet-panel.css)과 비우는 자리가 같이 쓴다 */
+:root {
+  --sh-pet: 400px;
+}
+
 /* ---------- 바탕 배치 ---------- */
 .sh-app {
   --sh-side: 232px;
@@ -56,6 +61,15 @@
 }
 .sh-app[data-rail] {
   grid-template-columns: var(--sh-side) minmax(0, 1fr) auto var(--sh-strip);
+}
+/* 빗금이가 옆자리에 앉으면 그만큼 비운다. 좁은 화면은 겹쳐 열리므로 비우지 않는다 */
+@media (min-width: 1101px) {
+  .sh-app[data-pet] {
+    grid-template-columns: var(--sh-side) minmax(0, 1fr) var(--sh-pet);
+  }
+  .sh-app[data-rail][data-pet] {
+    grid-template-columns: var(--sh-side) minmax(0, 1fr) var(--sh-pet) var(--sh-strip);
+  }
 }
 .sh-app[data-collapsed] {
   --sh-side: 52px;

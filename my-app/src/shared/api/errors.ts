@@ -9,7 +9,8 @@ import type { TranslationKey } from "@/shared/lib/i18n";
  *  - TODO_BATCH_FAILED            `[{ id, code }]`
  *  - AI_USAGE_LIMIT_EXCEEDED      `[{ scope: "day"|"month", used, limit }]`
  *  - AI_SUGGESTION_STALE          `[{ todoId }]`
- *  - AI_PROPOSAL_STALE            `[{ key, todoId }]`
+ *  - AI_PROPOSAL_STALE            `[{ key, todoId, entryId? }]`
+ *  - RETRO_SUMMARY_RATE_LIMIT_EXCEEDED `[{ summaryType, limit, windowSeconds, retryAfterSeconds }]`
  *  - AI_PROPOSAL_CONFIRM_REQUIRED `[{ sources, flagged }]`
  *  - TOPIC_LIMIT_REACHED          `[{ limit }]`
  * 코드별 모양은 아래 detailsOf* 헬퍼에서 한 번만 좁힌다.
@@ -138,6 +139,17 @@ const MAPPED_CODES = [
   "AI_SCHEDULE_LIMIT_EXCEEDED",
   "AI_SCHEDULE_NOT_FOUND",
   "JOURNAL_ENTRY_ALREADY_EXISTS",
+  "JOURNAL_ENTRY_NOT_FOUND",
+  "TODO_NOT_FOUND",
+  "FOLDER_NOT_FOUND",
+  "FOLDER_NAME_DUPLICATED",
+  "GITHUB_CONNECTION_NOT_FOUND",
+  "GITHUB_TOKEN_INVALID",
+  "GITHUB_PUSH_TARGET_NOT_SET",
+  "GITHUB_REPOSITORY_NOT_LINKED",
+  "GITHUB_PUSH_FAILED",
+  "GITHUB_API_UNAVAILABLE",
+  "RETRO_SUMMARY_RATE_LIMIT_EXCEEDED",
   "TIMEOUT",
   "INTERNAL_ERROR",
 ] as const;
@@ -188,4 +200,11 @@ export function confirmRequiredDetail(
     sources: Array.isArray(d["sources"]) ? d["sources"].map(String) : [],
     flagged: typeof d["flagged"] === "number" ? d["flagged"] : 0,
   };
+}
+
+/** RETRO_SUMMARY_RATE_LIMIT_EXCEEDED — 다시 만들 수 있을 때까지 남은 초. 모르면 null. */
+export function summaryRetryAfter(e: ApiError): number | null {
+  if (e.code !== "RETRO_SUMMARY_RATE_LIMIT_EXCEEDED") return null;
+  const s = e.details[0]?.["retryAfterSeconds"];
+  return typeof s === "number" && s > 0 ? s : null;
 }

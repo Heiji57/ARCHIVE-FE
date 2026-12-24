@@ -1,0 +1,440 @@
+/* AI 제안 카드(ProposalCard). AI 탭은 넓게, 빗금이([data-compact])는 좁게 — 구조는 같다. */
+
+.pr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+.pr:focus {
+  outline: 0;
+}
+.pr :is(p, dl, dd, h3, ul) {
+  margin: 0;
+  padding: 0;
+}
+.ag-res.pr {
+  border: 1px solid var(--ag-rule-strong);
+  background: var(--ag-surface-2);
+}
+.pr-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pr-h h3 {
+  min-width: 0;
+  font: 600 17px/1.45 var(--font);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.pr-badge {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--ag-rule-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ag-ink-2);
+  white-space: nowrap;
+}
+.pr-sum {
+  color: var(--ag-ink-2);
+  overflow-wrap: anywhere;
+}
+.pr-meta,
+.pr-note {
+  font-size: 14px;
+  color: var(--ag-ink-3);
+}
+.pr-warn {
+  font-size: 14px;
+  color: var(--ag-warn);
+}
+.pr-err {
+  font-size: 14px;
+  color: oklch(74% 0.14 32);
+}
+.pr-alert {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 12px;
+}
+
+/* 항목 */
+.pr-its {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+.pr-it {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--ag-rule-strong);
+}
+.pr-it:last-child {
+  padding-bottom: 0;
+}
+.pr-it-b {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pr-it-t {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.pr-it[data-off] {
+  opacity: 0.55;
+}
+.pr-it[data-off] :is(.pr-it-t, .pr-to) {
+  text-decoration: line-through;
+}
+.pr .sl-tg {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  border-color: var(--ag-rule-strong);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+/* 이전 → 이후 */
+.pr-line {
+  overflow-wrap: anywhere;
+}
+.pr-ch {
+  overflow-wrap: anywhere;
+}
+.pr-from {
+  color: var(--ag-ink-3);
+}
+.pr-to {
+  font-weight: 500;
+  color: var(--ink);
+}
+.pr-line .pr-badge {
+  margin-left: 8px;
+}
+.pr-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pr-fields > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+}
+.pr-fields dt {
+  color: var(--ag-ink-3);
+}
+.pr-fields dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pr-tag {
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--ag-rule-strong);
+  border-radius: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pr-tag[data-t="del"] {
+  color: var(--ag-ink-3);
+}
+.pr-tag[data-t="add"] {
+  border-color: var(--ag-ok);
+}
+
+/* 긴 글 */
+.pr-text,
+.pr-fold {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ag-ink-2);
+}
+.pr .ai-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pr-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: var(--lines);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pr-more,
+.pr-link {
+  padding: 4px 0;
+  font: 500 14px var(--font);
+  color: var(--ag-accent-text);
+}
+.pr-link {
+  align-self: flex-start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pr-line .pr-link {
+  margin-left: 8px;
+}
+.pr-fold summary {
+  font-size: 14px;
+  color: var(--ag-ink-3);
+  cursor: pointer;
+}
+.pr-fold .ai-plain {
+  max-height: 260px;
+  margin-top: 8px;
+  overflow: auto;
+}
+
+/* 줄 단위 비교: 색과 함께 +/− 를 붙인다 */
+.df {
+  min-width: 0;
+  padding: 8px 0;
+  border: 1px solid var(--ag-rule);
+  border-radius: 10px;
+  background: var(--ag-surface);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.df-l {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  padding: 1px 12px;
+  color: var(--ag-ink-3);
+}
+.df-l > .ai-plain {
+  grid-column: 2;
+  min-height: 1.6em;
+}
+.df-l[data-t="add"] {
+  background: color-mix(in srgb, var(--ag-ok) 14%, transparent);
+  color: var(--ink);
+}
+.df-l[data-t="del"] {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--ag-ink-2);
+}
+.pr .df-skip {
+  padding: 4px 12px 4px 28px;
+  color: var(--ag-ink-4);
+}
+
+/* 아래 줄과 버튼(회고 질문 대화도 같이 쓴다) */
+.pr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.pr-msg {
+  flex: 1;
+  min-width: 0;
+  color: var(--ag-ink-2);
+}
+.pr-b {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: 500 15px var(--font);
+  color: var(--ag-ink-2);
+  white-space: nowrap;
+}
+.pr-b:hover {
+  background: oklch(29% 0.014 275);
+  color: var(--ink);
+}
+.pr-b.p {
+  background: var(--ink);
+  font-weight: 600;
+  color: var(--canvas);
+}
+.pr-b.p:hover {
+  background: var(--ink2);
+}
+.pr-b.d {
+  background: var(--color-danger);
+  font-weight: 600;
+  color: #fff;
+}
+.pr-b.d:hover {
+  background: var(--color-danger-focus);
+}
+.pr-b:is(:disabled, .p:disabled, .d:disabled) {
+  background: oklch(29% 0.014 275);
+  color: var(--ag-ink-3);
+  cursor: default;
+}
+:is(.pr-b, .pr-more, .pr-link, .pr-fold summary):focus-visible {
+  outline: 2px solid var(--primary-h);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 확인 창 본문 */
+.pr-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pr-confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pr-confirm strong {
+  color: var(--color-ink);
+}
+.pr-confirm-ext {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider-soft);
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .pr {
+    padding: 18px 16px;
+  }
+}
+
+/* ---------- 빗금이 옆자리: 카드 안에 또 카드를 두지 않고 대화 속에 바로 놓는다 ---------- */
+.pr[data-compact] {
+  gap: 12px;
+  padding: 0;
+}
+.pr-h[hidden] {
+  display: none;
+}
+.pet-panel :is(.pr, .pr-b, .pr-more, .pr-link, .pr-text, .pr-fold, .pr-meta, .pr-note, .pr-warn, .pr-err, .pr-tag, .df) {
+  font-size: 16px;
+}
+.pr[data-compact] .pr-h h3 {
+  font-size: 16px;
+}
+.pr[data-compact] :is(.pr-badge, .pr-fold summary, .pr .df-skip) {
+  font-size: 12px;
+}
+.pr[data-compact] .pr-sum {
+  color: var(--ink);
+}
+.pr[data-compact] :is(.pr-meta, .pr-note) {
+  color: var(--ink3);
+}
+.pr[data-compact] .pr-its {
+  border-bottom: 1px solid var(--line2);
+}
+.pr[data-compact] .pr-it {
+  align-items: center;
+  padding: 12px 0;
+  border-color: var(--line2);
+}
+.pr[data-compact] .pr-it-b {
+  gap: 2px;
+}
+.pr[data-compact] .pr-it-t {
+  font-weight: 600;
+}
+.pr[data-compact] .pr-fields > div {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.pet-panel .pr-b {
+  padding: 0 14px;
+  border-radius: 12px;
+}
+.pr[data-compact] .pr-msg {
+  flex: 1 1 128px;
+}
+/* 고르기: 동그란 체크. 글자는 aria-label 이 대신한다 */
+.pr[data-compact] .sl-tg {
+  position: relative;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 1.5px solid var(--ink4);
+  border-radius: 50%;
+}
+.pr[data-compact] .sl-tg > span {
+  display: none;
+}
+.pr[data-compact] .sl-tg::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.pr[data-compact] .sl-tg[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.pr[data-compact] .sl-tg[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 7.5px;
+  top: 3.5px;
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+
+/* 회고 탭의 카드와 같은 모양 */
+.rd-l {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  background: #15161a;
+}
+.rd-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink2);
+}
+.rd-h b {
+  font: 700 28px/1 var(--mono);
+  color: var(--k);
+}
+.rd:not(.k-daily) .rd-h b {
+  font-size: 18px;
+}
+.rd-t {
+  margin-top: 6px;
+  font: 600 18px/1.4 var(--font);
+}
+.rd[data-off] > :not(.rd-h),
+.rd[data-off] .rd-h > :not(.sl-tg) {
+  opacity: 0.5;
+}

@@ -3,22 +3,28 @@
  *
  * 보안(지시서 7장):
  *  - 응답의 AI 글은 화면에서 일반 텍스트로만 그린다(이 모듈은 문자열을 가공하지 않는다).
- *  - 제안 적용은 tainted 면 사용자 확인 후 confirmUntrusted: true 로만 보낸다.
+ *  - 제안 적용은 provenance.confirmRequired 면 사용자 확인 후 confirmUntrusted: true 로만 보낸다.
  *    409 AI_PROPOSAL_CONFIRM_REQUIRED 를 받아도 자동으로 true 를 붙여 재전송하지 않는다(호출측 다이얼로그).
  */
-import type {
-  AiConversation,
-  AiDismissReason,
-  AiMemory,
-  AiMessage,
-  AiProposal,
-  AiProvenanceSource,
-  AiSchedule,
-  AiScheduleRepeat,
-  AiSettings,
-  AiSuggestion,
-  AiSuggestionActionCode,
-  AiUsage,
+import { parseInterview, parseInterviewReply } from "@/entities/ai/lib/interview";
+import {
+  AI_PROPOSAL_KINDS,
+  type AiAppliedItem,
+  type AiConversation,
+  type AiDismissReason,
+  type AiMemory,
+  type AiMessage,
+  type AiMessageContext,
+  type AiProposal,
+  type AiProposalKind,
+  type AiProvenanceSource,
+  type AiRetroInterview,
+  type AiSchedule,
+  type AiScheduleRepeat,
+  type AiSettings,
+  type AiSuggestion,
+  type AiSuggestionActionCode,
+  type AiUsage,
 } from "@/entities/ai/model/types";
 import { request, streamSSE } from "./client";
 import type { components } from "./schema";
@@ -56,33 +62,61 @@ function toMessage(api: Schemas["AiMessageResponse"]): AiMessage {
     content: api.content,
     toolCalls: Array.isArray(api.toolCalls) ? api.toolCalls : [],
     createdAt: api.createdAt,
+    interview: parseInterview(api.interview),
+    retroInterview: parseInterviewReply(api.retroInterview),
   };
 }
 
-/** AiProposalResponse → AiProposal. SSE `proposal` 이벤트 payload 도 같은 모양이다. */
+const GITHUB_URL = "https://github.com/";
+
+function toApplied(raw: unknown): Record<string, AiAppliedItem> | null {
+  if (!raw || typeof raw !== "object") return null;
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).map(([key, v]) => {
+      const r = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+      const url = r["html_url"];
+      const id = (k: string) => (typeof r[k] === "string" && r[k] ? r[k] : null);
+      return [
+        key,
+        {
+          htmlUrl: typeof url === "string" && url.startsWith(GITHUB_URL) ? url : null,
+          summaryId: id("summary_id"),
+          entryId: id("entry_id"),
+        },
+      ];
+    }),
+  );
+}
+
+/** AiProposalResponse → AiProposal. SSE `proposal` 이벤트 payload 도 같은 모양이다. 새 필드가 없는 옛 백엔드도 받는다. */
 export function toProposal(api: Schemas["AiProposalResponse"]): AiProposal {
+  const tainted = api.provenance?.tainted ?? false;
   return {
     id: api.id,
     provenance: {
-      tainted: api.provenance?.tainted ?? false,
+      tainted,
+      confirmRequired: api.provenance?.confirmRequired ?? tainted,
       sources: (api.provenance?.sources ?? []) as AiProvenanceSource[],
       flagged: api.provenance?.flagged ?? 0,
       unattended: api.provenance?.unattended ?? false,
     },
-    kind: api.kind,
+    kind: (AI_PROPOSAL_KINDS as readonly string[]).includes(api.kind) ? (api.kind as AiProposalKind) : null,
     summary: api.summary,
     status: api.status,
     conversationId: api.conversationId ?? null,
     items: api.items.map((it) => ({
       key: it.key,
       todoId: it.todoId ?? null,
+      entryId: it.entryId ?? null,
       title: it.title,
       before: (it.before as Record<string, unknown> | null | undefined) ?? null,
-      after: (it.after as Record<string, unknown>) ?? {},
+      after: (it.after as Record<string, unknown> | null | undefined) ?? null,
       clash: it.clash ?? [],
+      effects: it.effects ?? [],
+      undoable: it.undoable ?? true,
     })),
-    appliedKeys:
-      api.applied && typeof api.applied === "object" ? Object.keys(api.applied as Record<string, unknown>) : null,
+    undoable: api.undoable ?? true,
+    applied: toApplied(api.applied),
   };
 }
 
@@ -207,7 +241,7 @@ export async function apiListAiMessages(conversationId: string): Promise<AiMessa
 export async function apiSendAiMessage(
   conversationId: string,
   text: string,
-  context?: Record<string, unknown> | null,
+  context?: AiMessageContext | null,
 ): Promise<AiMessage> {
   const res = await request<Schemas["AiMessageResponse"]>(
     `/ai/conversations/${enc(conversationId)}/messages`,
@@ -221,10 +255,11 @@ export type AiStreamEvent =
   | { type: "step"; text: string; replyTo?: string }
   | { type: "delta"; text: string; replyTo?: string }
   | { type: "proposal"; proposal: AiProposal; replyTo?: string }
+  | { type: "questions"; interview: AiRetroInterview; replyTo?: string }
   | { type: "done"; messageId: string; proposalIds: string[]; replyTo?: string }
   | { type: "error"; code: string; replyTo?: string };
 
-function parseStreamEvent(raw: unknown): AiStreamEvent | null {
+export function parseStreamEvent(raw: unknown): AiStreamEvent | null {
   if (!raw || typeof raw !== "object") return null;
   const e = raw as Record<string, unknown>;
   const replyTo = typeof e.replyTo === "string" ? e.replyTo : undefined;
@@ -240,6 +275,11 @@ function parseStreamEvent(raw: unknown): AiStreamEvent | null {
             replyTo,
           }
         : null;
+    case "questions": {
+      // 모양이 틀리면 버린다 — 같은 질문이 글(delta)로도 오므로 글로만 보인다.
+      const interview = parseInterview(e.interview);
+      return interview ? { type: "questions", interview, replyTo } : null;
+    }
     case "done":
       return {
         type: "done",

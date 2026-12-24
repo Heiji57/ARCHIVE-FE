@@ -18,7 +18,13 @@ import {
   mockVerifyEmailCode,
 } from "@/app/lib/mockAuth";
 import { deleteUser as deleteMockUser } from "@/app/lib/authStorage";
-import { TODO_DELETED_EVENT } from "@/shared/lib/appEvents";
+import {
+  ENTRY_REMOVED_EVENT,
+  TAG_REMOVED_EVENT,
+  TODO_DELETED_EVENT,
+  emitAppEvent,
+} from "@/shared/lib/appEvents";
+import { dateChunks } from "@/shared/lib/dateChunks";
 import { detectOverdueSchedules } from "@/app/lib/scheduleSummary";
 import {
   buildSummaryEntry,
@@ -830,6 +836,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  /** 이 회고들 중 아직 저장하지 않은 글이 있는 것 — 다시 읽은 값으로 덮지 않는다. */
+  const unsavedEntryIds = useCallback(
+    (entries: JournalEntry[]) =>
+      entries.map((e) => e.id).filter((id) => entryQueue.isPending(id) || summaryQueue.isPending(id)),
+    [entryQueue, summaryQueue],
+  );
+
   // 회고록 목록 페이지 조회 (GET /entries/paginated) — daily/weekly/monthly/yearly
   // 4개 탭 전부 이 엔드포인트 하나로 서버 페이지네이션+검색(q)한다. 받은 항목을
   // state.entries 에 병합하고 페이지 정보를 반환한다. useCallback([]) 으로 안정화
@@ -848,12 +861,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!USE_API || isDemoMode()) return null;
       const res = await apiListEntriesPaginated(params);
       if (res.items.length > 0) {
-        dispatch({ type: "entries/merge", payload: { entries: res.items } });
+        dispatch({ type: "entries/merge", payload: { entries: res.items, keepIds: unsavedEntryIds(res.items) } });
       }
       return res;
     },
 
-    [],
+    [unsavedEntryIds],
   );
 
   // 폴더 열람(GET /folders/contents) — 반환된 folders/entries 를 각각 로컬 캐시에
@@ -872,12 +885,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "folder/merge", payload: { folders: res.folders } });
       }
       if (res.entries.length > 0) {
-        dispatch({ type: "entries/merge", payload: { entries: res.entries } });
+        dispatch({ type: "entries/merge", payload: { entries: res.entries, keepIds: unsavedEntryIds(res.entries) } });
       }
       return res;
     },
 
-    [],
+    [unsavedEntryIds],
   );
 
   // 전체 폴더 목록(GET /folders) — 경로 조립용. 응답을 state.folders 에 병합하지
@@ -1968,26 +1981,83 @@ export function AppProvider({ children }: { children: ReactNode }) {
         },
       });
     },
-    refreshDailyEntries: async (dateKeys) => {
+    refreshAllTodos: async () => {
       if (!apiActive) return;
-      const keys = [...new Set(dateKeys.filter(Boolean))];
+      const local = [...new Set(state.todos.map((x) => x.dateKey))];
       const results = await Promise.all(
-        keys.map((k) =>
-          apiListEntries({ retroType: "daily", from: k, to: k })
-            .then((entries) => ({ k, entries }))
+        dateChunks(local).map((c) =>
+          apiListTodos(c)
+            .then((todos) => ({ c, todos }))
             .catch(() => null),
         ),
       );
-      // 읽기에 성공한 날짜만 맞춘다 — 응답에 없는 로컬 일간 회고(초안 되돌리기로 휴지통에 간 것)는 지운다.
-      const ok = results.filter((r): r is { k: string; entries: JournalEntry[] } => r !== null);
+      const ok = results.filter((r): r is { c: { from: string; to: string }; todos: Todo[] } => r !== null);
       if (ok.length === 0) return;
+      const todos = ok.flatMap((r) => r.todos);
       dispatch({
-        type: "entries/replaceDailyDates",
-        payload: { dateKeys: ok.map((r) => r.k), entries: ok.flatMap((r) => r.entries) },
+        type: "todo/replaceDates",
+        payload: {
+          dateKeys: local.filter((k) => ok.some((r) => r.c.from <= k && k <= r.c.to)),
+          todos,
+          keepIds: [...state.todos, ...todos].map((x) => x.id).filter((id) => todoQueue.isPending(id)),
+        },
       });
+    },
+    refreshEntries: async (targets) => {
+      if (!apiActive) return [];
+      const unique = [...new Map(targets.filter((x) => x.dateKey).map((x) => [`${x.retroType}|${x.dateKey}`, x])).values()];
+      const results = await Promise.all(
+        unique.map((target) =>
+          apiListEntries({ retroType: target.retroType, from: target.dateKey, to: target.dateKey })
+            .then((entries) => ({ target, entries }))
+            .catch(() => null),
+        ),
+      );
+      // 읽기에 성공한 날짜만 맞춘다 — 응답에 없는 로컬 회고(초안 되돌리기로 휴지통에 간 것)는 지운다.
+      const ok = results.filter((r): r is NonNullable<(typeof results)[number]> => r !== null);
+      if (ok.length === 0) return [];
+      const entries = ok.flatMap((r) => r.entries);
+      const keepIds = unsavedEntryIds([...state.entries, ...entries]);
+      dispatch({ type: "entries/replaceDates", payload: { targets: ok.map((r) => r.target), entries, keepIds } });
+      readinessCacheRef.current.clear();
+      return keepIds.filter((id) => entries.some((e) => e.id === id));
+    },
+    reloadEntry: async (id, options) => {
+      if (!apiActive) return false;
+      try {
+        const summary = options?.summary ?? state.entries.find((e) => e.id === id)?.isSummary;
+        const entry = await (summary ? apiGetSummaryEntry(id) : apiGetEntry(id));
+        // merge 는 이미 아는 요약의 본문을 지키므로, 요약은 upsert 로 새 글을 받는다.
+        if (unsavedEntryIds([entry]).length > 0) dispatch({ type: "entries/merge", payload: { entries: [entry], keepIds: [id] } });
+        else dispatch({ type: "entry/upsert", payload: { entry } });
+        return true;
+      } catch {
+        return false; // 다음 목록 조회에서 맞춰진다
+      }
+    },
+    dropEntries: (ids) => {
+      const lost = unsavedEntryIds(state.entries.filter((e) => ids.includes(e.id))).length > 0;
+      for (const id of ids) entryQueue.cancel(id);
+      dispatch({ type: "entries/remove", payload: { ids } });
+      readinessCacheRef.current.clear();
+      for (const id of ids) emitAppEvent(ENTRY_REMOVED_EVENT, id);
+      return lost;
+    },
+    patchEntriesLocal: (ids, patch) => {
+      for (const id of ids) {
+        if (state.entries.some((e) => e.id === id)) dispatch({ type: "entry/update", payload: { id, patch } });
+      }
+    },
+    settleEdits: async ({ todoIds = [], entryIds = [] }) => {
+      const done = await Promise.all([
+        ...todoIds.map((id) => todoQueue.settle(id)),
+        ...entryIds.flatMap((id) => [entryQueue.settle(id), summaryQueue.settle(id)]),
+      ]);
+      return done.every(Boolean);
     },
     applyTagChange: (from, to) => {
       dispatch({ type: "todo/renameTag", payload: { from, to } });
+      emitAppEvent(TAG_REMOVED_EVENT, from); // 이름이 바뀐 것도 옛 이름으로는 더 거를 것이 없다
     },
     applyServerTodos: (todos) => {
       if (todos.length > 0) dispatch({ type: "todo/upsertMany", payload: { todos } });

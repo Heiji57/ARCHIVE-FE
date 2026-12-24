@@ -25,6 +25,11 @@ export interface CoalescingQueue<P extends object> {
   isPending(key: string): boolean;
   /** key 에 아직 보내지 않은(누적 중인) patch. 없으면 null. */
   peek(key: string): P | null;
+  /**
+   * 대기 중인 변경을 바로 보내고 전송이 모두 끝나기를 기다린다. 하나라도 실패하면 false.
+   * 서버가 같은 항목을 바꾸기 전에(AI 제안 적용) 화면에서 고친 것을 먼저 저장해 두는 용도.
+   */
+  settle(key: string): Promise<boolean>;
 }
 
 interface Entry<P> {
@@ -33,6 +38,9 @@ interface Entry<P> {
   inflight: boolean;
   /** in-flight 동안 새 patch 가 쌓였는지. */
   dirty: boolean;
+  /** settle 로 기다리는 쪽. 모두 끝나면 성공 여부를 알린다. */
+  waiters: Array<(ok: boolean) => void>;
+  failed: boolean;
 }
 
 export function createCoalescingQueue<P extends object>(opts: {
@@ -75,7 +83,10 @@ export function createCoalescingQueue<P extends object>(opts: {
     e.dirty = false;
     e.patch = {} as P; // 다음 사이클을 위해 누적 초기화
     void send(key, payload)
-      .catch((err) => onError?.(key, err))
+      .catch((err) => {
+        e.failed = true;
+        onError?.(key, err);
+      })
       .finally(() => {
         const cur = entries.get(key);
         if (!cur) return;
@@ -85,6 +96,7 @@ export function createCoalescingQueue<P extends object>(opts: {
           dispatchSend(key);
         } else if (cur.timer === null) {
           entries.delete(key);
+          for (const done of cur.waiters) done(!cur.failed);
         }
       });
   };
@@ -93,7 +105,7 @@ export function createCoalescingQueue<P extends object>(opts: {
     enqueue(key, patch) {
       let e = entries.get(key);
       if (!e) {
-        e = { patch: {} as P, timer: null, inflight: false, dirty: false };
+        e = { patch: {} as P, timer: null, inflight: false, dirty: false, waiters: [], failed: false };
         entries.set(key, e);
       }
       e.patch = merge(e.patch, patch);
@@ -122,12 +134,22 @@ export function createCoalescingQueue<P extends object>(opts: {
       const e = entries.get(key);
       return e && Object.keys(e.patch).length > 0 ? e.patch : null;
     },
+    settle(key) {
+      const e = entries.get(key);
+      if (!e) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        e.waiters.push(resolve);
+        if (e.timer !== null) dispatchSend(key);
+      });
+    },
     cancel(key) {
       const e = entries.get(key);
       if (!e) return;
       clearTimer(e);
-      if (!e.inflight) entries.delete(key);
-      else {
+      if (!e.inflight) {
+        entries.delete(key);
+        for (const done of e.waiters) done(true);
+      } else {
         e.patch = {} as P;
         e.dirty = false;
       }

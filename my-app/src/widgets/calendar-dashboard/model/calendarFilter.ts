@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Todo } from "@/entities/todo/model/types";
+import { TAG_REMOVED_EVENT, onAppEvent } from "@/shared/lib/appEvents";
 
 /**
  * 캘린더 사이드바의 거르기(태그 하나, 숨긴 사용자 캘린더). 캘린더 화면과 할 일 화면이 같은
@@ -60,6 +61,13 @@ export const calendarFilterActions = {
     set({ ...state, hidden });
   },
 };
+
+// 지운 태그로 거르고 있었으면 푼다(설정에서 지우거나 AI 제안으로 지웠을 때). 화면이 없어도 저장소는 살아 있다.
+if (typeof window !== "undefined") {
+  onAppEvent(TAG_REMOVED_EVENT, (name) => {
+    if (state.tag === name) calendarFilterActions.setTag(null);
+  });
+}
 
 export function useCalendarFilter(): CalendarFilterState {
   return useSyncExternalStore(

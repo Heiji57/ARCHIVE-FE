@@ -1,0 +1,23 @@
+/* 캘린더·할 일·회고 머리줄 뒤의 "얇은 풍경". 그림(--scene)은 useScene 이 사용자의 때와 화면 폭에 맞춰 .sh-main 에 넣는다.
+   화면에 고정된 배경이라 스크롤해도 움직이지 않는다. 그림이 없으면(--scene 없음) 원래 바탕만 보인다. */
+.cal-wtop > .cal-wrow:not(.ad),
+.cal-wtop > .cal-wrow:not(.ad) > .cal-corner,
+.bd,
+.rv-l1 {
+  background: var(--scene, none), var(--canvas);
+}
+.cal-wtop > .cal-wrow.ad {
+  border-top-color: transparent;
+}
+.cal-wtop .cal-dh.we {
+  background: none;
+}
+/* 빛 위에 놓이는 옅은 글자는 읽히게 밝힌다 */
+.cal-wtop .cal-dh.past :is(.cal-dw, .cal-dn),
+.cal-wtop .cal-tz {
+  color: #bfc4d3;
+}
+.bd :is(.bd-d small, .bd-act),
+.rv-hd .rv-bt.g {
+  color: #cbd0dd;
+}
