@@ -252,7 +252,7 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "ai.suggestion.reason.wrong_time": "시간이 안 맞아요",
   "settings.section.ai": "AI 비서",
   "settings.group.ai.hint": "AI 가 쓸 수 있는 도구, 답 길이, 학습·기억·예약 실행",
-  "aiSettings.pet": "빗금이 보이기",
+  "aiSettings.pet": "AI 캐릭터 보이기",
   "aiSettings.petHint": "화면 구석의 AI 도우미를 보여 줘요.",
   "aiSettings.tools.calendar": "캘린더 읽기",
   "aiSettings.tools.todo": "할 일 읽기·제안",

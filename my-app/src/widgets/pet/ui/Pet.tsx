@@ -1,5 +1,3 @@
-import { useId, type CSSProperties } from "react";
-import { EYE_LEFT, EYE_RIGHT, HATCH_NORMAL, HATCH_SMALL } from "../model/petFrames";
 import "./pet.css";
 
 export type PetState = "idle" | "think" | "done" | "sleep";
@@ -12,55 +10,23 @@ interface PetProps {
 }
 
 /**
- * 빗금이 (hx10) SVG 아바타.
- * 얼굴 전체에 대각선 빗금이 채워지고, 눈 두 개가 마스크로 투명하게 뚫린다.
- * prefers-reduced-motion 에서는 CSS 애니메이션이 꺼진다(pet.css).
+ * AI 캐릭터 "걷는 A": 두 다리로 선 글자 A 에 눈 두 개. Discord 봇 아이콘(prototypes/discord-bot)과 같은 모양이다.
+ * 다른 파일 주석의 "빗금이"는 이 캐릭터의 옛 이름이다.
+ * 가만히 있으면 가끔 두리번거리고, 생각 중에는 걷고, 마치면 뛰어오른다(pet.css).
  */
 export function Pet({ size = 48, state = "idle", "aria-hidden": hidden }: PetProps) {
-  const id = useId();
-  const small = size < 40;
-  const hatch = small ? HATCH_SMALL : HATCH_NORMAL;
-
   return (
-    <svg
-      data-small={small || undefined}
-      className={`pet-svg hx hx10${state !== "idle" ? ` st-${state}` : ""}`}
-      viewBox="0 0 48 48"
-      width={size}
-      height={size}
-      aria-hidden={hidden ? true : undefined}
-      shapeRendering="crispEdges"
-    >
-      <defs>
-        <mask id={id}>
-          {/* 얼굴 흰색 — 여기가 보임 */}
-          <rect className="hx-mw" x="4" y="4" width="40" height="40" rx="6" fill="white" />
-          {/* 눈 검정 — 여기가 뚫림(투명) */}
-          <rect
-            x={EYE_LEFT.x}
-            y={EYE_LEFT.y}
-            width={EYE_LEFT.w}
-            height={EYE_LEFT.h}
-            rx={EYE_LEFT.rx}
-            fill="black"
-          />
-          <rect
-            x={EYE_RIGHT.x}
-            y={EYE_RIGHT.y}
-            width={EYE_RIGHT.w}
-            height={EYE_RIGHT.h}
-            rx={EYE_RIGHT.rx}
-            fill="black"
-          />
-        </mask>
-      </defs>
-
-      {/* 빗금 + fill 애니메이션 — 마스크로 얼굴 모양 클리핑 */}
-      <g mask={`url(#${id})`}>
-        {/* 작으면 빗금만으로는 눈이 안 보여 바탕을 깐다 */}
-        {small ? <rect className="hx-base" x="4" y="4" width="40" height="40" /> : null}
-        <path className="hx-h" d={hatch.path} style={{ "--g": `${hatch.gap}px` } as CSSProperties} />
-        <rect className="hx-fill" x="4" y="4" width="40" height="40" />
+    <svg className={`pet-svg pa st-${state}`} viewBox="0 0 328 328" width={size} height={size} aria-hidden={hidden ? true : undefined}>
+      <g className="pa-body">
+        <path className="pa-leg pa-l" d="M164 72L70 252" />
+        <path className="pa-leg pa-r" d="M164 72L258 252" />
+        <path className="pa-mid" d="M164 72L96 202H232Z" />
+        <g className="pa-look">
+          <g className="pa-eyes">
+            <rect x="112" y="119" width="28" height="58" rx="14" />
+            <rect x="188" y="119" width="28" height="58" rx="14" />
+          </g>
+        </g>
       </g>
     </svg>
   );

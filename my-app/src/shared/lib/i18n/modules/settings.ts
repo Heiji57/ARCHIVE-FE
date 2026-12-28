@@ -57,7 +57,7 @@ export const settingsSheetI18n = defineI18nModule({
     "settingsSheet.row.spell.t": "맞춤법 밑줄",
     "settingsSheet.row.spell.d": "편집기의 빨간 밑줄",
     "settingsSheet.row.spell.kw": "맞춤법 철자 spell",
-    "settingsSheet.row.pet.t": "빗금이",
+    "settingsSheet.row.pet.t": "AI 캐릭터",
     "settingsSheet.row.pet.d": "어느 화면에서나 AI를 부르는 칸. 끄면 AI 탭에서만 쓸 수 있어요",
     "settingsSheet.row.pet.kw": "펫 빗금이 캐릭터 끄기 숨기기 pet",
     "settingsSheet.row.tools.t": "연결된 도구",
@@ -312,7 +312,7 @@ export const settingsSheetI18n = defineI18nModule({
 
     // ── AI 비서 ──
     "settingsSheet.ai.note": "AI 탭 오른쪽 서랍의 비서 설정과 같은 값이에요.",
-    "settingsSheet.ai.petLabel": "빗금이 보이기",
+    "settingsSheet.ai.petLabel": "AI 캐릭터 보이기",
     "settingsSheet.ai.tool.cal": "캘린더",
     "settingsSheet.ai.tool.calD": "일정 읽기, 새 일정 만들기",
     "settingsSheet.ai.tool.todo": "할 일",
@@ -543,7 +543,7 @@ export const settingsSheetI18n = defineI18nModule({
     "settingsSheet.row.spell.t": "Spell check underline",
     "settingsSheet.row.spell.d": "Red underlines in the editor",
     "settingsSheet.row.spell.kw": "spell check spelling",
-    "settingsSheet.row.pet.t": "Hatch buddy",
+    "settingsSheet.row.pet.t": "AI buddy",
     "settingsSheet.row.pet.d": "The corner tile that calls AI from any screen. Turn it off to use AI only in the AI tab",
     "settingsSheet.row.pet.kw": "pet buddy character hide 빗금이",
     "settingsSheet.row.tools.t": "Connected tools",
@@ -792,7 +792,7 @@ export const settingsSheetI18n = defineI18nModule({
     "settingsSheet.folder.none": "No folder",
 
     "settingsSheet.ai.note": "Same values as the assistant settings in the AI tab's right drawer.",
-    "settingsSheet.ai.petLabel": "Show hatch buddy",
+    "settingsSheet.ai.petLabel": "Show AI buddy",
     "settingsSheet.ai.tool.cal": "Calendar",
     "settingsSheet.ai.tool.calD": "Read events, create new events",
     "settingsSheet.ai.tool.todo": "Todos",
