@@ -10,7 +10,7 @@ import {
   monthDayLabel,
   sameRecurrenceRule,
 } from "@/entities/todo/lib/recurrence";
-import { collectAllTags, collectRecentTags, isRecurringTodo } from "@/entities/todo/lib/selectors";
+import { collectAllTags, collectRecentTags, isRecurringTodo, isSeriesException } from "@/entities/todo/lib/selectors";
 import { StatusIcon } from "@/entities/todo/ui/StatusIcon";
 import { USE_API } from "@/shared/api/config";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -301,7 +301,10 @@ function ModalBody({
       value: timeRangeLabel(todo, t, locale),
       aria: timeRangeLabel(todo, t, locale),
     },
-    { key: "rep", label: t("todoEditor.prop.repeat"), icon: ic(Repeat), value: ruleText, aria: ruleText },
+    // 따로 고친 회차에서 반복을 바꾸면 서버가 무시한다. 반복이라는 표시는 위쪽 배지에 남는다.
+    ...(isSeriesException(todo)
+      ? []
+      : [{ key: "rep" as const, label: t("todoEditor.prop.repeat"), icon: ic(Repeat), value: ruleText, aria: ruleText }]),
     {
       key: "tags",
       label: t("todoEditor.prop.tags"),
