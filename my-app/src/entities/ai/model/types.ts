@@ -1,6 +1,7 @@
 /**
  * AI 비서 도메인 타입 (api.yaml ai 태그).
- * AI 가 쓴 글(답·제안 summary·항목 title·회고 초안·toolCalls)은 화면에서 일반 텍스트로만 그린다(지시서 7.1).
+ * AI 가 쓴 글(답·제안 summary·항목 title·회고 초안·toolCalls)은 링크·이미지·HTML 을 만들지 않고 그린다(지시서 7.1).
+ * 답·summary·회고 본문은 기본 서식만(BasicMarkdown), 나머지는 일반 텍스트(PlainText).
  */
 
 // ─── 추천 (GET /ai/suggestions) ───────────────────────────────────────────────

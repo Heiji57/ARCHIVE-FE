@@ -6,6 +6,7 @@ import { useTranslation } from "@/shared/lib/i18n";
 import { cardHead, plainExcerpt } from "@/widgets/retrospective-studio/model/retroList";
 import { foldSame, lineDiff } from "../../model/lineDiff";
 import { isOff, retroTypeOf, strOf } from "../../model/proposal";
+import { BasicMarkdown } from "../BasicMarkdown";
 import { PlainText } from "../PlainText";
 import { useRetroLabel } from "../useRetroLabel";
 import { Change, Clamp, Fold, ItemRow, PickButton, type BodyProps } from "./parts";
@@ -53,7 +54,7 @@ function RetroSheet({ item, body, children }: { item: AiProposalItem; body: Body
 /** 한글처럼 넓은 글자는 2, 나머지는 1. */
 const textWidth = (s: string) => [...s].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0);
 
-/** 접으면 세 줄 맛보기, 펼치면 쓴 글 그대로. */
+/** 접으면 세 줄 맛보기, 펼치면 쓴 글 전부. */
 function RetroText({ content }: { content: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -63,7 +64,7 @@ function RetroText({ content }: { content: string }) {
   return (
     <div className="pr-text">
       <div className={open || !more ? undefined : "pr-clamp"} style={{ "--lines": 3 } as React.CSSProperties}>
-        <PlainText text={open ? content : short} />
+        {open ? <BasicMarkdown text={content} /> : <PlainText text={short} />}
       </div>
       {more ? (
         <button type="button" className="pr-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -108,8 +109,8 @@ function Diff({ before, after }: { before: string; after: string }) {
   if (!rows)
     return (
       <>
-        <Fold label={t("ai.proposal.diff.before")} text={before} />
-        <Fold label={t("ai.proposal.diff.after")} text={after} />
+        <Fold label={t("ai.proposal.diff.before")} text={before} raw />
+        <Fold label={t("ai.proposal.diff.after")} text={after} raw />
       </>
     );
   return (

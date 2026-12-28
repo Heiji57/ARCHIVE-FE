@@ -12,6 +12,7 @@ import {
   ABORTED,
   ANSWER_MAX,
   InterviewTalk,
+  BasicMarkdown,
   PlainText,
   ProposalCard,
   SENT_ELSEWHERE,
@@ -106,14 +107,14 @@ export function LivePet({ hidden }: { hidden: boolean }) {
         <article key={x.key} className="pet-t">
           {/* 질문에 보낸 답("답변을 보냈어요")은 위의 질문 대화에 이미 있다 */}
           {x.ask && !x.ask.retroInterview ? <PlainText text={x.ask.content} className="pet-q" /> : null}
-          {x.answers.map((m) => (m.interview ? null : <PlainText key={m.id} text={m.content} className="pet-y" />))}
+          {x.answers.map((m) => (m.interview ? null : <BasicMarkdown key={m.id} text={m.content} className="pet-y" />))}
           {i === settledAt ? settled.map(card) : null}
           {x.turn ? (
             <>
               {!x.turn.text && !x.turn.interview && !x.turn.errorCode ? (
                 <p className="pet-b pet-busy">{x.turn.steps[x.turn.steps.length - 1] ?? t("ai.thinking")}</p>
               ) : null}
-              {x.turn.text && !x.turn.interview ? <PlainText text={x.turn.text} className="pet-y" /> : null}
+              {x.turn.text && !x.turn.interview ? <BasicMarkdown text={x.turn.text} className="pet-y" /> : null}
               {x.turn.proposals.map(card)}
               {x.turn.errorCode ? (
                 <p className="pet-err" role="alert">
