@@ -24,10 +24,16 @@ describe("describeToolCalls", () => {
       ]),
     ).toEqual([
       row({ tool: "read_retro", date: "2026-12-21", retroType: "daily" }),
-      row({ tool: "propose_summary", date: "2026-12-21", retroType: "yearly" }),
+      row({ tool: "propose_summary", date: "2026-12-21" }),
       row({ tool: "propose_todos", count: 2 }),
       row({ tool: "ask_retro_questions", count: 3 }),
     ]);
+  });
+
+  it("AI 요약의 type 은 회고 종류가 아니다", () => {
+    expect(
+      describeToolCalls([call("list_summaries", { from: "2026-12-01", to: "2026-12-27", type: "weekly" })]),
+    ).toEqual([row({ tool: "list_summaries", range: ["2026-12-01", "2026-12-27"] })]);
   });
 
   it("ID 같은 내부 값은 내보내지 않는다", () => {

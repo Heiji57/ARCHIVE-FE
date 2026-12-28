@@ -32,10 +32,8 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object"
 const dateOf = (v: unknown): string | null =>
   typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : null;
 
-const retroTypeOf = (v: unknown): ToolRetroType | null => {
-  if (v === "annual") return "yearly"; // AI 요약은 annual 을 쓴다
-  return v === "daily" || v === "weekly" || v === "monthly" || v === "yearly" ? v : null;
-};
+const retroTypeOf = (v: unknown): ToolRetroType | null =>
+  v === "daily" || v === "weekly" || v === "monthly" || v === "yearly" ? v : null;
 
 export function describeToolCalls(toolCalls: unknown[]): ToolCallRow[] {
   const rows = new Map<string, ToolCallRow>();
@@ -44,12 +42,14 @@ export function describeToolCalls(toolCalls: unknown[]): ToolCallRow[] {
     const a = obj(args);
     const from = dateOf(a.from);
     const to = dateOf(a.to);
+    const tool = TOOL_NAMES.find((n) => n === name) ?? null;
     const list = Array.isArray(a.items) ? a.items : Array.isArray(a.questions) ? a.questions : null;
     const row: ToolCallRow = {
-      tool: TOOL_NAMES.find((n) => n === name) ?? null,
+      tool,
       range: from && to ? [from, to] : null,
       date: dateOf(a.date),
-      retroType: retroTypeOf(a.type),
+      // AI 요약의 type 은 요약 기간이지 회고 종류가 아니다.
+      retroType: tool === "list_summaries" || tool === "propose_summary" ? null : retroTypeOf(a.type),
       query: typeof a.q === "string" && a.q.trim() ? a.q.trim() : null,
       count: list ? list.length : null,
       failed: ok === false,

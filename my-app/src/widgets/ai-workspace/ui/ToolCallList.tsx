@@ -14,8 +14,7 @@ export function ToolCallList({ toolCalls }: { toolCalls: unknown[] }) {
     const parts: string[] = [];
     if (r.range) parts.push([...new Set(r.range)].map(label.day).join(" – "));
     if (r.date) {
-      // 요약(propose_summary)은 회고가 아니라서 날짜만.
-      parts.push(r.retroType && r.tool !== "propose_summary" ? label.retro(r.date, r.retroType) : label.day(r.date));
+      parts.push(r.retroType ? label.retro(r.date, r.retroType) : label.day(r.date));
     } else if (r.retroType) {
       parts.push(t(`ai.proposal.retroType.${r.retroType}`));
     }
