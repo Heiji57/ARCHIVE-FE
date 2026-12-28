@@ -1448,7 +1448,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         type: "github/setLinked",
         payload: { status: "connected", repositories: [] },
       });
-      if (USE_API) void apiUnlinkAllRepos().catch((e: unknown) => reportApiError(e));
+      const before = state.github.linkedRepositories;
+      if (USE_API)
+        void apiUnlinkAllRepos().catch((e: unknown) => {
+          reportApiError(e);
+          // 서버에는 그대로 남아 있으니 목록을 되돌려 다시 시도할 수 있게 한다
+          dispatch({ type: "github/setLinked", payload: { status: "connected", repositories: before } });
+        });
     },
     syncAllGitHubRepos: async () => {
       if (requireLoginInDemo()) return;
