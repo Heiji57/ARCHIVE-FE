@@ -231,6 +231,10 @@ export function CalendarsBlock() {
   );
 }
 
+/** 이름을 바꾼 목록. 이미 있는 이름이면 하나로 합친다. */
+const renameIn = (l: TagInfo[], name: string, to: string) =>
+  l.filter((x) => x.name !== to).map((x) => (x.name === name ? { ...x, name: to } : x));
+
 export interface TagLinesProps {
   /** null 이면 불러오는 중 */
   items: TagInfo[] | null;
@@ -369,7 +373,11 @@ export function TagsLive() {
   return (
     <TagLines
       items={items}
-      onRename={(name, to) => run(() => apiUpdateTag(name, { name: to }), () => applyTagChange(name, to))}
+      onRename={(name, to) => {
+        // 화면부터 바꿔 이어지는 순서·색 변경이 새 이름으로 나가게 한다. 실패하면 다시 읽어 되돌린다.
+        setItems((l) => l && renameIn(l, name, to));
+        run(() => apiUpdateTag(name, { name: to }), () => applyTagChange(name, to));
+      }}
       onColor={(name, color) => run(() => apiUpdateTag(name, { color }))}
       onReorder={(next) => {
         setItems(next);
@@ -389,7 +397,7 @@ export function TagsDemo({ initial }: { initial: TagInfo[] }) {
     <TagLines
       items={items}
       onRename={(name, to) => {
-        setItems((l) => l.filter((x) => x.name !== to).map((x) => (x.name === name ? { ...x, name: to } : x)));
+        setItems((l) => renameIn(l, name, to));
         applyTagChange(name, to);
       }}
       onColor={(name, color) => setItems((l) => l.map((x) => (x.name === name ? { ...x, color } : x)))}

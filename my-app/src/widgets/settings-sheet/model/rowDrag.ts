@@ -78,6 +78,7 @@ export function useRowDrag(onMove: (from: number, to: number) => void) {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("keydown", onKey, true);
       stop.current = null;
       ul.classList.remove("dragging");
@@ -89,11 +90,14 @@ export function useRowDrag(onMove: (from: number, to: number) => void) {
     };
     const onPointerMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
+      // 창 밖에서 버튼을 떼어 pointerup 을 못 받은 경우
+      if (ev.buttons === 0) return end(false);
       y = ev.clientY;
       paint();
     };
     const onUp = (ev: PointerEvent) => ev.pointerId === pointerId && end(true);
     const onCancel = (ev: PointerEvent) => ev.pointerId === pointerId && end(false);
+    const onBlur = () => end(false);
     const onKey = (ev: KeyboardEvent) => {
       // 끄는 동안 다른 키는 막고, Esc 는 시트를 닫지 않고 끌기만 취소한다
       ev.preventDefault();
@@ -103,6 +107,7 @@ export function useRowDrag(onMove: (from: number, to: number) => void) {
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("keydown", onKey, true);
     ul.classList.add("dragging");
     row.classList.add("drag");
