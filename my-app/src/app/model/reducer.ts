@@ -9,6 +9,7 @@ import {
   defaultTemplateId,
   localizeDefaultTemplates,
 } from "@/entities/template";
+import { isInSeries } from "@/entities/todo/lib/selectors";
 import type { Todo } from "@/entities/todo/model/types";
 import { createId } from "@/shared/lib/id";
 import { readTodoBoardRange } from "@/shared/lib/todoRangePrefs";
@@ -256,6 +257,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         todos: [...rest, serverTodo],
         lastTodoIdReplacement: { localId, newId: serverTodo.id },
+      };
+    }
+
+    case "todo/replaceSeries": {
+      const { localId, newId, seriesIds, todos } = action.payload;
+      const keep = new Set(action.payload.keepIds ?? []);
+      const kept = state.todos.filter(
+        (t) => keep.has(t.id) || (t.id !== localId && !seriesIds.some((id) => isInSeries(t, id))),
+      );
+      return {
+        ...state,
+        todos: [...kept, ...todos.filter((t) => !keep.has(t.id))],
+        lastTodoIdReplacement: { localId, newId },
       };
     }
 

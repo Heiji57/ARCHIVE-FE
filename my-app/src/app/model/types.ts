@@ -143,13 +143,10 @@ export interface ArchiveAppContextValue {
    * 가상 인스턴스가 아닌 항목에는 서버가 무시하므로 호출하지 않는다.
    * 데모/mock 모드는 반복 확장 로직이 없어 no-op.
    *
-   * PATCH 응답은 새로 분리된 시리즈의 base row 원본 형태(is_virtual:false, series_id:null)로
-   * 온다 — 목록 조회에서 나오는 가상 인스턴스 모양과 달라 로컬에 그대로 반영해도 반복으로
-   * 인식되지 않는다. 호출부(TodoBoard/CalendarDashboard)가 반환된 새 base 의 id 로 현재
-   * 보이는 범위를 재조회하고, 그 안에서 seriesId 가 일치하는 항목을 찾아 선택을 옮겨야 한다.
-   * 실패/데모 모드는 null.
+   * 저장한 뒤 화면 범위의 회차를 다시 읽어 옛·새 시리즈를 한 번에 맞춘다. 화면에 보일 새 시리즈의
+   * 회차를 돌려주므로, 호출부는 그중 하나로 선택을 옮긴다. 실패/데모 모드는 null.
    */
-  updateTodoRecurrence: (id: string, rule: RecurrenceRule) => Promise<Todo | null>;
+  updateTodoRecurrence: (id: string, rule: RecurrenceRule) => Promise<Todo[] | null>;
   /**
    * 비반복 단독 할 일(isVirtual=false, seriesId=null)을 반복 시리즈로 전환한다.
    * 이 항목 자체가 새 시리즈의 base 가 되어(이 날짜가 첫 회차), recurrence_scope 는
@@ -157,10 +154,9 @@ export interface ArchiveAppContextValue {
    * 서버가 무시한다 — 그 경우는 updateTodoRecurrence(가상 인스턴스 전용)를 쓴다.
    * 데모/mock 모드는 반복 확장 로직이 없어 no-op.
    *
-   * PATCH 응답이 base row 원본 형태로 오는 것은 updateTodoRecurrence 와 동일 — 호출부가
-   * 반환된 id 로 재조회 후 선택을 옮겨야 한다. 실패/데모 모드는 null.
+   * 반영과 반환값은 updateTodoRecurrence 와 같다. 실패/데모 모드는 null.
    */
-  convertTodoToRecurring: (id: string, rule: RecurrenceRule) => Promise<Todo | null>;
+  convertTodoToRecurring: (id: string, rule: RecurrenceRule) => Promise<Todo[] | null>;
   /**
    * 할 일의 시작/종료 시각 설정 (일간 타임라인 블록·드래그 재배치용).
    * null 을 주면 해당 시각을 비운다("HH:mm" 형식). 디바운스 큐를 통해 PATCH 되며,
@@ -178,29 +174,25 @@ export interface ArchiveAppContextValue {
    * (recurrence_scope: "following" 고정 — 서버가 새 시리즈로 분리).
    * setTodoTime과 달리 디바운스 큐를 거치지 않고 즉시 전송한다(updateTodoRecurrence와 동일 패턴).
    *
-   * PATCH 응답은 새로 분리된 시리즈의 base row 원본 형태로 온다 — 호출부(TodoBoard/
-   * CalendarDashboard)가 반환된 새 base 의 id 로 현재 보이는 범위를 재조회하고, 그 안에서
-   * seriesId 가 일치하는 항목을 찾아 선택을 옮겨야 한다. 실패/데모 모드는 null.
+   * 반영과 반환값은 updateTodoRecurrence 와 같다. 실패/데모 모드는 null.
    */
   updateTodoTimeRecurrence: (
     id: string,
     startTime: string | null,
     endTime: string | null,
-  ) => Promise<Todo | null>;
+  ) => Promise<Todo[] | null>;
   /**
    * 반복 시리즈의 이 회차부터 이후 전체에 적용할 제목/설명/태그를 바꾼다
    * (recurrence_scope: "following" 고정 — 서버가 새 시리즈로 분리).
    * updateTodo 와 달리 디바운스 큐를 거치지 않고 즉시 전송한다
    * (updateTodoRecurrence/updateTodoTimeRecurrence와 동일 패턴).
    *
-   * PATCH 응답은 새로 분리된 시리즈의 base row 원본 형태로 온다 — 호출부(TodoBoard/
-   * CalendarDashboard)가 반환된 새 base 의 id 로 현재 보이는 범위를 재조회하고, 그 안에서
-   * seriesId 가 일치하는 항목을 찾아 선택을 옮겨야 한다. 실패/데모 모드는 null.
+   * 반영과 반환값은 updateTodoRecurrence 와 같다. 실패/데모 모드는 null.
    */
   updateTodoFollowing: (
     id: string,
     patch: Partial<Pick<Todo, "title" | "description" | "tags">>,
-  ) => Promise<Todo | null>;
+  ) => Promise<Todo[] | null>;
   /**
    * state.lastTodoIdReplacement 를 소비한 뒤 비운다. 반복 가상 인스턴스 편집 중
    * 서버가 새 id 를 발급했을 때, 이를 따라간 위젯(CalendarDashboard/TodoBoard)이

@@ -61,7 +61,7 @@ import {
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
 import type { Topic } from "@/entities/topic/model/types";
 import { boardRangeWindow } from "@/entities/todo/lib/boardRange";
-import { getTodosInRange, seriesTodos, sortTodos } from "@/entities/todo/lib/selectors";
+import { getTodosInRange, isInSeries, sortTodos } from "@/entities/todo/lib/selectors";
 import { getEntriesInRange } from "@/entities/entry/lib/selectors";
 import { DEMO_ANCHOR_DATE_KEY, isDemoMode } from "@/app/config/demo";
 import { DEMO_GITHUB_STATE, demoCommitsOn } from "@/entities/github/model/demo";
@@ -171,6 +171,7 @@ import {
   apiDeleteAccount,
   AVATAR_TYPES,
   AVATAR_MAX_BYTES,
+  getSessionEpoch,
 } from "@/shared/api";
 import {
   MOCK_AVAILABLE_REPOS,
@@ -1042,6 +1043,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (todo) dispatch({ type: "todo/upsert", payload: { todo: { ...todo, recurrenceRule: rule } } });
   };
 
+  /**
+   * 화면에 불러온 범위에서 이 시리즈들의 회차를 읽는다. 읽는 사이 화면이 다른 기간으로 넘어가면 그 기간으로 다시 읽는다.
+   * 못 읽으면 null.
+   */
+  const readSeries = async (baseIds: string[]): Promise<Todo[] | null> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const range = loadedTodoRange.current;
+      if (!range) return null;
+      const all = await apiListTodos(range).catch(() => null);
+      if (!all) return null;
+      const now = loadedTodoRange.current;
+      if (now?.from === range.from && now.to === range.to)
+        return all.filter((t) => baseIds.some((id) => isInSeries(t, id)));
+    }
+    return null;
+  };
+
+  /**
+   * 반복 전환·"이후 전체" 수정을 보내고, 바뀐 회차를 읽어 한 번에 반영한다.
+   * 화면에 보일 새 시리즈의 회차를 돌려준다(회차를 못 읽으면 응답 한 건). 실패하면 null.
+   */
+  const changeSeries = async (id: string, send: () => Promise<Todo>): Promise<Todo[] | null> => {
+    const epoch = getSessionEpoch();
+    const since = todoQueue.mark();
+    const oldBaseId = state.todos.find((t) => t.id === id)?.seriesId ?? id.split("::")[0];
+    try {
+      const serverTodo = await send();
+      const seriesIds = [...new Set([oldBaseId, serverTodo.id])];
+      const read = await readSeries(seriesIds);
+      if (epoch !== getSessionEpoch()) return null;
+      if (!read) {
+        dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
+        return [serverTodo];
+      }
+      const found = read.filter((t) => isInSeries(t, serverTodo.id));
+      const shown = found.length ? found : [serverTodo];
+      dispatch({
+        type: "todo/replaceSeries",
+        payload: {
+          localId: id,
+          newId: shown[0].id,
+          seriesIds,
+          todos: found.length ? read : [...read, serverTodo],
+          keepIds: todoQueue.heldSince(since).filter((k) => k !== id),
+        },
+      });
+      return shown;
+    } catch {
+      if (epoch === getSessionEpoch()) reportApiError();
+      return null;
+    }
+  };
+
   // ─── Context value ────────────────────────────────────────────────────────
   const sortedTodos = useMemo(() => sortTodos(state.todos), [state.todos]);
   const sortedState = useMemo(
@@ -1070,6 +1124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (apiActive) {
         const tz = state.currentUser?.timezone ?? undefined;
         // 서버가 id 를 발급하므로 생성은 await 후 dispatch
+        const epoch = getSessionEpoch();
         void apiCreateTodo({
           title,
           dateKey: resolvedDateKey,
@@ -1085,12 +1140,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           calendarId: options?.calendarId,
         })
           .then(async (todo) => {
-            const range = loadedTodoRange.current;
-            // 반복은 서버가 회차로 펼친다. 불러온 범위에서 새 시리즈의 회차만 골라 한 번에 넣는다
-            // (목록을 통째로 갈지 않아 나머지 할 일은 다시 그리지 않아도 된다). 못 읽으면 첫 회차만 보인다.
-            const all = todo.recurrenceRule && range ? await apiListTodos(range).catch(() => []) : [];
-            const series = seriesTodos(all, todo.id);
-            dispatch({ type: "todo/upsertMany", payload: { todos: series.length ? series : [todo] } });
+            // 반복은 서버가 회차로 펼친다. 새 시리즈의 회차만 읽어 한 번에 넣는다. 못 읽으면 첫 회차만 보인다.
+            const series = todo.recurrenceRule ? await readSeries([todo.id]) : null;
+            if (epoch !== getSessionEpoch()) return;
+            dispatch({ type: "todo/upsertMany", payload: { todos: series?.length ? series : [todo] } });
             onCreated?.(todo.id);
           })
           .catch(() => reportApiError());
@@ -1167,19 +1220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       // 큐를 거치지 않고 즉시 전송 — following 스코프는 서버가 새 시리즈(새 id)를
       // 만드는 1회성 명시적 액션이라 디바운스 코얼레싱 대상이 아니다.
-      try {
-        const serverTodo = await apiUpdateTodo(id, {
-          recurrenceScope: "following",
-          recurrenceRule: rule,
-        });
-        // 응답은 새 base row 원본 형태 — 우선 반영해 두지만, 목록 모양(가상 인스턴스)과
-        // 다르므로 호출부가 이어서 재조회해 정확한 모양으로 교체한다.
-        dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
-        return serverTodo;
-      } catch {
-        reportApiError();
-        return null;
-      }
+      return changeSeries(id, () => apiUpdateTodo(id, { recurrenceScope: "following", recurrenceRule: rule }));
     },
     convertTodoToRecurring: async (id, rule) => {
       // 데모/mock 은 반복 확장 로직이 없다. 보이는 한 건에 규칙만 적어 둔다(표시용, addTodo 와 같음).
@@ -1189,16 +1230,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       // scope 를 지정하지 않는다 — 대상이 어떤 시리즈에도 속하지 않은 단독 항목일 때만
       // 서버가 이 규칙을 받아 그 자리에서 시리즈 base 로 전환한다(recurrence_scope 무관).
-      try {
-        const serverTodo = await apiUpdateTodo(id, { recurrenceRule: rule });
-        // 응답은 base row 원본 형태(is_virtual:false) — 호출부가 이어서 재조회해야
-        // 목록 조회 시의 가상 인스턴스 모양(is_virtual:true)으로 정확히 바뀐다.
-        dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
-        return serverTodo;
-      } catch {
-        reportApiError();
-        return null;
-      }
+      // 저장 대기 중인 제목 등은 먼저 보낸다 — 시리즈가 된 뒤에 보내면 첫 회차에만 남는다.
+      if (!(await todoQueue.settle(id))) return null;
+      return changeSeries(id, () => apiUpdateTodo(id, { recurrenceRule: rule }));
     },
     toggleTodoCalendarLink: (id) => {
       const todo = state.todos.find((t) => t.id === id);
@@ -1261,38 +1295,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const hasTime = Boolean(startTime || endTime);
       // 큐를 거치지 않고 즉시 전송 — following 스코프는 서버가 새 시리즈(새 id)를
       // 만드는 1회성 명시적 액션이라 디바운스 코얼레싱 대상이 아니다(updateTodoRecurrence와 동일).
-      try {
-        const serverTodo = await apiUpdateTodo(id, {
+      return changeSeries(id, () =>
+        apiUpdateTodo(id, {
           startTime: startTime ? localTimeToUtcISO(dateKey, startTime, tz) : null,
           endTime: endTime ? localTimeToUtcISO(dateKey, endTime, tz) : null,
           timezone: hasTime ? (tz ?? null) : null,
           recurrenceScope: "following",
-        });
-        dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
-        return serverTodo;
-      } catch {
-        reportApiError();
-        return null;
-      }
+        }),
+      );
     },
     updateTodoFollowing: async (id, patch) => {
       // 데모/mock 은 반복 확장 로직 자체가 없어 지원하지 않는다.
       if (!apiActive) return null;
       // 큐를 거치지 않고 즉시 전송 — following 스코프는 서버가 새 시리즈(새 id)를
       // 만드는 1회성 명시적 액션이라 디바운스 코얼레싱 대상이 아니다(updateTodoRecurrence와 동일).
-      try {
-        const serverTodo = await apiUpdateTodo(id, {
+      return changeSeries(id, () =>
+        apiUpdateTodo(id, {
           title: patch.title,
           description: patch.description,
           tags: patch.tags,
           recurrenceScope: "following",
-        });
-        dispatch({ type: "todo/replaceId", payload: { localId: id, serverTodo } });
-        return serverTodo;
-      } catch {
-        reportApiError();
-        return null;
-      }
+        }),
+      );
     },
     clearTodoIdReplacement: () => dispatch({ type: "todo/clearIdReplacement" }),
     updateEntry: (id, patch) => {

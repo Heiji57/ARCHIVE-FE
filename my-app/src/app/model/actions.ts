@@ -111,6 +111,14 @@ export type AppAction =
   | { type: "entry/replaceId"; payload: { localId: string; serverEntry: JournalEntry } }
   /** POST 응답 서버 ID 로 낙관적 로컬 ID 를 교체한다. */
   | { type: "todo/replaceId"; payload: { localId: string; serverTodo: Todo } }
+  /**
+   * 반복 전환·"이후 전체" 수정의 결과를 한 번에 반영한다. localId 와 seriesIds(옛·새 시리즈)의 로컬 회차를
+   * 빼고 서버에서 읽은 회차로 채운다. keepIds(저장 대기 중)는 로컬 값을 그대로 둔다.
+   */
+  | {
+      type: "todo/replaceSeries";
+      payload: { localId: string; newId: string; seriesIds: string[]; todos: Todo[]; keepIds?: string[] };
+    }
   /** lastTodoIdReplacement 1회성 신호를 소비 후 비운다. */
   | { type: "todo/clearIdReplacement" }
   | { type: "github/setStatus"; payload: { status: GitHubStatus } }
