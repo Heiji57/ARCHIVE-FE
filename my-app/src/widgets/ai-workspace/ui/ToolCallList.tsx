@@ -13,6 +13,7 @@ export function ToolCallList({ toolCalls }: { toolCalls: unknown[] }) {
   const detail = (r: ToolCallRow) => {
     const parts: string[] = [];
     if (r.range) parts.push([...new Set(r.range)].map(label.day).join(" – "));
+    if (r.summaryType) parts.push(t(`ai.tool.summaryType.${r.summaryType}`));
     if (r.date) {
       parts.push(r.retroType ? label.retro(r.date, r.retroType) : label.day(r.date));
     } else if (r.retroType) {

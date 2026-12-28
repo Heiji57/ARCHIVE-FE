@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeToolCalls, needsYear } from "./toolCalls";
 
 const call = (name: string, args: unknown = {}, ok = true) => ({ name, args, ok });
-const row = (over: object) => ({ tool: null, range: null, date: null, retroType: null, query: null, count: null, failed: false, ...over });
+const row = (over: object) => ({ tool: null, range: null, date: null, retroType: null, query: null, count: null, summaryType: null, failed: false, ...over });
 
 describe("describeToolCalls", () => {
   it("기간과 검색어를 뽑는다", () => {
@@ -24,7 +24,7 @@ describe("describeToolCalls", () => {
       ]),
     ).toEqual([
       row({ tool: "read_retro", date: "2026-12-21", retroType: "daily" }),
-      row({ tool: "propose_summary", date: "2026-12-21" }),
+      row({ tool: "propose_summary", date: "2026-12-21", summaryType: "annual" }),
       row({ tool: "propose_todos", count: 2 }),
       row({ tool: "ask_retro_questions", count: 3 }),
     ]);
@@ -34,6 +34,13 @@ describe("describeToolCalls", () => {
     expect(
       describeToolCalls([call("list_summaries", { from: "2026-12-01", to: "2026-12-27", type: "weekly" })]),
     ).toEqual([row({ tool: "list_summaries", range: ["2026-12-01", "2026-12-27"] })]);
+  });
+
+  it("AI 요약 제안은 주간·월간·연간을 구분하고, 모르는 값은 버린다", () => {
+    const propose = (type: string) => call("propose_summary", { type, date: "2026-12-21" });
+    expect(describeToolCalls([propose("weekly"), propose("monthly"), propose("daily")]).map((r) => r.summaryType)).toEqual([
+      "weekly", "monthly", null,
+    ]);
   });
 
   it("ID 같은 내부 값은 내보내지 않는다", () => {
