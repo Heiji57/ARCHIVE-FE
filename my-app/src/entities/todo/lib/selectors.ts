@@ -32,6 +32,11 @@ export function isRecurringTodo(todo: Todo): boolean {
   return todo.isVirtual || todo.seriesId !== null || todo.recurrenceRule !== null;
 }
 
+/** 반복 시리즈에서 "이 일정만" 따로 고친 회차인지. 반복 규칙은 시리즈의 것이라 이 회차에서는 바꿀 수 없다. */
+export function isSeriesException(todo: Todo): boolean {
+  return !todo.isVirtual && todo.seriesId !== null;
+}
+
 /** 그 반복 시리즈의 것인지: 가상 회차(`{base}::{날짜}`), 손댄 회차, base row. */
 export function isInSeries(todo: Todo, baseId: string): boolean {
   return todo.id === baseId || todo.seriesId === baseId || todo.id.startsWith(`${baseId}::`);
