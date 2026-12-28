@@ -133,11 +133,26 @@ export function entryInRange(x: Pick<JournalEntry, "retroType" | "dateKey" | "pe
   return p.start <= r.to && p.end >= r.from;
 }
 
+const isTableRule = (l = "") => l.includes("|") && l.includes("-") && /^[\s|:-]+$/.test(l);
+
+/** 표에서 구분 줄을 빼고 칸 사이를 가운뎃점으로 바꾼다. */
+function flattenTables(lines: string[]): string[] {
+  const row = (l: string) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()).join(" · ");
+  const out: string[] = [];
+  let inside = false;
+  for (let i = 0; i < lines.length; i += 1) {
+    const l = lines[i];
+    const starts: boolean = !inside && l.includes("|") && isTableRule(lines[i + 1]);
+    inside = starts || (inside && l.includes("|"));
+    out.push(inside ? row(l) : l);
+    if (starts) i += 1;
+  }
+  return out;
+}
+
 /** 마크다운 본문을 카드 두 줄용 평문으로(머리글 줄은 뺀다). */
 export function plainExcerpt(markdown: string, max = 140): string {
-  const text = markdown
-    .split(/\r?\n/)
-    .map((l) => l.trim())
+  const text = flattenTables(markdown.split(/\r?\n/).map((l) => l.trim()))
     .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^(-{3,}|\*{3,})$/.test(l))
     .map((l) =>
       l
@@ -145,7 +160,9 @@ export function plainExcerpt(markdown: string, max = 140): string {
         .replace(/^([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?/, "")
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
         .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
-        .replace(/(\*\*|__|\*|_|~~|`)/g, ""),
+        .replace(/(\*\*|\*|~~|`)/g, "")
+        // 이름 가운데의 밑줄(ttl_seconds)은 서식이 아니다
+        .replace(/([A-Za-z0-9]_+(?=[A-Za-z0-9]))|_+/g, (_, name?: string) => name ?? ""),
     )
     .join(" ")
     .replace(/\s+/g, " ")

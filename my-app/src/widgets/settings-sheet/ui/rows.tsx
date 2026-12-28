@@ -30,8 +30,8 @@ export function renderRow(id: string, ctx: RowCtx): ReactNode {
     case "todoDefaults": return <TodoDefaultsBlock />;
     case "weekStart": return <WeekStartRow />;
     case "todoRange": return <TodoRangeRow />;
-    case "calendars": return <div className="sx-card sxw-ct"><CalendarsList /></div>;
-    case "tags": return <div className="sx-card sxw-ct"><TagsList /></div>;
+    case "calendars": return <CalendarsList />;
+    case "tags": return <TagsList />;
     case "templates": return <TemplatesJumpRow onGo={() => ctx.go("retro")} />;
     case "autoSummary": return <AutoSummaryBlock />;
     case "dayEnd": return <DayEndBlock />;

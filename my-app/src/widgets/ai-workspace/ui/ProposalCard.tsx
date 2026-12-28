@@ -5,7 +5,7 @@
  *  - confirmUntrusted: true 는 외부 데이터 경고가 있는 창에서 사용자가 확인했을 때만 보낸다
  *    (409 AI_PROPOSAL_CONFIRM_REQUIRED 도 창을 띄울 뿐 자동으로 다시 보내지 않는다).
  *  - 모르는 종류는 요약 글과 새로고침 안내만 — 적용 버튼을 두지 않는다.
- *  - 모든 AI 글(summary·title·본문)은 일반 텍스트.
+ *  - AI 글은 제목·이름은 일반 텍스트, summary·본문은 기본 서식만(링크·이미지·HTML 은 글자로).
  */
 import { useRef, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
@@ -38,6 +38,7 @@ import { createKeyedStore } from "../model/keyedStore";
 import { useSummaryProgress } from "../model/summaryProgress";
 import { useProposalPicks } from "../model/proposalPicks";
 import { useProposalSync, type SyncNote } from "../model/useProposalSync";
+import { BasicMarkdown } from "./BasicMarkdown";
 import { PlainText } from "./PlainText";
 import { SlotLines } from "./SlotLines";
 import { SlotList } from "./SlotList";
@@ -301,7 +302,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
         {quiet ? null : <h3>{title()}</h3>}
         {p.unattended ? <span className="pr-badge">{t("ai.provenance.unattended")}</span> : null}
       </header>
-      {proposal.summary ? <PlainText text={proposal.summary} className="pr-sum" /> : null}
+      {proposal.summary ? <BasicMarkdown text={proposal.summary} className="pr-sum" /> : null}
 
       {pending && notice === "confirm" ? (
         <div className="pr-alert" role="note">

@@ -16,7 +16,7 @@ export {
   refreshAccessToken,
   setSessionInvalidatedHandler,
 } from "./client";
-export { getAccessToken, setAccessToken } from "./tokenStore";
+export { getAccessToken, getSessionEpoch, setAccessToken } from "./tokenStore";
 export {
   apiRequestEmailCode,
   apiVerifyEmailCode,

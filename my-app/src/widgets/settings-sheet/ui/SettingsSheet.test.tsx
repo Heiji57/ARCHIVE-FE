@@ -7,6 +7,7 @@ import type { SettingsSection } from "@/shared/config/settingsSections";
 import { I18nContext } from "@/shared/lib/i18n/context";
 import { translate } from "@/shared/lib/i18n";
 import { SettingsSheet } from "./SettingsSheet";
+import { TagLines } from "./WorkLive";
 
 /**
  * 실제 모드(데모 아님) 모양: node 에는 window 가 없어 isDemoMode() 가 false, vitest env 로 API 는 켜짐.
@@ -78,5 +79,32 @@ describe("SettingsSheet 실제 모드", () => {
       expect(html).not.toContain("ARCHIVE 팀");
       expect(html).not.toContain("스터디");
     }
+  });
+});
+
+describe("TagLines", () => {
+  const html = renderToStaticMarkup(
+    <I18nContext.Provider value={{ locale: "ko", t: (k, v) => translate("ko", k, v) }}>
+      <TagLines
+        items={[
+          { name: "업무", count: 12, color: "c1", sortOrder: 0 },
+          { name: "사이드", count: 3, color: null, sortOrder: 1 },
+        ]}
+        onRename={() => {}}
+        onColor={() => {}}
+        onReorder={() => {}}
+        onDelete={() => {}}
+      />
+    </I18nContext.Provider>,
+  );
+
+  it("삭제 버튼은 태그 이름으로 부른다(캘린더 문구가 섞이지 않는다)", () => {
+    expect(html).toContain('aria-label="업무 삭제"');
+    expect(html).not.toContain("캘린더");
+  });
+
+  it("줄에는 색 점 하나만 두고 여덟 색은 눌렀을 때만 그린다", () => {
+    expect(html).toContain('aria-label="업무 태그 색"');
+    expect(html).not.toContain("menuitemradio");
   });
 });
