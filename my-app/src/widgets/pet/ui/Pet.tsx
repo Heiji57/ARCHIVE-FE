@@ -16,6 +16,11 @@ interface PetProps {
 export function Pet({ size = 48, state = "idle", "aria-hidden": hidden }: PetProps) {
   return (
     <svg className={`pet-svg pa st-${state}`} viewBox="0 0 328 328" width={size} height={size} aria-hidden={hidden ? true : undefined}>
+      {/* 적용할 때 머리로 들어가고, 되돌릴 때 나오는 카드. 몸 뒤에 그려 들어가면 가려진다 */}
+      <g className="pa-card">
+        <rect x="114" y="56" width="100" height="72" rx="16" />
+        <path d="M138 92H190" />
+      </g>
       <g className="pa-body">
         <path className="pa-l" d="M164 112L91.3 55.6A560 560 0 0 0 5 214.6A71 71 0 0 0 72 309A71 71 0 0 0 115.7 293.9C144.1 271.8 144 244 164 244Z" />
         <path className="pa-r" d="M164 112L236.7 55.6A560 560 0 0 1 323 214.6A71 71 0 0 1 256 309A71 71 0 0 1 212.3 293.9C183.9 271.8 184 244 164 244Z" />

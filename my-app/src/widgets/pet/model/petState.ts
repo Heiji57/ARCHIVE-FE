@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * AI 캐릭터가 하는 일. 움직임은 pet.css.
  * idle 쉼 · think 생각(걷기) · look 찾아보기(두리번) · read 읽기(눈이 줄을 따라감) · make 쓰기(가로획을 긋기)
- * ask 대답을 기다림(갸웃) · act 적용하는 중(달리기) · undo 되돌리는 중(뒤로 돌기) · done 마침(뛰기) · fail 실패(도리도리)
+ * ask 대답을 기다림(갸웃) · act 적용하는 중(카드를 받아 넣기) · undo 되돌리는 중(카드를 뱉어내기) · done 마침(뛰기) · fail 실패(도리도리)
  */
 export type PetState = "idle" | "think" | "look" | "read" | "make" | "ask" | "act" | "undo" | "done" | "fail";
 
@@ -26,8 +26,11 @@ export function turnState(turn: { steps: string[]; text: string } | undefined): 
   return step ? stepState(step) : "think";
 }
 
-/** 진행 문장이 순식간에 지나가도 동작이 깜빡이지 않게, 한 동작을 적어도 ms 만큼 보인다. 그사이 것은 건너뛰고 마지막 것만. */
-export function useSteadyState(next: PetState, ms = 700): PetState {
+/** 한 동작을 적어도 이만큼은 보인다. 카드를 넣고 빼는 동작은 한 바퀴(pet.css 1.1s)를 다 보인다. */
+const holdMs = (state: PetState) => (state === "act" || state === "undo" ? 1100 : 700);
+
+/** 진행 문장이 순식간에 지나가도 동작이 깜빡이지 않게 붙든다. 그사이 것은 건너뛰고 마지막 것만. */
+export function useSteadyState(next: PetState): PetState {
   const [shown, setShown] = useState(next);
   const since = useRef(0);
   useEffect(() => {
@@ -37,9 +40,9 @@ export function useSteadyState(next: PetState, ms = 700): PetState {
         since.current = Date.now();
         setShown(next);
       },
-      Math.max(0, since.current + ms - Date.now()),
+      Math.max(0, since.current + holdMs(shown) - Date.now()),
     );
     return () => window.clearTimeout(id);
-  }, [next, shown, ms]);
+  }, [next, shown]);
   return shown;
 }

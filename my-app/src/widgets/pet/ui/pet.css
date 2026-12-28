@@ -75,30 +75,18 @@
   }
 }
 
-/* ── 생각: 옆을 보고 아장아장 걷는다 / 적용: 몸을 숙이고 달린다 ── */
+/* ── 생각: 옆을 보고 아장아장 걷는다 ── */
 .st-think .pa-look {
   transform: translateX(18px);
 }
-.st-act .pa-look {
-  transform: translateX(24px);
-}
 .st-think .pa-body {
   animation: pa-walk 0.64s ease-in-out infinite;
-}
-.st-act .pa-body {
-  animation: pa-run 0.32s ease-in-out infinite;
 }
 .st-think .pa-l {
   animation: pa-step 0.64s ease-in-out infinite;
 }
 .st-think .pa-r {
   animation: pa-step 0.64s ease-in-out -0.32s infinite;
-}
-.st-act .pa-l {
-  animation: pa-step 0.32s ease-in-out infinite;
-}
-.st-act .pa-r {
-  animation: pa-step 0.32s ease-in-out -0.16s infinite;
 }
 @keyframes pa-walk {
   0%,
@@ -111,19 +99,6 @@
   }
   75% {
     transform: translateY(-14px) rotate(-6deg);
-  }
-}
-@keyframes pa-run {
-  0%,
-  50%,
-  100% {
-    transform: rotate(9deg) scale(1.05, 0.95);
-  }
-  25% {
-    transform: translateY(-26px) rotate(14deg);
-  }
-  75% {
-    transform: translateY(-26px) rotate(5deg);
   }
 }
 @keyframes pa-step {
@@ -272,17 +247,165 @@
   }
 }
 
-/* ── 되돌리기: 왼쪽으로 한 바퀴 ── */
+/* ── 적용: 위에서 떨어지는 카드를 올려다보다 꿀꺽 받아 넣는다 ── */
+.pa-card {
+  fill: #f7f8f8;
+  stroke: var(--primary);
+  stroke-width: 18;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-origin: 164px 92px;
+}
+.pa-card rect {
+  stroke: none;
+}
+.st-act .pa-card {
+  opacity: 1;
+  transform: translateY(-96px);
+  animation: pa-card-in 1.1s infinite;
+}
+.st-act .pa-body {
+  animation: pa-gulp 1.1s infinite;
+}
+.st-act .pa-look {
+  animation: pa-look-in 1.1s ease-out infinite;
+}
+@keyframes pa-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-120px) rotate(-10deg);
+  }
+  16%,
+  34% {
+    opacity: 1;
+    transform: translateY(-96px);
+    animation-timing-function: ease-in;
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(20px);
+  }
+  53%,
+  100% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pa-gulp {
+  0%,
+  100% {
+    transform: scale(1, 0.9);
+  }
+  34% {
+    transform: scale(1.02, 0.86);
+    animation-timing-function: ease-in;
+  }
+  44% {
+    transform: scale(0.96, 0.98);
+  }
+  58% {
+    transform: scale(1.16, 0.78);
+    animation-timing-function: ease-out;
+  }
+  74% {
+    transform: scale(0.95, 1.02);
+  }
+  86% {
+    transform: scale(1.02, 0.92);
+  }
+}
+@keyframes pa-look-in {
+  0%,
+  40% {
+    transform: translateY(-16px);
+  }
+  58%,
+  72% {
+    transform: translateY(16px);
+  }
+  100% {
+    transform: translateY(-16px);
+  }
+}
+
+/* ── 되돌리기: 몸을 움츠렸다가 넣었던 카드를 퐁 뱉어낸다 ── */
+.st-undo .pa-card {
+  opacity: 1;
+  transform: translate(-40px, -92px) rotate(-18deg);
+  animation: pa-card-out 1.1s infinite;
+}
 .st-undo .pa-body {
-  transform-origin: 164px 172px;
-  animation: pa-spin 0.7s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  animation: pa-pop 1.1s infinite;
 }
 .st-undo .pa-look {
-  transform: translateX(-22px);
+  animation: pa-look-out 1.1s ease-out infinite;
 }
-@keyframes pa-spin {
-  to {
-    transform: rotate(-360deg);
+@keyframes pa-card-out {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  33% {
+    opacity: 1;
+    transform: translateY(20px);
+    animation-timing-function: ease-out;
+  }
+  56% {
+    opacity: 1;
+    transform: translate(-34px, -104px) rotate(-16deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-66px, -84px) rotate(-34deg);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(-92px, -40px) rotate(-56deg);
+  }
+}
+@keyframes pa-pop {
+  0%,
+  100% {
+    transform: scale(1, 0.92);
+  }
+  15%,
+  21% {
+    transform: rotate(5deg) scale(1.14, 0.76);
+  }
+  18%,
+  24% {
+    transform: rotate(-5deg) scale(1.14, 0.76);
+  }
+  30% {
+    transform: scale(1.16, 0.74);
+    animation-timing-function: ease-out;
+  }
+  44% {
+    transform: scale(0.92, 1.02);
+  }
+  60% {
+    transform: scale(1.04, 0.88);
+  }
+  78% {
+    transform: scale(1, 0.92);
+  }
+}
+@keyframes pa-look-out {
+  0%,
+  30% {
+    transform: translateY(14px);
+  }
+  46%,
+  62% {
+    transform: translate(-16px, -14px);
+  }
+  84% {
+    transform: translate(-26px, -2px);
+  }
+  100% {
+    transform: translateY(14px);
   }
 }
 
