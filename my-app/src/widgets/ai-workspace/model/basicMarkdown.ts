@@ -27,11 +27,22 @@ export type Block =
 /** 겹친 서식·인용·목록을 여기까지만 읽는다(일부러 깊게 겹친 글이 화면을 멈추지 않게). */
 const MAX_DEPTH = 6;
 
-const URL_START = /^https?:\/\/[^\s*`<>)]+/i;
+const URL_START = /^https?:\/\/[!-;=?-_a-{}~]+/i;
+/** `s[at]` 에서 시작하는 주소. 끝에 붙은 닫는 표시와 문장 부호는 뺀다. */
+function urlAt(s: string, at: number): string {
+  if (s[at] !== "h" && s[at] !== "H") return "";
+  const url = URL_START.exec(s.slice(at, at + 2048))?.[0] ?? "";
+  let n = url.length;
+  while (n > 0 && "*_.,;:!?)]'\"".includes(url[n - 1])) n -= 1;
+  return url.slice(0, n);
+}
 const ASCII_WORD = /[A-Za-z0-9]/;
 const ESCAPABLE = /[\\`*_#>+\-.!()[\]~|]/;
 const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c);
 const isWord = (c: string | undefined) => c !== undefined && ASCII_WORD.test(c);
+/** 여는 표시 앞이 글자나 숫자면 이름·수식의 일부로 본다(`회의_자료_최종`, `가로*세로`). */
+const isLetter = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+const isDigit = (c: string | undefined) => c !== undefined && /\d/.test(c);
 
 const runLength = (s: string, at: number) => {
   let n = 0;
@@ -75,7 +86,7 @@ function emphasisEnd(s: string, from: number, mark: string, size: number, missin
       if (fits && i > from && !isSpace(s[i - 1]) && (size > 1 && mark === "*" ? true : !isWord(s[i + n]))) return at;
       i += n;
     } else {
-      i += 1;
+      i += urlAt(s, i).length || 1;
     }
   }
   missing.add(key);
@@ -98,14 +109,12 @@ export function parseInline(s: string, depth = 0): Inline[] {
       i += 2;
       continue;
     }
-    if (c === "h" || c === "H") {
-      // 주소 안의 _ 와 * 는 서식이 아니다 — 보이는 주소가 실제와 달라지면 안 된다.
-      const url = URL_START.exec(s.slice(i, i + 2048))?.[0];
-      if (url) {
-        buf += url;
-        i += url.length;
-        continue;
-      }
+    // 주소 안의 _ 와 * 는 서식이 아니다 — 보이는 주소가 실제와 달라지면 안 된다.
+    const url = urlAt(s, i);
+    if (url) {
+      buf += url;
+      i += url.length;
+      continue;
     }
     if (c === "`") {
       const n = runLength(s, i);
@@ -122,7 +131,7 @@ export function parseInline(s: string, depth = 0): Inline[] {
     }
     if (c === "*" || c === "_") {
       const n = runLength(s, i);
-      const opens = n <= 3 && !isSpace(s[i + n]) && (n > 1 && c === "*" ? true : !isWord(s[i - 1]));
+      const opens = n <= 3 && !isSpace(s[i + n]) && (n > 1 && c === "*" ? !(isDigit(s[i - 1]) && isDigit(s[i + n])) : !isLetter(s[i - 1]));
       const end = opens && depth < MAX_DEPTH ? emphasisEnd(s, i + n, c, n, missing) : -1;
       if (end > 0) {
         const children = parseInline(s.slice(i + n, end), depth + 1);
@@ -141,8 +150,9 @@ export function parseInline(s: string, depth = 0): Inline[] {
   return out;
 }
 
-// 뒤에는 언어 이름만 — 문장이 붙어 있으면 숨기지 않도록 코드 블록으로 보지 않는다.
-const FENCE = /^\s*(`{3,}|~{3,})[ \t]*[\w+#.-]{0,20}[ \t]*$/;
+const FENCE = /^\s*(`{3,}|~{3,})([^`]*)$/;
+/** 화면에서 빼도 되는 언어 이름. 그 밖의 글이 붙어 있으면 코드 첫 줄로 보인다. */
+const LANG = /^[\w+#.-]{0,20}$/;
 const HEADING = /^ {0,3}(#{1,6})[ \t]+(\S.*)$/;
 const HR = /^ {0,3}(?:-(?:[ \t]*-){2,}|\*(?:[ \t]*\*){2,}|_(?:[ \t]*_){2,})[ \t]*$/;
 const QUOTE = /^ {0,3}>[ \t]?/;
@@ -176,7 +186,16 @@ function tableAlign(head: string, rule: string | undefined): Align[] | null {
   return marks.map((m) => (m.endsWith(":") ? (m.startsWith(":") ? "center" : "right") : m.startsWith(":") ? "left" : null));
 }
 
+/** 제목 끝의 닫는 `#` 을 뗀다. 긴 공백에서 느려지지 않게 정규식 대신 뒤에서부터 센다. */
+function headingText(raw: string): string {
+  const s = raw.trimEnd();
+  let n = s.length;
+  while (n > 0 && s[n - 1] === "#") n -= 1;
+  return n < s.length && n > 0 && isSpace(s[n - 1]) ? s.slice(0, n).trimEnd() : s;
+}
+
 function parseLines(lines: string[], depth: number): Block[] {
+  const unclosed = new Set<string>();
   const out: Block[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -185,24 +204,28 @@ function parseLines(lines: string[], depth: number): Block[] {
       i += 1;
       continue;
     }
-    const fence = FENCE.exec(line)?.[1];
-    if (fence) {
-      const body: string[] = [];
-      const pad = indentOf(line);
-      const close = (l: string) => l.trim().length >= fence.length && [...l.trim()].every((c) => c === fence[0]);
-      i += 1;
-      // 닫는 표시가 아직 안 왔으면(받는 중) 끝까지 코드로 본다.
-      while (i < lines.length && !close(lines[i])) {
-        body.push(lines[i].slice(Math.min(pad, indentOf(lines[i]))));
-        i += 1;
+    const [, fence, rest = ""] = FENCE.exec(line) ?? [];
+    const info = rest.trim();
+    let end = -1;
+    if (fence && !unclosed.has(fence)) {
+      for (let k = i + 1; k < lines.length && end < 0; k += 1) {
+        const s = lines[k].trim();
+        if (s.startsWith(fence) && runLength(s, 0) === s.length) end = k;
       }
-      i += 1;
+      if (end < 0) unclosed.add(fence);
+    }
+    // 닫는 표시가 아직 안 왔으면(받는 중) 끝까지 코드로 본다. 문장이 붙어 있으면 닫힐 때까지 글로 둔다.
+    if (fence && (end >= 0 || LANG.test(info))) {
+      const pad = indentOf(line);
+      const body = lines.slice(i + 1, end < 0 ? undefined : end).map((l) => l.slice(Math.min(pad, indentOf(l))));
+      if (!LANG.test(info)) body.unshift(info);
+      i = end < 0 ? lines.length : end + 1;
       out.push({ type: "code", text: body.join("\n") });
       continue;
     }
     const heading = HEADING.exec(line);
     if (heading) {
-      out.push({ type: "heading", level: heading[1].length, text: parseInline(heading[2].replace(/[ \t]+#*[ \t]*$/, "")) });
+      out.push({ type: "heading", level: heading[1].length, text: parseInline(headingText(heading[2])) });
       i += 1;
       continue;
     }
@@ -222,7 +245,9 @@ function parseLines(lines: string[], depth: number): Block[] {
       const base = indentOf(line);
       const ordered = first[3] !== undefined;
       const items: ListItem[] = [];
-      let count = Number(first[3]);
+      const start = Number(first[3]);
+      let count = start;
+      let repeats = true;
       while (i < lines.length) {
         const m = ITEM.exec(lines[i]);
         if (!m || HR.test(lines[i]) || indentOf(lines[i]) > base + 1 || indentOf(lines[i]) < base || (m[3] !== undefined) !== ordered) break;
@@ -236,11 +261,12 @@ function parseLines(lines: string[], depth: number): Block[] {
           for (; i <= next; i += 1) inner.push(lines[i]);
         }
         const same: string[] = [];
-        while (inner.length && inner[0].trim() && !startsBlock(inner[0])) same.push(inner.shift()!.trim());
+        while (inner.length && inner[0].trim() && !startsBlock(inner[0]) && !tableAlign(inner[0], inner[1])) same.push(inner.shift()!.trim());
         const item: ListItem = { text: parseInline([m[4], ...same].join("\n")), children: parseLines(inner, depth + 1) };
         // `1. 1. 1.` 은 차례로 세고, `10. 8. 5.` 는 쓴 번호를 지킨다.
         const n = Number(m[3]);
-        if (ordered && n !== count && n !== Number(first[3])) {
+        repeats &&= n === start;
+        if (ordered && n !== count && !repeats) {
           item.value = n;
           count = n;
         }
@@ -250,7 +276,7 @@ function parseLines(lines: string[], depth: number): Block[] {
         while (next < lines.length && !lines[next].trim()) next += 1;
         if (next < lines.length && ITEM.test(lines[next])) i = next;
       }
-      out.push({ type: "list", ordered, start: ordered ? Number(first[3]) : 1, items });
+      out.push({ type: "list", ordered, start: ordered ? start : 1, items });
       continue;
     }
     const align = tableAlign(line, lines[i + 1]);

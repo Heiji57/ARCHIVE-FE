@@ -136,7 +136,8 @@ describe("plainExcerpt", () => {
   });
   it("이름 가운데 밑줄은 남기고 표는 칸을 가운뎃점으로", () => {
     expect(plainExcerpt("`ttl_seconds` 를 _먼저_ __꼭__ 본다")).toBe("ttl_seconds 를 먼저 꼭 본다");
-    expect(plainExcerpt("| 항목 | 값 |\n|---|:-:|\n| 캐시 | 60 |\na | b")).toBe("항목 · 값 캐시 · 60 a | b");
+    expect(plainExcerpt("| 항목 | 값 |\n|---|:-:|\n| 캐시 | 60 |\n\na | b")).toBe("항목 · 값 캐시 · 60 a | b");
+    expect(plainExcerpt("항목 | 값\n--- | ---\n캐시 | 60\n--- | ---")).toBe("항목 · 값 캐시 · 60 --- · ---");
   });
   it("길면 자른다", () => {
     expect(plainExcerpt("가".repeat(200), 10)).toBe("가".repeat(10));

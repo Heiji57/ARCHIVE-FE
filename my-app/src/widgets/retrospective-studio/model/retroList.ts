@@ -133,14 +133,27 @@ export function entryInRange(x: Pick<JournalEntry, "retroType" | "dateKey" | "pe
   return p.start <= r.to && p.end >= r.from;
 }
 
+const isTableRule = (l = "") => l.includes("|") && l.includes("-") && /^[\s|:-]+$/.test(l);
+
+/** 표에서 구분 줄을 빼고 칸 사이를 가운뎃점으로 바꾼다. */
+function flattenTables(lines: string[]): string[] {
+  const row = (l: string) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()).join(" · ");
+  const out: string[] = [];
+  let inside = false;
+  for (let i = 0; i < lines.length; i += 1) {
+    const l = lines[i];
+    const starts: boolean = !inside && l.includes("|") && isTableRule(lines[i + 1]);
+    inside = starts || (inside && l.includes("|"));
+    out.push(inside ? row(l) : l);
+    if (starts) i += 1;
+  }
+  return out;
+}
+
 /** 마크다운 본문을 카드 두 줄용 평문으로(머리글 줄은 뺀다). */
 export function plainExcerpt(markdown: string, max = 140): string {
-  const text = markdown
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^(-{3,}|\*{3,})$/.test(l) && !/^\|[\s|:-]*-[\s|:-]*$/.test(l))
-    // 표의 줄은 칸 사이를 가운뎃점으로
-    .map((l) => (l.startsWith("|") ? l.replace(/^\|\s*|\s*\|$/g, "").replace(/\s*\|\s*/g, " · ") : l))
+  const text = flattenTables(markdown.split(/\r?\n/).map((l) => l.trim()))
+    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^(-{3,}|\*{3,})$/.test(l))
     .map((l) =>
       l
         .replace(/^>\s?/, "")

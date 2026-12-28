@@ -29,7 +29,19 @@ describe("BasicMarkdown 서식", () => {
     expect(html("1. 가\n- 나\n2. 다")).toBe('<ol start="1"><li>가</li></ol><ul><li>나</li></ul><ol start="2"><li>다</li></ol>');
     expect(html(" - 가\n- 나")).toContain("<li>나</li>");
   });
+  it("이름·곱셈·거듭제곱의 기호는 서식이 아니다", () => {
+    for (const s of ["회의_자료_최종.pdf", "가로*세로*높이", "2**10과 2**8"]) expect(html(s)).toBe(`<p>${s}</p>`);
+    expect(html("캐시**만료**를")).toBe("<p>캐시<strong>만료</strong>를</p>");
+  });
+  it("목록 항목 바로 아래의 표", () => {
+    expect(html("- 결과:\n  | a | b |\n  |---|---|\n  | 1 | 2 |")).toMatch(/^<ul><li>결과:<div class="ai-md-tb"><table>/);
+  });
+  it("코드 블록 표시 뒤에 설명이 붙어도 블록은 제자리에서 끝난다", () => {
+    expect(html('```ts title="a.ts"\nx\n```\n다음')).toBe("<pre><code>ts title=&quot;a.ts&quot;\nx</code></pre><p>다음</p>");
+    expect(html("```예시\nx\n```\n다음")).toBe("<pre><code>예시\nx</code></pre><p>다음</p>");
+  });
   it("번호는 쓴 대로", () => {
+    expect(html("1. A\n2. B\n\n1. C\n2. D")).toBe('<ol start="1"><li>A</li><li>B</li><li value="1">C</li><li>D</li></ol>');
     expect(html("10. 가\n8. 나\n9. 다")).toBe('<ol start="10"><li>가</li><li value="8">나</li><li>다</li></ol>');
     expect(html("1. 가\n1. 나")).toBe('<ol start="1"><li>가</li><li>나</li></ol>');
   });
@@ -106,16 +118,22 @@ describe("BasicMarkdown 보안: 링크·이미지·HTML 은 글자로만", () =>
     }
   });
   it("주소는 쓴 글자 그대로 보인다", () => {
+    expect(html("https://a.test/*x*/c")).toBe("<p>https://a.test/*x*/c</p>");
+    expect(html("*참고 https://a.test/*/b 문서*")).toBe("<p><em>참고 https://a.test/*/b 문서</em></p>");
+    expect(html("**https://a.test/x**를")).toBe("<p><strong>https://a.test/x</strong>를</p>");
+    expect(html("(https://a.test)**굵게**")).toBe("<p>(https://a.test)<strong>굵게</strong></p>");
     expect(html("https://a.test/_x_/*y*")).toContain("https://a.test/_x_/");
     expect(html("**https://a.test/x**")).toBe("<p><strong>https://a.test/x</strong></p>");
   });
   it("일부러 꼬아 놓은 긴 글도 금방 끝난다", () => {
     const t = performance.now();
-    for (const s of ["**a ", "*a ", "`a ``", "> ", "- ", "_*", "**_", "h", "  - a\n", "\n", "|", "|-", "a|b\n", "a|b\n-|-\n"]) {
+    for (const s of ["**a ", "*a ", "`a ``", "> ", "- ", "_*", "**_", "h", "  - a\n", "\n", "|", "|-", "a|b\n", "a|b\n-|-\n", "```x y\n", "https://a*"]) {
       const one = performance.now();
       parseBasicMarkdown(s.repeat(5000));
       expect(performance.now() - one, JSON.stringify(s)).toBeLessThan(1000);
     }
+    parseBasicMarkdown(`## a${" ".repeat(20000)}b`);
+    parseBasicMarkdown(`${"## a" + " #".repeat(10000)}b`);
     parseBasicMarkdown(Array.from({ length: 2000 }, (_, i) => `${" ".repeat(i * 2)}- a`).join("\n"));
     expect(performance.now() - t).toBeLessThan(3000);
   });
