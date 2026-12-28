@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeToolCalls } from "./toolCalls";
+import { describeToolCalls, needsYear } from "./toolCalls";
 
 const call = (name: string, args: unknown = {}, ok = true) => ({ name, args, ok });
 const row = (over: object) => ({ tool: null, range: null, date: null, retroType: null, query: null, count: null, failed: false, ...over });
@@ -45,7 +45,11 @@ describe("describeToolCalls", () => {
   });
 
   it("모르는 이름, 잘못된 모양은 기타(null)로 본다", () => {
-    expect(describeToolCalls([call("toString"), null, "x", { args: { from: 1 } }])).toEqual([row({})]);
+    expect(describeToolCalls([call("toString"), null, "x", { args: { from: 1 } }])).toEqual([
+      row({}), // toString
+      row({}), // null 과 "x" 는 같은 빈 호출
+      row({}), // 이름 없는 호출
+    ]);
   });
 
   it("모양이 틀린 인자는 버린다(모델이 만든 값)", () => {
@@ -54,7 +58,19 @@ describe("describeToolCalls", () => {
     ).toEqual([row({ tool: "list_todos" }), row({ tool: "search_todos" }), row({ tool: "propose_todos" })]);
   });
 
-  it("똑같은 줄은 한 번만", () => {
+  it("똑같은 호출은 한 번만", () => {
     expect(describeToolCalls([call("list_tags"), call("list_tags")])).toEqual([row({ tool: "list_tags" })]);
+  });
+
+  it("인자가 다른 호출은 보이는 글이 같아도 따로 둔다", () => {
+    const propose = (a: string, b: string) => call("propose_todos", { items: [{ title: a }, { title: b }] });
+    expect(describeToolCalls([propose("a", "b"), propose("c", "d")])).toEqual([
+      row({ tool: "propose_todos", count: 2 }),
+      row({ tool: "propose_todos", count: 2 }),
+    ]);
+  });
+
+  it("올해가 아닌 날짜에만 연도를 붙인다", () => {
+    expect([needsYear("2025-12-28", 2026), needsYear("2026-12-28", 2026)]).toEqual([true, false]);
   });
 });

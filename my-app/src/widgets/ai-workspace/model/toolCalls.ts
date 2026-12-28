@@ -35,6 +35,8 @@ const dateOf = (v: unknown): string | null =>
 const retroTypeOf = (v: unknown): ToolRetroType | null =>
   v === "daily" || v === "weekly" || v === "monthly" || v === "yearly" ? v : null;
 
+export const needsYear = (dateKey: string, thisYear: number): boolean => Number(dateKey.slice(0, 4)) !== thisYear;
+
 export function describeToolCalls(toolCalls: unknown[]): ToolCallRow[] {
   const rows = new Map<string, ToolCallRow>();
   for (const call of toolCalls) {
@@ -54,7 +56,8 @@ export function describeToolCalls(toolCalls: unknown[]): ToolCallRow[] {
       count: list ? list.length : null,
       failed: ok === false,
     };
-    rows.set(JSON.stringify(row), row);
+    // 같은 호출만 합친다 — 보이는 글이 같아도 인자가 다르면 다른 일이다.
+    rows.set(JSON.stringify([name, args, ok]), row);
   }
   return [...rows.values()];
 }

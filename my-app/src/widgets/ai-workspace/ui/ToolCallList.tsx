@@ -6,7 +6,7 @@ import { useRetroLabel } from "./useRetroLabel";
 /** AI 가 이 답을 만들며 확인하고 한 일. 접어 두고, 글은 텍스트 노드로만 넣는다(지시서 7.1). */
 export function ToolCallList({ toolCalls }: { toolCalls: unknown[] }) {
   const { t } = useTranslation();
-  const label = useRetroLabel();
+  const label = useRetroLabel({ yearIfNotThisYear: true });
   const rows = describeToolCalls(toolCalls);
   if (rows.length === 0) return null;
 
