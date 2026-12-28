@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Calendar, ChevronLeft, Clock, Flag, Plus, Tag, X } from "lucide-react";
+import { Calendar, ChevronLeft, Clock, Flag, Plus, Repeat, Tag, X } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTodayKey } from "@/app/providers/useToday";
-import { MAX_TAGS_PER_TODO, MAX_TAG_LENGTH } from "@/entities/todo/model/types";
+import { MAX_TAGS_PER_TODO, MAX_TAG_LENGTH, type RecurrenceRule } from "@/entities/todo/model/types";
+import { buildRecurrencePresets, formatRecurrenceRule, sameRecurrenceRule } from "@/entities/todo/lib/recurrence";
 import { collectAllTags, collectRecentTags } from "@/entities/todo/lib/selectors";
 import { StatusIcon } from "@/entities/todo/ui/StatusIcon";
 import { useTranslation } from "@/shared/lib/i18n";
-import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { isLiveApi, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { defaultCalendar } from "../model/calendars";
 import { overlapping, parseDayQuery, quickDates, quickDueDates, shiftTimeRange, TIME_SLOTS } from "../model/dates";
@@ -24,15 +25,16 @@ import { draftFromDefaults, useTodoDraft } from "../model/useTodoDraft";
 import type { TodoEditorDefaults } from "../model/useTodoEditor";
 import { MonthCalendar } from "./MonthCalendar";
 import { PropertyRow } from "./PropertyRow";
+import { RepeatBuilder } from "./RepeatBuilder";
 import { ValuePicker, type PickerOption } from "./ValuePicker";
 
-type PropKey = "date" | "time" | "due" | "cal" | "tags" | "st";
-type Menu = { prop: PropKey; view: "list" | "calendar" };
+type PropKey = "date" | "time" | "due" | "rep" | "cal" | "tags" | "st";
+type Menu = { prop: PropKey; view: "list" | "calendar" | "custom" };
 
 const ic = (Icon: typeof Calendar) => <Icon size={14} strokeWidth={ICON_STROKE} aria-hidden />;
 
 /**
- * 새 할 일 창(3번): 할 일 모달(26)과 같은 속성 줄. 날짜, 시간대, 마감일, 캘린더, 태그가 보이고
+ * 새 할 일 창(3번): 할 일 모달(26)과 같은 속성 줄. 날짜, 시간대, 마감일, 반복, 캘린더, 태그가 보이고
  * 상태는 "더 보기", 메모는 아래 본문. 추가하면 닫힌다(Ctrl Enter, 제목에서 Enter).
  */
 export function NewTodoDialog({
@@ -80,14 +82,19 @@ export function NewTodoDialog({
     app.addTodo(
       title,
       draft.dateKey,
-      { status: draft.status, description: draft.description || undefined, tags: draft.tags },
-      (id) =>
-        // 새 id 가 목록에 들어온 뒤 시간대(없으면 종일), 마감일, 캘린더를 이어서 적는다.
-        env.afterCreate(id, (latest) => {
-          latest.setTodoTime(id, draft.startTime, draft.endTime);
-          if (draft.dueDate) latest.updateTodo(id, { dueDate: draft.dueDate });
-          if (userCals) env.setCalendar(id, draft.calendarId);
-        }),
+      {
+        // 만든 뒤에 따로 고치면 반복은 첫 회차에만 적용되므로 한 번에 보낸다.
+        status: draft.status,
+        description: draft.description || undefined,
+        tags: draft.tags,
+        startTime: draft.startTime,
+        endTime: draft.endTime,
+        dueDate: draft.dueDate,
+        recurrenceRule: draft.rule,
+        calendarId: userCals && calendar && !calendar.isDefault ? calendar.id : null,
+      },
+      // 데모의 캘린더 배정은 화면 안 상태라 id 가 생긴 뒤에 적는다.
+      userCals && !isLiveApi() ? (id) => env.afterCreate(id, () => env.setCalendar(id, draft.calendarId)) : undefined,
     );
     onClose();
   };
@@ -96,6 +103,7 @@ export function NewTodoDialog({
   const dot = (color: string) => <i className="tm-dot" style={{ "--cc": color } as CSSProperties} aria-hidden />;
   const rel = relativeDayWord(d.dateKey, today, t);
   const dateText = rel ? t("todoEditor.nw.relDate", { rel, date: dateLabel(d.dateKey, locale) }) : dateLabel(d.dateKey, locale);
+  const ruleText = d.rule ? formatRecurrenceRule(d.rule, d.dateKey, t, locale) : "";
   const rows: { key: PropKey; label: string; icon: ReactNode; value: string; empty: string }[] = [
     { key: "date", label: t("todoEditor.prop.date"), icon: ic(Calendar), value: dateText, empty: t("todoEditor.nw.dateNone") },
     {
@@ -112,6 +120,7 @@ export function NewTodoDialog({
       value: d.dueDate ? t("todoEditor.nw.dueUntil", { date: dateLabel(d.dueDate, locale) }) : "",
       empty: t("todoEditor.nw.dueNone"),
     },
+    { key: "rep", label: t("todoEditor.prop.repeat"), icon: ic(Repeat), value: ruleText, empty: t("todoEditor.nw.repNone") },
     ...(userCals && calendar
       ? [{ key: "cal" as const, label: t("todoEditor.prop.calendar"), icon: dot(calendar.color), value: calendar.name, empty: "" }]
       : []),
@@ -224,6 +233,41 @@ export function NewTodoDialog({
             ),
           ),
         ];
+      case "rep": {
+        const presets = buildRecurrencePresets(d.dateKey);
+        const same = (r: RecurrenceRule) => !!d.rule && sameRecurrenceRule(r, d.rule, d.dateKey);
+        return [
+          opt("none", t("todoEditor.nw.repNone"), t("todoEditor.nw.repNone"), !d.rule, () => choose({ rule: null })),
+          ...(d.rule && !presets.some((p) => same(p.rule))
+            ? [
+                opt(
+                  "current",
+                  <>
+                    {ruleText} <em>{t("todoEditor.repeat.custom")}</em>
+                  </>,
+                  ruleText,
+                  true,
+                  () => choose({}),
+                ),
+              ]
+            : []),
+          ...presets.map((p) => {
+            const text = formatRecurrenceRule(p.rule, d.dateKey, t, locale);
+            return opt(p.id, text, text, same(p.rule), () => choose({ rule: p.rule }));
+          }),
+          opt(
+            "custom",
+            <>
+              {ic(Plus)}
+              {t("todoEditor.repeat.makeCustom")}
+            </>,
+            t("todoEditor.repeat.makeCustom"),
+            false,
+            () => setMenu({ prop, view: "custom" }),
+            { keep: true },
+          ),
+        ];
+      }
       case "cal":
         return env.calendars.map((c) =>
           opt(
@@ -307,6 +351,21 @@ export function NewTodoDialog({
         </div>
       );
     }
+    if (menu.view === "custom") {
+      return (
+        <div className="zm wide" role="dialog" aria-label={t("todoEditor.cx.title")}>
+          <RepeatBuilder
+            dateKey={d.dateKey}
+            rule={d.rule}
+            recurring={false}
+            today={today}
+            applyLabel={t("todoEditor.nw.repApply")}
+            onCancel={() => setMenu({ ...menu, view: "list" })}
+            onApply={(rule) => choose({ rule })}
+          />
+        </div>
+      );
+    }
     return (
       <ValuePicker
         label={t("todoEditor.nw.pickAria", { prop: row.label })}
@@ -319,7 +378,9 @@ export function NewTodoDialog({
   // ---------- 아래 안내 ----------
   const day = rel ?? dateLabel(d.dateKey, locale);
   const clash = overlapping(state.todos, d);
-  const hint = d.startTime
+  const hint = d.rule
+    ? t("todoEditor.nw.hintRepeat", { day, rule: ruleText })
+    : d.startTime
     ? t("todoEditor.nw.hintTimed", { day, time: timeLabel(d.startTime, locale) })
     : t("todoEditor.nw.hintAllDay", { day });
 

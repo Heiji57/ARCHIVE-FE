@@ -27,4 +27,13 @@ describe("applyDraftPatch", () => {
     expect(applyDraftPatch(withDue, { dateKey: "2026-11-05" }).dueDate).toBe("2026-11-06");
     expect(applyDraftPatch(withDue, { dateKey: "2026-11-07" }).dueDate).toBeNull();
   });
+
+  it("날짜를 옮기면 반복 규칙을 새 날짜에 맞추고, 지난 종료일은 지운다", () => {
+    const base = { interval: 1, until: null };
+    const monthly = applyDraftPatch(d, { rule: { ...base, unit: "month", monthWeek: 1 } });
+    expect(applyDraftPatch(monthly, { dateKey: "2026-11-10" }).rule?.monthWeek).toBe(2);
+    const until = applyDraftPatch(d, { rule: { ...base, unit: "day", until: "2026-11-08" } });
+    expect(applyDraftPatch(until, { dateKey: "2026-11-05" }).rule?.until).toBe("2026-11-08");
+    expect(applyDraftPatch(until, { dateKey: "2026-11-09" }).rule?.until).toBeNull();
+  });
 });

@@ -2,13 +2,14 @@ import type { Locale } from "@/app/model/settings";
 import type { TaskStatus, Todo } from "@/entities/todo/model/types";
 import { monthDayLabel } from "@/entities/todo/lib/recurrence";
 import { fromDateKey } from "@/shared/lib/date";
+import { dtf } from "@/shared/lib/dtf";
 import type { TranslateFn } from "@/shared/lib/i18n";
 import { daysBetween, fromMinutes, toMinutes } from "./dates";
 
 /** 할 일 창의 값 글자(시안 형식: "11월 3일 (화)", "오후 4시 ~ 오후 5시"). */
 
 export function weekdayShort(dateKey: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { weekday: "short" }).format(fromDateKey(dateKey));
+  return dtf(locale, { weekday: "short" }).format(fromDateKey(dateKey));
 }
 
 /** "11월 3일 (화)" */
@@ -20,7 +21,7 @@ export function dateLabel(dateKey: string, locale: Locale): string {
 export function timeLabel(hm: string, locale: Locale): string {
   const [h, m] = hm.split(":").map(Number);
   const d = new Date(2024, 0, 1, h, m);
-  return new Intl.DateTimeFormat(locale, m ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" }).format(d);
+  return dtf(locale, m ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" }).format(d);
 }
 
 /** 끝이 없으면 시작 + 1시간(일간 보기의 블록과 같게). */

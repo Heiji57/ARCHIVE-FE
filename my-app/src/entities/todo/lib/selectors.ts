@@ -32,6 +32,11 @@ export function isRecurringTodo(todo: Todo): boolean {
   return todo.isVirtual || todo.seriesId !== null || todo.recurrenceRule !== null;
 }
 
+/** 그 반복 시리즈의 것인지: 가상 회차(`{base}::{날짜}`), 손댄 회차, base row. */
+export function isInSeries(todo: Todo, baseId: string): boolean {
+  return todo.id === baseId || todo.seriesId === baseId || todo.id.startsWith(`${baseId}::`);
+}
+
 /** Filter todos by a specific date key. */
 export function getTodosByDateKey(todos: Todo[], dateKey: string) {
   return todos.filter((todo) => todo.dateKey === dateKey);
