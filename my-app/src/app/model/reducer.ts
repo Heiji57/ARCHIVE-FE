@@ -261,7 +261,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case "todo/replaceSeries": {
-      const { localId, newId, seriesIds, todos } = action.payload;
+      const { localId, seriesIds, todos } = action.payload;
       const keep = new Set(action.payload.keepIds ?? []);
       const kept = state.todos.filter(
         (t) => keep.has(t.id) || (t.id !== localId && !seriesIds.some((id) => isInSeries(t, id))),
@@ -269,7 +269,6 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         todos: [...kept, ...todos.filter((t) => !keep.has(t.id))],
-        lastTodoIdReplacement: { localId, newId },
       };
     }
 

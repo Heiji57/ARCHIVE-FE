@@ -117,7 +117,7 @@ export type AppAction =
    */
   | {
       type: "todo/replaceSeries";
-      payload: { localId: string; newId: string; seriesIds: string[]; todos: Todo[]; keepIds?: string[] };
+      payload: { localId: string; seriesIds: string[]; todos: Todo[]; keepIds?: string[] };
     }
   /** lastTodoIdReplacement 1회성 신호를 소비 후 비운다. */
   | { type: "todo/clearIdReplacement" }

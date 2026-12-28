@@ -41,6 +41,10 @@ export function TodoEditorProvider({
 }: TodoEditorProviderProps) {
   const app = useArchiveApp();
   const [mode, setMode] = useState<Mode>(null);
+  // "이 일정만" 고치면 서버가 그 회차에 새 id 를 준다. 열어 둔 창이 할 일을 놓치지 않게 그리기 전에 따라간다.
+  const replaced = app.state.lastTodoIdReplacement;
+  if (mode?.kind === "edit" && replaced?.localId === mode.id && replaced.newId !== mode.id)
+    setMode({ ...mode, id: replaced.newId });
   const [picked, setPicked] = useState<Record<string, string>>({});
   const pending = useRef(new Map<string, (app: ArchiveAppContextValue) => void>());
 

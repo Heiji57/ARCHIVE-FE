@@ -1083,7 +1083,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         type: "todo/replaceSeries",
         payload: {
           localId: id,
-          newId: shown[0].id,
           seriesIds,
           todos: found.length ? read : [...read, serverTodo],
           keepIds: todoQueue.heldSince(since).filter((k) => k !== id),
@@ -1230,7 +1229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       // scope 를 지정하지 않는다 — 대상이 어떤 시리즈에도 속하지 않은 단독 항목일 때만
       // 서버가 이 규칙을 받아 그 자리에서 시리즈 base 로 전환한다(recurrence_scope 무관).
-      // 저장 대기 중인 제목 등은 먼저 보낸다 — 시리즈가 된 뒤에 보내면 첫 회차에만 남는다.
+      // 저장 대기 중인 제목 등은 먼저 보낸다 — 그래야 아래에서 읽는 회차들에 담겨 온다.
       if (!(await todoQueue.settle(id))) return null;
       return changeSeries(id, () => apiUpdateTodo(id, { recurrenceRule: rule }));
     },
@@ -1288,8 +1287,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 데모/mock 은 반복 확장 로직 자체가 없어 지원하지 않는다.
       if (!apiActive) return null;
       endTime = fillDefaultEndTime(startTime, endTime);
-      const todo = state.todos.find((t) => t.id === id);
-      const dateKey = todo?.dateKey;
+      // "모든 반복 일정"은 base id 로 오는데 목록에는 회차만 있다. 서버가 시각만 남기고 날짜는 시리즈 시작일로
+      // 맞추므로 아무 회차의 날짜로 환산해도 된다.
+      const dateKey = (state.todos.find((t) => t.id === id) ?? state.todos.find((t) => isInSeries(t, id)))?.dateKey;
       if (!dateKey) return null;
       const tz = state.currentUser?.timezone ?? undefined;
       const hasTime = Boolean(startTime || endTime);
