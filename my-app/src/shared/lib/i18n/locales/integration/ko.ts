@@ -317,6 +317,7 @@ export const koIntegration: Record<IntegrationKey, string> = {
   "error.GITHUB_TOKEN_INVALID": "GitHub 연결이 만료됐어요. 설정에서 다시 연결해 주세요.",
   "error.GITHUB_PUSH_TARGET_NOT_SET": "설정에서 회고를 보낼 저장소를 먼저 골라 주세요.",
   "error.GITHUB_REPOSITORY_NOT_LINKED": "연결되지 않은 저장소예요. 설정에서 저장소를 연결해 주세요.",
+  "error.GITHUB_REPOSITORY_NOT_FOUND": "저장소를 찾을 수 없어요. 지워졌거나 볼 권한이 없을 수 있어요.",
   "error.GITHUB_PUSH_FAILED": "GitHub 로 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   "error.GITHUB_API_UNAVAILABLE": "GitHub 가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.",
   "error.RETRO_SUMMARY_RATE_LIMIT_EXCEEDED": "요약을 만들 수 있는 횟수를 다 썼어요.",

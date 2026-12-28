@@ -2712,7 +2712,7 @@ export interface paths {
          *     - `{type: step, text}` 진행 문장("내일 일정을 확인하고 있어요")
          *     - `{type: proposal, proposal}` 제안 하나(AiProposalResponse 모양 — 다시 조회할 필요 없음, `provenance` 포함)
          *     - `{type: delta, text}` 답 글자(조각) — 서버가 원격 이미지·HTML·숨긴 링크를 빼고 보낸다(외부 데이터를 읽은
-         *       차례는 URL 도 `[링크 숨김]`). **FE 는 답을 일반 텍스트로만 그린다**(마크다운 이미지·HTML 렌더 금지).
+         *       차례는 URL 도 `[링크 숨김]`). **FE 는 답을 기본 서식(굵게·기울임·코드·제목·목록·인용·구분선·표)만 살려 그린다**(이미지·링크·HTML 렌더 금지).
          *     - `{type: questions, interview}` 회고 질문(AiRetroInterview 모양) — 차례가 커밋된 뒤 `done` 직전에 보낸다.
          *       같은 질문이 글로도 `delta`·메시지 `content` 에 있다(카드를 그리면 글은 숨긴다)
          *     - `{type: done, messageId, proposalIds, replyTo}` 끝 — 답이 커밋된 뒤 보낸다
@@ -7610,7 +7610,7 @@ export interface components {
              *     `confirmUntrusted: true` 가 필요하다. `tainted` 인데 `confirmRequired` 가 false 면(커밋만 읽고 쓴 회고) 카드 안에
              *     안내만 보인다. 오염된 차례(대화 기록에 오염된 차례가 있는 경우 포함)의 제안은 차례 전체 항목 5개(회고 초안·수정은
              *     따로 7개)·날짜 이동 30일 안이다(지난 날짜의 새 회고는 제한 없음). 이런 제안으로 만든 할 일·회고는 이후 AI 가 외부 데이터로 읽는다. 요약·제목·회고 초안은 서버가 이미지·HTML·숨긴 링크를
-             *     뺀다 — FE 는 일반 텍스트로만 그린다.
+             *     뺀다 — FE 는 항목 제목은 일반 텍스트로, 요약·회고 본문은 기본 서식만 살려 그린다(이미지·링크·HTML 렌더 금지).
              */
             provenance: {
                 /** @description 외부 출처를 읽었거나, 지시문 같은 데이터를 가렸거나, 예약 실행 */

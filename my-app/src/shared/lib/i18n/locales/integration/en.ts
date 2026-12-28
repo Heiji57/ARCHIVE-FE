@@ -317,6 +317,7 @@ export const enIntegration: Record<IntegrationKey, string> = {
   "error.GITHUB_TOKEN_INVALID": "Your GitHub connection expired. Reconnect it in settings.",
   "error.GITHUB_PUSH_TARGET_NOT_SET": "Choose a repository for retros in settings first.",
   "error.GITHUB_REPOSITORY_NOT_LINKED": "That repository isn't linked. Link it in settings.",
+  "error.GITHUB_REPOSITORY_NOT_FOUND": "Couldn't find that repository. It may have been deleted, or you may not have access.",
   "error.GITHUB_PUSH_FAILED": "Couldn't send to GitHub. Try again in a moment.",
   "error.GITHUB_API_UNAVAILABLE": "GitHub isn't responding. Try again in a moment.",
   "error.RETRO_SUMMARY_RATE_LIMIT_EXCEEDED": "You've used all your summary generations.",
