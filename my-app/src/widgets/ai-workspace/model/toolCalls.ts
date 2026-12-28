@@ -15,6 +15,8 @@ const TOOL_NAMES = [
 export type AiToolName = (typeof TOOL_NAMES)[number];
 export type ToolRetroType = "daily" | "weekly" | "monthly" | "yearly";
 
+export type ToolSummaryType = "weekly" | "monthly" | "annual";
+
 export interface ToolCallRow {
   /** null 이면 화면이 모르는 도구. */
   tool: AiToolName | null;
@@ -22,6 +24,8 @@ export interface ToolCallRow {
   date: string | null;
   retroType: ToolRetroType | null;
   query: string | null;
+  /** AI 요약 제안의 기간 종류. */
+  summaryType: ToolSummaryType | null;
   /** 제안 항목·질문 수. */
   count: number | null;
   failed: boolean;
@@ -34,6 +38,9 @@ const dateOf = (v: unknown): string | null =>
 
 const retroTypeOf = (v: unknown): ToolRetroType | null =>
   v === "daily" || v === "weekly" || v === "monthly" || v === "yearly" ? v : null;
+
+const summaryTypeOf = (v: unknown): ToolSummaryType | null =>
+  v === "weekly" || v === "monthly" || v === "annual" ? v : null;
 
 export const needsYear = (dateKey: string, thisYear: number): boolean => Number(dateKey.slice(0, 4)) !== thisYear;
 
@@ -54,6 +61,7 @@ export function describeToolCalls(toolCalls: unknown[]): ToolCallRow[] {
       retroType: tool === "list_summaries" || tool === "propose_summary" ? null : retroTypeOf(a.type),
       query: typeof a.q === "string" && a.q.trim() ? a.q.trim() : null,
       count: list ? list.length : null,
+      summaryType: tool === "propose_summary" ? summaryTypeOf(a.type) : null,
       failed: ok === false,
     };
     // 같은 호출만 합친다 — 보이는 글이 같아도 인자가 다르면 다른 일이다.
