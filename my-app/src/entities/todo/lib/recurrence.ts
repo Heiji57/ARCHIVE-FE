@@ -1,6 +1,7 @@
 import type { Locale } from "@/app/model/settings";
 import type { MonthWeek, RecurrenceRule, Weekday } from "@/entities/todo/model/types";
 import { fromDateKey } from "@/shared/lib/date";
+import { dtf } from "@/shared/lib/dtf";
 import type { TranslateFn } from "@/shared/lib/i18n";
 
 /**
@@ -102,12 +103,12 @@ export function rebaseRecurrenceRule(rule: RecurrenceRule, dateKey: string): Rec
 
 /** 0=월 … 6=일 → 현지화 요일명. 2024-01-01 은 월요일. */
 export function weekdayName(weekday: Weekday, locale: Locale, style: "long" | "short"): string {
-  return new Intl.DateTimeFormat(locale, { weekday: style }).format(new Date(2024, 0, 1 + weekday));
+  return dtf(locale, { weekday: style }).format(new Date(2024, 0, 1 + weekday));
 }
 
 /** dateKey 의 현지화 "월 일" (예: "10월 7일", "October 7"). */
 export function monthDayLabel(dateKey: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { month: "long", day: "numeric" }).format(fromDateKey(dateKey));
+  return dtf(locale, { month: "long", day: "numeric" }).format(fromDateKey(dateKey));
 }
 
 const NTH_KEYS = {
