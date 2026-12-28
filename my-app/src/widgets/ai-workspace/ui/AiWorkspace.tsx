@@ -6,7 +6,7 @@
  * 서버 전용 기능 — 데모는 AiHome(대본)이 그린다.
  *
  * 보안(지시서 7장):
- *  - 답·제안 본문은 BasicMarkdown(기본 서식만), 나머지는 PlainText — 이미지·HTML·링크 미리보기 없음.
+ *  - 답·제안 본문은 BasicMarkdown(기본 서식만), 도구 기록을 포함한 나머지는 PlainText — 이미지·HTML·링크 미리보기 없음.
  *  - 외부 데이터를 읽은 대화는 범위가 좁다는 안내와 "새 대화" 버튼을 대화 위에 둔다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
@@ -30,8 +30,9 @@ import { useInterviewTalk } from "../model/useInterviewTalk";
 import { AiHorizon } from "./AiHorizon";
 import { InterviewTalk } from "./InterviewTalk";
 import { BasicMarkdown } from "./BasicMarkdown";
-import { PlainText, ToolCallsText } from "./PlainText";
+import { PlainText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
+import { ToolCallList } from "./ToolCallList";
 // 시안 결과 화면의 공통 모양(ag-·ap-: 인사, 칩, 스레드, 결과 표, 진행 막대)은 데모(AiHome)와 같은 CSS 를 쓴다.
 import "@/widgets/ai-assistant/ui/ai-assistant.css";
 import "./ai-workspace.css";
@@ -349,7 +350,7 @@ export function AiWorkspace({ frame: Frame, onShowRetros }: { frame: AiWorkspace
                       m.interview && m.toolCalls.length === 0 ? null : (
                         <div key={m.id} className="aw-ans">
                           {m.interview ? null : <BasicMarkdown text={m.content} className="ap-say" />}
-                          <ToolCallsText toolCalls={m.toolCalls} label={t("ai.toolCalls")} />
+                          <ToolCallList toolCalls={m.toolCalls} />
                         </div>
                       ),
                     )}
