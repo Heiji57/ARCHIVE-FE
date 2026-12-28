@@ -138,14 +138,18 @@ export function plainExcerpt(markdown: string, max = 140): string {
   const text = markdown
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^(-{3,}|\*{3,})$/.test(l))
+    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^(-{3,}|\*{3,})$/.test(l) && !/^\|[\s|:-]*-[\s|:-]*$/.test(l))
+    // 표의 줄은 칸 사이를 가운뎃점으로
+    .map((l) => (l.startsWith("|") ? l.replace(/^\|\s*|\s*\|$/g, "").replace(/\s*\|\s*/g, " · ") : l))
     .map((l) =>
       l
         .replace(/^>\s?/, "")
         .replace(/^([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?/, "")
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
         .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
-        .replace(/(\*\*|__|\*|_|~~|`)/g, ""),
+        .replace(/(\*\*|\*|~~|`)/g, "")
+        // 이름 가운데의 밑줄(ttl_seconds)은 서식이 아니다
+        .replace(/([A-Za-z0-9]_+(?=[A-Za-z0-9]))|_+/g, (_, name?: string) => name ?? ""),
     )
     .join(" ")
     .replace(/\s+/g, " ")

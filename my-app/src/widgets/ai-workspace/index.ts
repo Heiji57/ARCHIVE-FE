@@ -6,4 +6,5 @@ export { ANSWER_MAX } from "./model/interview";
 export { useInterviewTalk } from "./model/useInterviewTalk";
 export { InterviewTalk } from "./ui/InterviewTalk";
 export { ProposalCard } from "./ui/ProposalCard";
+export { BasicMarkdown } from "./ui/BasicMarkdown";
 export { PlainText } from "./ui/PlainText";

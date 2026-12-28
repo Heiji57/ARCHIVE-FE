@@ -6,7 +6,7 @@
  * 서버 전용 기능 — 데모는 AiHome(대본)이 그린다.
  *
  * 보안(지시서 7장):
- *  - 답·메시지·제안·toolCalls 는 PlainText(텍스트 노드)로만 그린다 — 이미지·HTML·링크 미리보기 없음.
+ *  - 답·제안 본문은 BasicMarkdown(기본 서식만), 나머지는 PlainText — 이미지·HTML·링크 미리보기 없음.
  *  - 외부 데이터를 읽은 대화는 범위가 좁다는 안내와 "새 대화" 버튼을 대화 위에 둔다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
@@ -29,6 +29,7 @@ import { useAiErrorText } from "../model/useAiErrorText";
 import { useInterviewTalk } from "../model/useInterviewTalk";
 import { AiHorizon } from "./AiHorizon";
 import { InterviewTalk } from "./InterviewTalk";
+import { BasicMarkdown } from "./BasicMarkdown";
 import { PlainText, ToolCallsText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
 // 시안 결과 화면의 공통 모양(ag-·ap-: 인사, 칩, 스레드, 결과 표, 진행 막대)은 데모(AiHome)와 같은 CSS 를 쓴다.
@@ -236,7 +237,7 @@ export function AiWorkspace({ frame: Frame, onShowRetros }: { frame: AiWorkspace
         </div>
       ) : null}
       {/* 질문은 글로도 오지만 질문 대화가 대신한다. */}
-      {tn.text && !tn.interview ? <PlainText text={tn.text} className="ap-say" /> : null}
+      {tn.text && !tn.interview ? <BasicMarkdown text={tn.text} className="ap-say" /> : null}
       {tn.proposals.map(card)}
       {tn.errorCode ? (
         <p className="aw-err" role="alert">
@@ -347,7 +348,7 @@ export function AiWorkspace({ frame: Frame, onShowRetros }: { frame: AiWorkspace
                     {x.answers.map((m) =>
                       m.interview && m.toolCalls.length === 0 ? null : (
                         <div key={m.id} className="aw-ans">
-                          {m.interview ? null : <PlainText text={m.content} className="ap-say" />}
+                          {m.interview ? null : <BasicMarkdown text={m.content} className="ap-say" />}
                           <ToolCallsText toolCalls={m.toolCalls} label={t("ai.toolCalls")} />
                         </div>
                       ),

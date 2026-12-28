@@ -1,0 +1,109 @@
+/* AI 글의 기본 서식. 글자 크기와 색은 놓인 자리를 따른다. */
+.ai-md :is(p, ul, ol, blockquote, pre, hr) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.ai-md.ai-md > * + * {
+  margin-top: 0.6em;
+}
+.ai-md.ai-md > .ai-md-h + * {
+  margin-top: 0.2em;
+}
+.ai-md.ai-md > * + .ai-md-h {
+  margin-top: 1em;
+}
+.ai-md :is(strong, .ai-md-h) {
+  font-weight: 600;
+  color: var(--ink);
+}
+.ai-md em {
+  font-style: italic;
+}
+.ai-md :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.ai-md ul {
+  list-style: disc;
+}
+.ai-md ol {
+  list-style: decimal;
+}
+.ai-md li + li,
+.ai-md li > :is(ul, ol, p, pre, blockquote) {
+  margin-top: 0.2em;
+}
+.ai-md li::marker {
+  color: var(--ink3);
+}
+.ai-md blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--line2);
+}
+.ai-md code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: inherit;
+}
+.ai-md pre {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-md pre code {
+  padding: 0;
+  background: none;
+}
+.ai-md hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid var(--line2);
+}
+
+/* 표: 둥근 틀, 머리 줄은 옅은 바탕, 줄 사이만 가는 선. 넓으면 표만 가로로 민다. */
+.ai-md-tb {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+}
+.ai-md-tb table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.ai-md-tb :is(th, td) {
+  min-width: 3em;
+  max-width: 20em;
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.ai-md-tb th {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink3);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ai-md-tb tbody tr {
+  border-top: 1px solid var(--line2);
+}
+.ai-md-tb td:first-child {
+  color: var(--ink);
+}
+.ai-md-tb [data-align="center"] {
+  text-align: center;
+}
+.ai-md-tb [data-align="right"] {
+  text-align: right;
+}

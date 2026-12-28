@@ -178,6 +178,8 @@
 .pr-clamp {
   display: -webkit-box;
   -webkit-line-clamp: var(--lines);
+  /* 줄 수로 못 자르는 표도 여기서 자른다 */
+  max-height: calc(var(--lines) * 2.4em);
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

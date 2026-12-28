@@ -134,6 +134,10 @@ describe("plainExcerpt", () => {
     const md = "## 오늘 한 일\n- **토큰** 재발급 `pendingRefresh` 수정\n- [문서](https://x.y) 정리\n\n> 인용\n## 배운 점\n그냥 문장";
     expect(plainExcerpt(md)).toBe("토큰 재발급 pendingRefresh 수정 문서 정리 인용 그냥 문장");
   });
+  it("이름 가운데 밑줄은 남기고 표는 칸을 가운뎃점으로", () => {
+    expect(plainExcerpt("`ttl_seconds` 를 _먼저_ __꼭__ 본다")).toBe("ttl_seconds 를 먼저 꼭 본다");
+    expect(plainExcerpt("| 항목 | 값 |\n|---|:-:|\n| 캐시 | 60 |\na | b")).toBe("항목 · 값 캐시 · 60 a | b");
+  });
   it("길면 자른다", () => {
     expect(plainExcerpt("가".repeat(200), 10)).toBe("가".repeat(10));
   });

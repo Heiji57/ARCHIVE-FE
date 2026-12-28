@@ -1,8 +1,9 @@
-/** 제안 종류별 본문이 같이 쓰는 조각. AI 가 쓴 글은 모두 PlainText 로만. */
+/** 제안 종류별 본문이 같이 쓰는 조각. AI 가 쓴 글은 제목은 PlainText, 본문은 BasicMarkdown 으로만. */
 import { useState, type ReactNode } from "react";
 import type { AiProposal, AiProposalItem } from "@/entities/ai/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import { isOff } from "../../model/proposal";
+import { BasicMarkdown } from "../BasicMarkdown";
 import { PlainText } from "../PlainText";
 
 export interface BodyProps {
@@ -71,7 +72,7 @@ export function Clamp({ text, lines }: { text: string; lines: number }) {
     <div className="pr-text">
       <div className={long && !open ? "pr-clamp" : undefined} style={{ "--lines": lines } as React.CSSProperties}>
         {/* 접었을 때는 빈 줄을 빼서 같은 줄 수에 더 보인다 */}
-        <PlainText text={long && !open ? text.replace(/\n\s*\n/g, "\n") : text} />
+        <BasicMarkdown text={long && !open ? text.replace(/\n\s*\n/g, "\n") : text} />
       </div>
       {long ? (
         <button type="button" className="pr-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -82,12 +83,12 @@ export function Clamp({ text, lines }: { text: string; lines: number }) {
   );
 }
 
-/** 접어 둔 글(지금 요약, 큰 글의 이전/이후). */
-export function Fold({ label, text }: { label: string; text: string }) {
+/** 접어 둔 글(지금 요약, 큰 글의 이전/이후). raw 는 비교용 — 바뀐 기호까지 보이게 쓴 글 그대로. */
+export function Fold({ label, text, raw }: { label: string; text: string; raw?: boolean }) {
   return (
     <details className="pr-fold">
       <summary>{label}</summary>
-      <PlainText text={text} />
+      {raw ? <PlainText text={text} /> : <BasicMarkdown text={text} />}
     </details>
   );
 }

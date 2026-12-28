@@ -2,7 +2,7 @@
  * AI 비서 API (api.yaml ai 태그) — 추천, 대화(SSE), 제안, 설정·기억·예약, 사용량.
  *
  * 보안(지시서 7장):
- *  - 응답의 AI 글은 화면에서 일반 텍스트로만 그린다(이 모듈은 문자열을 가공하지 않는다).
+ *  - 응답의 AI 글은 화면에서 일반 텍스트나 기본 서식으로만 그린다 — 링크·이미지·HTML 없음(이 모듈은 문자열을 가공하지 않는다).
  *  - 제안 적용은 provenance.confirmRequired 면 사용자 확인 후 confirmUntrusted: true 로만 보낸다.
  *    409 AI_PROPOSAL_CONFIRM_REQUIRED 를 받아도 자동으로 true 를 붙여 재전송하지 않는다(호출측 다이얼로그).
  */
