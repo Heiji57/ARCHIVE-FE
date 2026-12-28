@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ArrowUp, X } from "lucide-react";
 import { useTranslation } from "@/shared/lib/i18n";
-import { Pet, type PetState } from "./Pet";
+import { useSteadyState, type PetState } from "../model/petState";
+import { Pet } from "./Pet";
 import "./pet-panel.css";
 
 export interface PetPanelProps {
@@ -15,9 +16,15 @@ export interface PetPanelProps {
   busy?: boolean;
   /** 답을 만드는 중(보내는 중은 빼고). 끝나면 "마침"으로 친다. 없으면 busy. */
   working?: boolean;
-  /** 마지막 일이 실패로 끝났는지 — 마침 동작을 하지 않는다. */
+  /** 마지막 일이 실패로 끝났는지 — 마침 대신 실패 동작을 한다. */
   failed?: boolean;
-  /** 데모 대본의 상태. 없으면 busy 로 정한다. */
+  /** 답을 만드는 동안의 동작(찾아보기, 읽기, 쓰기 …). 없으면 생각하는 중. */
+  doing?: PetState;
+  /** 제안을 적용하거나 되돌리는 동작과 그 결과. 다른 것보다 먼저 보인다. */
+  act?: PetState | null;
+  /** 사용자의 대답을 기다리는 중. */
+  waiting?: boolean;
+  /** 데모 대본의 상태. 없으면 위 값들로 정한다. */
   state?: PetState;
   /** 대화. 비어 있으면 인사와 부탁 예시를 보인다. */
   thread: ReactNode;
@@ -51,6 +58,9 @@ export function PetPanel({
   busy = false,
   working = busy,
   failed = false,
+  doing = "think",
+  act = null,
+  waiting = false,
   state,
   thread,
   scrollKey,
@@ -63,12 +73,12 @@ export function PetPanel({
   inputExtra,
 }: PetPanelProps) {
   const { t } = useTranslation();
-  /** 일을 마친 직후 잠깐 "done"(뛰어오르기). */
-  const [justDone, setJustDone] = useState(false);
+  /** 일이 끝난 직후 잠깐 보이는 결과(마침이면 뛰기, 실패면 도리도리). */
+  const [ended, setEnded] = useState<"done" | "fail" | null>(null);
   const [unread, setUnread] = useState(false);
   /** 숨김(AI 탭) 중에는 열려 있던 패널도 보이지 않은 것으로 친다. */
   const shown = open && !hidden;
-  const petState: PetState = state ?? (busy ? "think" : justDone ? "done" : "idle");
+  const petState = useSteadyState(state ?? act ?? (busy ? doing : (ended ?? (waiting ? "ask" : "idle"))));
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -79,16 +89,16 @@ export function PetPanel({
   if (prevWorking !== working) {
     setPrevWorking(working);
     if (prevWorking && !working) {
-      if (!failed) setJustDone(true);
+      setEnded(failed ? "fail" : "done");
       if (!shown) setUnread(true);
     }
   }
   if (shown && unread) setUnread(false);
   useEffect(() => {
-    if (!justDone) return;
-    const id = window.setTimeout(() => setJustDone(false), 1600);
+    if (!ended) return;
+    const id = window.setTimeout(() => setEnded(null), 1600);
     return () => window.clearTimeout(id);
-  }, [justDone]);
+  }, [ended]);
 
   const show = useCallback(() => {
     onOpenChange(true);
@@ -138,7 +148,7 @@ export function PetPanel({
       {shown ? (
         <aside ref={panelRef} className="pet-panel" aria-label={t("ai.hatch.name")}>
           <header className="pet-h">
-            <Pet size={28} aria-hidden state={petState === "think" ? "think" : "idle"} />
+            <Pet size={36} aria-hidden state={petState} />
             <h2>{t("ai.hatch.name")}</h2>
             {actions}
             <button type="button" className="pet-ib" onClick={close} title={t("ai.hatch.close")} aria-label={t("ai.hatch.close")}>

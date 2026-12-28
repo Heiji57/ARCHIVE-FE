@@ -1,5 +1,6 @@
 export { AiWorkspace } from "./ui/AiWorkspace";
 export { useAiChat, ABORTED, SENT_ELSEWHERE, type AiTurn, type SendFailure } from "./model/useAiChat";
+export { useAct } from "./model/actStore";
 export { useAiErrorText } from "./model/useAiErrorText";
 export { groupExchanges, openInterview, settledIndex } from "./model/exchanges";
 export { ANSWER_MAX } from "./model/interview";

@@ -152,6 +152,11 @@
   --br-gc-green: #34a853;
   --br-gc-red: #ea4335;
   --br-gc-paper: #ffffff;
+  --br-dc: #5865f2;
+  --br-sl-red: #e01e5a;
+  --br-sl-blue: #36c5f0;
+  --br-sl-green: #2eb67d;
+  --br-sl-yellow: #ecb22e;
   --sx-note-bg: oklch(24% 0.04 80);
   --sx-note-line: oklch(42% 0.08 80);
 

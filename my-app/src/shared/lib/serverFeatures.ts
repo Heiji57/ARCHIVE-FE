@@ -19,7 +19,8 @@ export type ServerFeature =
   | "overdueQuery"
   | "todoBatch"
   | "commitRange"
-  | "searchScope";
+  | "searchScope"
+  | "chat";
 
 /**
  * 실제 모드(`VITE_USE_API=true`, 데모 아님)에서 각 기능이 서버에 있는지.
@@ -42,6 +43,7 @@ export const SERVER_FEATURES: Readonly<Record<ServerFeature, boolean>> = {
   todoBatch: true,
   commitRange: true,
   searchScope: true,
+  chat: true,
 };
 
 /**

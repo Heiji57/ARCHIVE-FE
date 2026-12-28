@@ -158,6 +158,8 @@ export function streamSSE(
   onClose?: () => void,
   /** 연결 실패(HTTP 오류·네트워크) 시. 사용자가 중단(abort)한 경우는 부르지 않는다. */
   onError?: (error: unknown) => void,
+  /** 연결됐을 때(응답 머리를 받은 뒤, 첫 이벤트보다 먼저) 한 번. */
+  onOpen?: () => void,
 ): () => void {
   const controller = new AbortController();
 
@@ -191,6 +193,7 @@ export function streamSSE(
       throw new ApiError(code, res.status);
     }
 
+    onOpen?.();
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     const parser = createSSEParser((data) => {

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { searchSettings } from "./search";
 import { SETTINGS_ROWS, visibleRows, visibleSections } from "./sections";
 
-const DEMO = { demo: true, github: true, calendar: true };
-const REAL = { demo: false, github: true, calendar: true };
+const DEMO = { demo: true, github: true, calendar: true, discord: true };
+const REAL = { demo: false, github: true, calendar: true, discord: true };
 
 describe("searchSettings", () => {
   it('"주 시작"은 할 일과 캘린더(work) 섹션의 주 시작 요일 줄을 찾는다', () => {

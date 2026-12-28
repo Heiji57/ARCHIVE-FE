@@ -1,6 +1,7 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppRoute } from "@/app/model/types";
 import { AppProvider } from "@/app/providers/AppProvider";
+import { useServerChanged } from "@/app/providers/useServerChanged";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import {
   getAuthRouteFromPath,
@@ -160,6 +161,7 @@ function LocalizedShell({
 }) {
   const { state } = useArchiveApp();
   const userColors = useUserColorsLoader();
+  useServerChanged();
   return (
     <I18nProvider locale={state.settings.locale}>
       <WeekStartProvider value={state.settings.weekStart}>

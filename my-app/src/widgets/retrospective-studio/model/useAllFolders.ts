@@ -3,7 +3,7 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { Folder, FolderSummary } from "@/entities/folder/model/types";
 
 export interface UseAllFoldersResult {
-  /** 전체 폴더(경로 조립용). 아직 로드 전이거나 실패하면 빈 배열. */
+  /** 전체 폴더(경로 조립용). 아직 로드 전이면 빈 배열, 다시 읽기에 실패하면 마지막으로 읽은 목록. */
   folders: FolderSummary[];
   /** 폴더 생성·이름변경·이동·삭제 후 다시 조회하게 한다. */
   invalidate: () => void;
@@ -54,7 +54,8 @@ export function useAllFolders(
       .catch(() => {
         // 경로 칩은 보조 정보다 — 실패해도 목록 자체는 정상 동작해야 하므로
         // 조용히 넘어가고 칩만 생략된다(빈 배열 → buildFolderPath 가 [] 반환).
-        if (reqId === reqRef.current) setServerFolders([]);
+        // 이미 읽은 목록이 있으면 그대로 둔다 — 잠깐 끊겼다고 폴더가 사라지지 않게.
+        if (reqId === reqRef.current) setServerFolders((prev) => prev ?? []);
       });
   }, [enabled, tick, loadAllFolders]);
 

@@ -21,6 +21,8 @@ import {
 } from "@/shared/api";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { ConfirmModal } from "@/shared/ui";
+import { Pet, useSteadyState, type PetState } from "@/widgets/pet";
+import { setAct, useAct } from "../model/actStore";
 import {
   appliedItems,
   applyKey,
@@ -96,6 +98,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
   const [sending, setSending] = useState(false);
   const syncing = syncStore.useValue(proposal.id) ?? false;
   const busy = sending || syncing;
+  const act = useAct(proposal.id);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -133,21 +136,28 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
     return `${t(key)} ${t("ai.summary.retryAt", { when })}`;
   };
 
-  /** 요청 하나를 보내는 동안의 공통 처리. 누른 버튼이 사라져도 키보드 위치를 카드에 남긴다. */
-  const run = async (fn: () => Promise<void>) => {
+  /**
+   * 요청 하나를 보내는 동안의 공통 처리. 누른 버튼이 사라져도 키보드 위치를 카드에 남긴다.
+   * doing 을 주면 캐릭터가 그 일을 하고, fn 이 false 를 돌려주거나 실패하면 도리도리한다.
+   */
+  const run = async (fn: () => Promise<boolean | void>, doing?: "act" | "undo") => {
     setSending(true);
+    if (doing) setAct(proposal.id, doing);
     setError(null);
     setStale(false);
     setNote(null);
     const inside = rootRef.current?.contains(document.activeElement) || document.activeElement === document.body;
     try {
-      await fn();
+      const ok = await fn();
+      if (doing) setAct(proposal.id, ok === false ? "fail" : "done");
       // 기다리는 사이 다른 곳(입력칸)으로 옮겼으면 뺏지 않는다.
       const at = document.activeElement;
       if (inside && (at === document.body || rootRef.current?.contains(at))) rootRef.current?.focus({ preventScroll: true });
     } catch (e) {
       const detail = isApiError(e) ? confirmRequiredDetail(e) : null;
       const plan = detail ? confirmPlan(proposal, chosen, true) : null;
+      // 확인 창을 띄우는 것은 실패가 아니다.
+      if (doing) setAct(proposal.id, detail && plan ? null : "fail");
       if (detail && plan)
         setConfirm({ plan, sources: detail.sources.length > 0 ? detail.sources : p.sources, flagged: detail.flagged });
       else if (isApiError(e) && e.code === "AI_PROPOSAL_STALE") setStale(true);
@@ -161,7 +171,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
     run(async () => {
       if (!(await sync.settle(proposal, chosen))) {
         setError(t("ai.proposal.unsaved"));
-        return;
+        return false;
       }
       const next = await apiApplyAiProposal(proposal.id, {
         itemKeys: chosen.length === proposal.items.length ? undefined : chosen.map((i) => i.key),
@@ -171,7 +181,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       const synced = untilSynced(proposal.id, sync.afterApply(next));
       onChange(next);
       setNote(await synced);
-    });
+    }, "act");
 
   const onApplyClick = () => {
     const plan = confirmPlan(proposal, chosen);
@@ -183,13 +193,13 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
     run(async () => {
       if (!(await sync.settle(proposal, appliedItems(proposal)))) {
         setError(t("ai.proposal.unsaved"));
-        return;
+        return false;
       }
       const res = await apiUndoAiProposal(proposal.id);
       setSkipped(res.skipped);
       onChange(res.proposal);
       setNote(await untilSynced(proposal.id, sync.afterUndo(proposal, res.skipped)));
-    });
+    }, "undo");
 
   const dismiss = () => run(async () => onChange(await apiDismissAiProposal(proposal.id)));
 
@@ -286,6 +296,9 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
   const result = pending ? "" : resultText();
   const skippedNames = proposal.items.filter((i) => skipped.includes(i.key)).map((i) => i.title);
 
+  /** AI 탭: 적용하거나 되돌리는 동안 버튼 옆에 캐릭터가 나온다. 옆자리 패널은 머리줄 캐릭터가 대신한다. */
+  const worker = !compact && act ? <CardWorker state={act} /> : null;
+
   /** 대화 안에서 내용만 봐도 무엇인지 아는 제안은 제목을 따로 쓰지 않는다. */
   const quiet = compact && kind !== null && QUIET.has(kind);
 
@@ -317,6 +330,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
 
       {pending && applyLabel ? (
         <div className="pr-foot">
+          {worker}
           <button type="button" className="pr-b" disabled={busy} onClick={() => void dismiss()}>
             {t("ai.act.dismiss")}
           </button>
@@ -335,6 +349,7 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
           <p className="pr-msg" role="status">
             {result}
           </p>
+          {worker}
           {undoable ? (
             <button type="button" className="pr-b" disabled={busy} onClick={() => void undo()}>
               {t("ai.act.undo")}
@@ -388,6 +403,10 @@ export function ProposalCard({ proposal, onChange, onStartNew, onShowRetros, var
       ) : null}
     </article>
   );
+}
+
+function CardWorker({ state }: { state: PetState }) {
+  return <Pet size={36} state={useSteadyState(state)} aria-hidden />;
 }
 
 /** 적용 전 확인 창. 물을 이유가 여럿이면 한 창에 모은다. */

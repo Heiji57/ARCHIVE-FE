@@ -1,105 +1,472 @@
-/* 빗금이(hx10) 스타일 — prototype/pet.css에서 필요한 부분만 추출 */
+/* AI 캐릭터 "걷는 A"(Pet.tsx). 좌표는 viewBox 328 기준: 머리 중심 (164,112), 발바닥 y=309.
+   동작은 하는 일마다 하나씩(model/petState.ts). 모두 바로 선 자세에서 시작해 바뀔 때 튀지 않는다. */
 
-/* ── 빗금 선 색/두께 ── */
-.hx .hx-h {
-  fill: none;
-  stroke: var(--ink3, #666);
-  stroke-width: 2.4;
-}
-
-.hx .hx-base {
-  fill: #4b4f59;
-}
-.hx[data-small] .hx-h {
-  stroke: #c3c7d0;
-}
-
-/* ── fill 애니메이션 (done 상태) ── */
-.hx .hx-fill {
-  fill: var(--done, #4caf50);
-  transform: scaleX(0);
-  transform-box: fill-box;
-  transform-origin: left;
-}
-
-.st-done .hx .hx-fill,
-.st-done.hx .hx-fill {
-  animation: hx-fill 0.45s ease-out forwards;
-}
-
-/* ── think 상태: 빗금 흘러가기 ── */
-.st-think .hx .hx-h,
-.st-think.hx .hx-h {
-  animation: hx-flow 1.1s linear infinite;
-}
-
-/* ── sleep 상태: 흐리게 ── */
-.st-sleep.hx,
-.st-sleep .hx {
-  opacity: 0.5;
-}
-
-@keyframes hx-flow {
-  to {
-    transform: translateX(var(--g, 4.5px));
-  }
-}
-
-@keyframes hx-fill {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* ── 호버 버튼 위 아이콘 애니메이션 ── */
-.pet-btn .pet-svg {
+.pet-svg {
+  flex: none;
   display: block;
-  /* bob 애니메이션 */
-  animation: pet-bob 1.6s steps(1) infinite;
+  overflow: visible;
+  fill: var(--primary);
+}
+.pa-body {
+  transform-origin: 164px 309px;
+}
+.pa-l,
+.pa-r {
+  transform-origin: 164px 112px;
+}
+.pa-look {
+  transition: transform 0.2s ease-out;
+}
+.pa-eyes {
+  fill: #f7f8f8;
+  transform-origin: 164px 126px;
+  transition: transform 0.2s ease-out;
+}
+.pa-joy,
+.pa-bar {
+  fill: none;
+  stroke: #f7f8f8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.pa-joy {
+  stroke-width: 24;
+}
+.pa-bar {
+  stroke-width: 26;
+  stroke-dasharray: 1 2;
 }
 
-@keyframes pet-bob {
+/* ── 쉼: 가끔 양옆을 보고 눈을 깜빡인다 ── */
+.st-idle .pa-look {
+  animation: pa-glance 7s ease-out infinite;
+}
+.st-idle .pa-eyes {
+  animation: pa-blink 7s linear infinite;
+}
+@keyframes pa-glance {
   0%,
+  58%,
+  85%,
   100% {
-    transform: translateY(0);
+    transform: none;
   }
-  50% {
-    transform: translateY(1px);
+  61%,
+  70% {
+    transform: translateX(20px);
+  }
+  73%,
+  82% {
+    transform: translateX(-20px);
   }
 }
-
-/* ── done: 위로 튀기 ── */
-.pet-btn[data-st="done"] .pet-svg {
-  animation: pet-hop 0.6s steps(4) 1;
-}
-
-@keyframes pet-hop {
+@keyframes pa-blink {
   0%,
+  28%,
+  31%,
+  70%,
+  73%,
   100% {
-    transform: translateY(0);
+    transform: none;
+  }
+  29.5%,
+  71.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* ── 생각: 옆을 보고 아장아장 걷는다 ── */
+.st-think .pa-look {
+  transform: translateX(18px);
+}
+.st-think .pa-body {
+  animation: pa-walk 0.64s ease-in-out infinite;
+}
+.st-think .pa-l {
+  animation: pa-step 0.64s ease-in-out infinite;
+}
+.st-think .pa-r {
+  animation: pa-step 0.64s ease-in-out -0.32s infinite;
+}
+@keyframes pa-walk {
+  0%,
+  50%,
+  100% {
+    transform: scale(1.03, 0.97);
   }
   25% {
-    transform: translateY(-9px);
-  }
-  50% {
-    transform: translateY(0);
+    transform: translateY(-14px) rotate(6deg);
   }
   75% {
-    transform: translateY(-3px);
+    transform: translateY(-14px) rotate(-6deg);
+  }
+}
+@keyframes pa-step {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(-5deg);
   }
 }
 
-/* ── 움직임 줄이기 (접근성) ── */
-@media (prefers-reduced-motion: reduce) {
-  .hx .hx-h,
-  .hx .hx-fill,
-  .pet-btn .pet-svg {
-    animation: none !important;
+/* ── 찾아보기: 몸을 기울이며 양옆을 두리번 ── */
+.st-look .pa-look {
+  animation: pa-scan 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+.st-look .pa-body {
+  animation: pa-lean 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes pa-scan {
+  0%,
+  100% {
+    transform: none;
   }
+  15%,
+  42% {
+    transform: translate(30px, -6px);
+  }
+  58%,
+  85% {
+    transform: translate(-30px, -6px);
+  }
+}
+@keyframes pa-lean {
+  0%,
+  100% {
+    transform: none;
+  }
+  18%,
+  42% {
+    transform: rotate(8deg);
+  }
+  61%,
+  85% {
+    transform: rotate(-8deg);
+  }
+}
 
-  .st-done .hx .hx-fill,
-  .st-done.hx .hx-fill {
-    animation: none;
-    transform: scaleX(1);
+/* ── 읽기: 눈이 왼쪽에서 오른쪽으로, 다음 줄로 ── */
+.st-read .pa-look {
+  animation: pa-read 2.2s linear infinite;
+}
+.st-read .pa-eyes {
+  transform: scaleY(0.72);
+}
+.st-read .pa-body {
+  animation: pa-nod 2.2s ease-in-out infinite;
+}
+@keyframes pa-read {
+  0% {
+    transform: translate(-26px, 8px);
+  }
+  42% {
+    transform: translate(26px, 8px);
+  }
+  50% {
+    transform: translate(-26px, 26px);
+  }
+  92% {
+    transform: translate(26px, 26px);
+  }
+  100% {
+    transform: translate(-26px, 8px);
+  }
+}
+@keyframes pa-nod {
+  0%,
+  42%,
+  100% {
+    transform: none;
+  }
+  50%,
+  92% {
+    transform: scale(1.03, 0.96);
+  }
+}
+
+/* ── 쓰기: 아래를 보며 가로획을 긋는다 ── */
+.st-make .pa-look {
+  transform: translateY(-8px);
+}
+.st-make .pa-bar {
+  opacity: 1;
+  animation: pa-draw 1.3s ease-in-out infinite;
+}
+.st-make .pa-body {
+  animation: pa-knead 0.65s ease-in-out infinite;
+}
+@keyframes pa-draw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  62%,
+  84% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pa-knead {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.05, 0.93);
+  }
+}
+
+/* ── 대답을 기다림: 고개를 갸웃하고 올려다본다 ── */
+.st-ask .pa-body {
+  animation: pa-tilt 4.4s ease-in-out infinite;
+}
+.st-ask .pa-look {
+  transform: translateY(-12px);
+}
+.st-ask .pa-eyes {
+  animation: pa-blink 4.4s linear infinite;
+}
+@keyframes pa-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  10%,
+  44% {
+    transform: rotate(9deg);
+  }
+  56%,
+  90% {
+    transform: rotate(-9deg);
+  }
+}
+
+/* ── 적용: 위에서 떨어지는 카드를 올려다보다 꿀꺽 받아 넣는다 ── */
+.pa-card {
+  fill: #f7f8f8;
+  stroke: var(--primary);
+  stroke-width: 18;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-origin: 164px 92px;
+}
+.pa-card rect {
+  stroke: none;
+}
+.st-act .pa-card {
+  opacity: 1;
+  transform: translateY(-96px);
+  animation: pa-card-in 1.1s infinite;
+}
+.st-act .pa-body {
+  animation: pa-gulp 1.1s infinite;
+}
+.st-act .pa-look {
+  animation: pa-look-in 1.1s ease-out infinite;
+}
+@keyframes pa-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-120px) rotate(-10deg);
+  }
+  16%,
+  34% {
+    opacity: 1;
+    transform: translateY(-96px);
+    animation-timing-function: ease-in;
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(20px);
+  }
+  53%,
+  100% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pa-gulp {
+  0%,
+  100% {
+    transform: scale(1, 0.9);
+  }
+  34% {
+    transform: scale(1.02, 0.86);
+    animation-timing-function: ease-in;
+  }
+  44% {
+    transform: scale(0.96, 0.98);
+  }
+  58% {
+    transform: scale(1.16, 0.78);
+    animation-timing-function: ease-out;
+  }
+  74% {
+    transform: scale(0.95, 1.02);
+  }
+  86% {
+    transform: scale(1.02, 0.92);
+  }
+}
+@keyframes pa-look-in {
+  0%,
+  40% {
+    transform: translateY(-16px);
+  }
+  58%,
+  72% {
+    transform: translateY(16px);
+  }
+  100% {
+    transform: translateY(-16px);
+  }
+}
+
+/* ── 되돌리기: 몸을 움츠렸다가 넣었던 카드를 퐁 뱉어낸다 ── */
+.st-undo .pa-card {
+  opacity: 1;
+  transform: translate(-40px, -92px) rotate(-18deg);
+  animation: pa-card-out 1.1s infinite;
+}
+.st-undo .pa-body {
+  animation: pa-pop 1.1s infinite;
+}
+.st-undo .pa-look {
+  animation: pa-look-out 1.1s ease-out infinite;
+}
+@keyframes pa-card-out {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  33% {
+    opacity: 1;
+    transform: translateY(20px);
+    animation-timing-function: ease-out;
+  }
+  56% {
+    opacity: 1;
+    transform: translate(-34px, -104px) rotate(-16deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-66px, -84px) rotate(-34deg);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(-92px, -40px) rotate(-56deg);
+  }
+}
+@keyframes pa-pop {
+  0%,
+  100% {
+    transform: scale(1, 0.92);
+  }
+  15%,
+  21% {
+    transform: rotate(5deg) scale(1.14, 0.76);
+  }
+  18%,
+  24% {
+    transform: rotate(-5deg) scale(1.14, 0.76);
+  }
+  30% {
+    transform: scale(1.16, 0.74);
+    animation-timing-function: ease-out;
+  }
+  44% {
+    transform: scale(0.92, 1.02);
+  }
+  60% {
+    transform: scale(1.04, 0.88);
+  }
+  78% {
+    transform: scale(1, 0.92);
+  }
+}
+@keyframes pa-look-out {
+  0%,
+  30% {
+    transform: translateY(14px);
+  }
+  46%,
+  62% {
+    transform: translate(-16px, -14px);
+  }
+  84% {
+    transform: translate(-26px, -2px);
+  }
+  100% {
+    transform: translateY(14px);
+  }
+}
+
+/* ── 마침: 웅크렸다 웃으며 뛰어오르고, 내려앉으며 출렁인다 ── */
+.st-done .pa-eyes {
+  opacity: 0;
+}
+.st-done .pa-joy {
+  opacity: 1;
+}
+.st-done .pa-body {
+  animation: pa-hop 0.8s 1;
+}
+@keyframes pa-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.12, 0.84);
+    animation-timing-function: ease-out;
+  }
+  45%,
+  52% {
+    transform: translateY(-50px) scale(0.95, 1.06);
+    animation-timing-function: ease-in;
+  }
+  72% {
+    transform: scale(1.12, 0.86);
+  }
+  87% {
+    transform: scale(0.97, 1.04);
+  }
+}
+
+/* ── 실패: 고개를 젓고 눈을 내리깐다 ── */
+.st-fail .pa-eyes {
+  transform: translateY(20px) scaleY(0.4);
+}
+.st-fail .pa-body {
+  animation: pa-shake 0.55s ease-in-out 1;
+}
+@keyframes pa-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: rotate(-7deg);
+  }
+  40%,
+  80% {
+    transform: rotate(7deg);
+  }
+}
+
+/* ── 움직임 줄이기 (접근성) — 표정과 가로획은 멈춘 채로 남아 상태를 알린다 ── */
+@media (prefers-reduced-motion: reduce) {
+  .pa * {
+    animation: none !important;
+    transition: none;
   }
 }
