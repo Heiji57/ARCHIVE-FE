@@ -25,8 +25,9 @@ export type AppAction =
         dateKey: string;
         status?: Todo["status"];
         description?: string;
-        startTime?: string;
-        endTime?: string;
+        startTime?: string | null;
+        endTime?: string | null;
+        dueDate?: string | null;
         /**
          * 로컬(비 API) 생성 경로에서 표시용으로만 보존한다 — 데모/mock 모드는
          * 서버의 반복 인스턴스 생성 로직이 없어 실제 반복은 일어나지 않는다.

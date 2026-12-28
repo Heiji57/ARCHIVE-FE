@@ -30,6 +30,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             action.payload.endTime,
             action.payload.recurrenceRule,
             action.payload.tags,
+            action.payload.dueDate,
           ),
         ],
       };
@@ -680,10 +681,11 @@ function createTodo(
   status: Todo["status"] = "not-start",
   description = "",
   id?: string,
-  startTime?: string,
-  endTime?: string,
+  startTime?: string | null,
+  endTime?: string | null,
   recurrenceRule?: Todo["recurrenceRule"],
   tags?: string[],
+  dueDate?: string | null,
 ): Todo {
   const now = new Date().toISOString();
   return {
@@ -704,6 +706,7 @@ function createTodo(
     originalDateKey: null,
     recurrenceRule: recurrenceRule ?? null,
     tags: tags ?? [],
+    dueDate: dueDate ?? null,
   };
 }
 

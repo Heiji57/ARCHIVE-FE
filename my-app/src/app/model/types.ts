@@ -108,6 +108,12 @@ export interface ArchiveAppContextValue {
       recurrenceRule?: RecurrenceRule | null;
       /** 태그 목록(각 1~20자, 최대 10개). 생략 = 빈 배열. */
       tags?: string[];
+      /** 시작 시각 "HH:mm". null = 종일, 생략 = 지금 다음 30분으로 자동. 반복이면 모든 회차에 적용된다. */
+      startTime?: string | null;
+      endTime?: string | null;
+      dueDate?: string | null;
+      /** 사용자 캘린더 id. null/생략 = 기본 캘린더(실제 모드만). */
+      calendarId?: string | null;
     },
     onCreated?: (id: string) => void,
   ) => void;

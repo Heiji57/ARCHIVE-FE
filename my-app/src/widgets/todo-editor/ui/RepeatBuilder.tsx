@@ -23,6 +23,7 @@ export function RepeatBuilder({
   rule,
   recurring,
   today,
+  applyLabel,
   onCancel,
   onApply,
 }: {
@@ -30,6 +31,8 @@ export function RepeatBuilder({
   rule: RecurrenceRule | null;
   recurring: boolean;
   today: string;
+  /** 적용 버튼 글자. 없으면 반복 중인지에 따라 정한다. */
+  applyLabel?: string;
   onCancel: () => void;
   onApply: (rule: RecurrenceRule) => void;
 }) {
@@ -168,7 +171,7 @@ export function RepeatBuilder({
           {t("todoEditor.cx.cancel")}
         </button>
         <button type="button" className="z-b p" onClick={() => onApply(cx)}>
-          {recurring ? t("todoEditor.cx.applyFollowing") : t("todoEditor.cx.applyConvert")}
+          {applyLabel ?? t(recurring ? "todoEditor.cx.applyFollowing" : "todoEditor.cx.applyConvert")}
         </button>
       </div>
     </div>

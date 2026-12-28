@@ -61,7 +61,7 @@ import {
 import type { RecurrenceRule, Todo } from "@/entities/todo/model/types";
 import type { Topic } from "@/entities/topic/model/types";
 import { boardRangeWindow } from "@/entities/todo/lib/boardRange";
-import { getTodosInRange, sortTodos } from "@/entities/todo/lib/selectors";
+import { getTodosInRange, seriesTodos, sortTodos } from "@/entities/todo/lib/selectors";
 import { getEntriesInRange } from "@/entities/entry/lib/selectors";
 import { DEMO_ANCHOR_DATE_KEY, isDemoMode } from "@/app/config/demo";
 import { DEMO_GITHUB_STATE, demoCommitsOn } from "@/entities/github/model/demo";
@@ -541,6 +541,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ─── API 모드: 로그인 후 서버 데이터 하이드레이션 ────────────────────────────
   const hydratedUserRef = useRef<string | null>(null);
+  /** 마지막으로 불러온 할 일 날짜 범위. 새 반복 할 일의 회차를 이 범위만큼 읽는다. */
+  const loadedTodoRange = useRef<{ from: string; to: string } | null>(null);
   useEffect(() => {
     if (!USE_API) return;
     const uid = state.currentUser?.id ?? null;
@@ -552,6 +554,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const _now = new Date();
     const _initFrom = toDateKey(startOfMonth(_now));
     const _initTo = toDateKey(endOfMonth(_now));
+    loadedTodoRange.current ??= { from: _initFrom, to: _initTo };
     void apiListTodos({ from: _initFrom, to: _initTo })
       .then((todos) => {
         dispatch({ type: "hydrate/todos", payload: { todos } });
@@ -779,6 +782,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadTodosForView = useCallback(async (from: string, to: string): Promise<Todo[]> => {
     // 데모(게스트) 모드는 시드 데이터만 사용 → 서버 호출 금지 (401 반복/불필요 트래픽 방지).
     if (!USE_API || isDemoMode()) return [];
+    loadedTodoRange.current = { from, to };
     try {
       const todos = await apiListTodos({ from, to });
       dispatch({ type: "hydrate/todos", payload: { todos } });
@@ -1058,7 +1062,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ? DEMO_ANCHOR_DATE_KEY
           : todayKeyInTz(state.currentUser?.timezone ?? undefined));
       // 현재 시각 기준으로 다음 30분 경계를 시작 시간으로 자동 설정
-      const { startTime, endTime } = computeAutoTodoTime();
+      // startTime 을 주면(null = 종일) 그 값을 쓴다.
+      const { startTime, endTime } =
+        options?.startTime === undefined
+          ? computeAutoTodoTime()
+          : { startTime: options.startTime, endTime: fillDefaultEndTime(options.startTime, options.endTime ?? null) };
       if (apiActive) {
         const tz = state.currentUser?.timezone ?? undefined;
         // 서버가 id 를 발급하므로 생성은 await 후 dispatch
@@ -1067,15 +1075,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
           dateKey: resolvedDateKey,
           status: options?.status,
           description: options?.description,
-          startTimeUtc: localTimeToUtcISO(resolvedDateKey, startTime, tz),
-          endTimeUtc: localTimeToUtcISO(resolvedDateKey, endTime, tz),
+          startTimeUtc: startTime ? localTimeToUtcISO(resolvedDateKey, startTime, tz) : null,
+          endTimeUtc: endTime ? localTimeToUtcISO(resolvedDateKey, endTime, tz) : null,
           timezone: tz ?? null,
           pushToCalendar: options?.pushToCalendar,
           recurrenceRule: options?.recurrenceRule,
           tags: options?.tags,
+          dueDate: options?.dueDate,
+          calendarId: options?.calendarId,
         })
-          .then((todo) => {
-            dispatch({ type: "todo/upsert", payload: { todo } });
+          .then(async (todo) => {
+            const range = loadedTodoRange.current;
+            // 반복은 서버가 회차로 펼친다. 불러온 범위에서 새 시리즈의 회차만 골라 한 번에 넣는다
+            // (목록을 통째로 갈지 않아 나머지 할 일은 다시 그리지 않아도 된다). 못 읽으면 첫 회차만 보인다.
+            const all = todo.recurrenceRule && range ? await apiListTodos(range).catch(() => []) : [];
+            const series = seriesTodos(all, todo.id);
+            dispatch({ type: "todo/upsertMany", payload: { todos: series.length ? series : [todo] } });
             onCreated?.(todo.id);
           })
           .catch(() => reportApiError());
@@ -1094,6 +1109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           endTime,
           recurrenceRule: options?.recurrenceRule,
           tags: options?.tags,
+          dueDate: options?.dueDate,
         },
       });
       onCreated?.(newId);
