@@ -52,6 +52,7 @@ export async function apiClearNotifications(readOnly = false): Promise<void> {
 /**
  * 실시간 알림 SSE 구독. 새 알림마다 onNotification 호출.
  * 5분 타임아웃 등으로 스트림이 끝나면 onClose 호출(호출자가 재연결).
+ * 연결될 때마다 onOpen 호출(끊긴 동안 놓친 것을 다시 읽을 때).
  * 반환 함수로 구독 중단.
  */
 export function streamNotifications(
@@ -59,6 +60,7 @@ export function streamNotifications(
   onClose?: () => void,
   onCalendarSync?: (e: CalendarSyncSSEEvent) => void,
   onServerChange?: (change: ServerChange) => void,
+  onOpen?: () => void,
 ): () => void {
   return streamSSE(
     "/notifications/stream",
@@ -84,5 +86,7 @@ export function streamNotifications(
       onNotification(toNotification(payload as NotificationResponse));
     },
     onClose,
+    undefined,
+    onOpen,
   );
 }

@@ -85,6 +85,8 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
     let stopped = false;
     let abort: (() => void) | null = null;
     let retryTimer = 0;
+    // 서버의 5분 타임아웃이 아닌 끊김(잠든 노트북, 네트워크)이면 그동안 Discord 에서 바꾼 것을 놓쳤을 수 있다.
+    let missed = false;
 
     const connect = () => {
       if (stopped) return;
@@ -105,11 +107,7 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
           // SSE 종료(5분 타임아웃 등) → 재연결 + 누락 변경 보정 refetch
           if (!stopped) {
             void refetchSummaries();
-            // 서버의 5분 타임아웃이 아닌 끊김(잠든 노트북, 네트워크)이면 그동안 Discord 에서 바꾼 것을 놓쳤을 수 있다.
-            if (Math.abs(Date.now() - openedAt - STREAM_TIMEOUT_MS) > 30_000) {
-              const now = new Date();
-              emitServerChanged({ dateKeys: [toDateKey(now), toDateKey(addDays(now, 1))], todoIds: [], entries: true });
-            }
+            if (Math.abs(Date.now() - openedAt - STREAM_TIMEOUT_MS) > 30_000) missed = true;
             void apiListNotifications()
               .then((notifications) =>
                 dispatch({ type: "hydrate/notifications", payload: { notifications } }),
@@ -122,6 +120,13 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
           dispatch({ type: "todo/set-calendar", payload: { id: todoId, calendarLinked, calendarPushStatus } });
         },
         emitServerChanged,
+        () => {
+          // 끊긴 채로 읽으면 실패하므로, 다시 연결된 뒤에 읽는다.
+          if (stopped || !missed) return;
+          missed = false;
+          const now = new Date();
+          emitServerChanged({ dateKeys: [toDateKey(now), toDateKey(addDays(now, 1))], todoIds: [], entries: true });
+        },
       );
     };
     connect();
