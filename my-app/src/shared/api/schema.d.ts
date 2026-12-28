@@ -8015,7 +8015,7 @@ export interface components {
                 tainted: boolean;
                 /** @description 적용 전에 사용자 확인이 필요한지. 읽은 외부 데이터가 커밋(github·ai_commit)뿐이고 `flagged` 0 인 retro_draft·retro_edit 는 예약 실행이 아니면 false, 그 밖은 tainted 와 같다 */
                 confirmRequired: boolean;
-                /** @description 읽은 외부 출처(대화의 앞선 차례가 읽은 것 포함) — ai_commit 은 커밋만 읽고 AI 가 쓴 회고, ai_derived 는 AI 가 쓴 요약·주제 정리, notification 은 알림 글, history 는 대화 기록에 오염된 차례가 있음 */
+                /** @description 읽은 외부 출처(대화의 앞선 차례가 읽은 것 포함) — ai_commit 은 커밋만 읽고 AI 가 만든 회고·할 일, ai_derived 는 AI 가 쓴 요약·주제 정리, notification 은 알림 글, history 는 대화 기록에 오염된 차례가 있음 */
                 sources: ("google_invite" | "github" | "ai_commit" | "ai_tainted" | "ai_derived" | "notification" | "history")[];
                 /** @description 지시문처럼 보여 모델에게 가린 데이터 수 */
                 flagged: number;
