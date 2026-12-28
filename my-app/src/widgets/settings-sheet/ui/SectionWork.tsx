@@ -1,19 +1,17 @@
-import { useMemo } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTranslation } from "@/shared/lib/i18n";
 import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
-import { DEMO_CALENDARS, DEMO_TAGS } from "../model/demo";
+import { DEMO_TAGS } from "../model/demo";
 import { formatDuration, formatHm, weekdayName } from "../model/format";
 import type { LocalPrefs } from "../model/localPrefs";
 import { usePrefs } from "../model/usePrefs";
-import { useToast } from "../model/useToast";
 import { hourOf, niceHours, stepTime, weekOrder, workSummary } from "../model/workHours";
-import { Btn, IconBtn, RadioList, Seg } from "./controls";
+import { IconBtn, RadioList, Seg } from "./controls";
 import { RangeRuler } from "./RangeRuler";
-import { CalendarsLive, TagsLive } from "./WorkLive";
-import { Block, Card, ListLine, Row, Sub } from "./Row";
+import { CalendarsBlock, TagsDemo, TagsLive } from "./WorkLive";
+import { Block, Card, Row } from "./Row";
 
 const ico = { size: 16, strokeWidth: ICON_STROKE, "aria-hidden": true } as const;
 
@@ -152,89 +150,23 @@ export function TodoRangeRow() {
   );
 }
 
-/** 사이드바 캘린더 목록(서버에 사용자 캘린더가 없다: userCalendars). 데모 데이터로만 보인다. */
 export function CalendarsList() {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const source = useFeatureSource("userCalendars");
-  if (source === "off") return null;
-  if (source === "live") return <CalendarsLive />;
-  return (
-    <div>
-      <ul className="sx-list">
-        {DEMO_CALENDARS.map((c) => (
-          <ListLine
-            key={c.id}
-            icon={<span className="sx-sw" style={{ background: c.color }} />}
-            title={
-              <>
-                {t(c.name)}
-                {c.def ? <span className="sxw-tag">{t("settingsSheet.work.calDefault")}</span> : null}
-              </>
-            }
-            desc={t("settingsSheet.work.count", { n: c.count })}
-          >
-            <Btn kind="q" onClick={() => toast(t("settingsSheet.soon"))}>
-              {t("settingsSheet.edit")}
-            </Btn>
-          </ListLine>
-        ))}
-      </ul>
-      <Btn kind="q" onClick={() => toast(t("settingsSheet.soon"))}>
-        <Plus {...ico} />
-        {t("settingsSheet.work.newCal")}
-      </Btn>
-    </div>
-  );
+  return useFeatureSource("userCalendars") === "off" ? null : <CalendarsBlock />;
 }
 
-/** 태그 목록(서버에 태그 관리가 없다: tagAdmin). 할 일에 붙은 태그를 세어 보여 준다. */
 export function TagsList() {
   const { t } = useTranslation();
-  const toast = useToast();
   const source = useFeatureSource("tagAdmin");
   const { state } = useArchiveApp();
-  const tags = useMemo(() => {
-    const m = new Map<string, number>();
-    state.todos.forEach((x) => x.tags?.forEach((g) => m.set(g, (m.get(g) ?? 0) + 1)));
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
-  }, [state.todos]);
   if (source === "off") return null;
   if (source === "live") return <TagsLive />;
-  const list = tags.length ? tags : DEMO_TAGS.map((x) => ({ name: t(x.name), count: x.count }));
-  return (
-    <div>
-      <ul className="sx-list">
-        {list.map((g) => (
-          <ListLine key={g.name} icon={<span className="sxw-hash">#</span>} title={g.name} desc={t("settingsSheet.work.count", { n: g.count })}>
-            <Btn kind="q" onClick={() => toast(t("settingsSheet.soon"))}>
-              {t("settingsSheet.edit")}
-            </Btn>
-          </ListLine>
-        ))}
-      </ul>
-      <Btn kind="q" onClick={() => toast(t("settingsSheet.soon"))}>
-        <Plus {...ico} />
-        {t("settingsSheet.work.newTag")}
-      </Btn>
-    </div>
-  );
-}
-
-export function CalTagsBlock() {
-  const { t } = useTranslation();
-  const cal = useServerFeature("userCalendars");
-  const tag = useServerFeature("tagAdmin");
-  if (!cal && !tag) return null;
-  return (
-    <>
-      <Sub>{t("settingsSheet.work.calTags")}</Sub>
-      <div className="sxw-two sx-card sxw-ct">
-        <CalendarsList />
-        <TagsList />
-      </div>
-    </>
-  );
+  // 데모: 할 일에 붙은 태그를 센다. 하나도 없으면 시안 태그.
+  const m = new Map<string, number>();
+  state.todos.forEach((x) => x.tags?.forEach((g) => m.set(g, (m.get(g) ?? 0) + 1)));
+  const tags = m.size
+    ? [...m].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }))
+    : DEMO_TAGS.map((x) => ({ name: t(x.name), count: x.count }));
+  return <TagsDemo initial={tags.map((x, i) => ({ ...x, color: null, sortOrder: i }))} />;
 }
 
 export function SectionWork() {
@@ -247,7 +179,8 @@ export function SectionWork() {
         {ext ? <WeekStartRow /> : null}
         <TodoRangeRow />
       </Card>
-      <CalTagsBlock />
+      <CalendarsList />
+      <TagsList />
     </>
   );
 }

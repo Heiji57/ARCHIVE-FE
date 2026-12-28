@@ -29,13 +29,6 @@ export const DEMO_REPOS: LinkedRepository[] = [
 
 export const DEMO_PROFILE = { name: "developer", email: "developer@archive.dev" };
 
-/** 사이드바 캘린더(시안 A.cals). 색은 토큰. */
-export const DEMO_CALENDARS: Array<{ id: string; name: TranslationKey; color: string; def?: boolean; count: number }> = [
-  { id: "me", name: "settingsSheet.work.cal.me", color: "var(--th1)", def: true, count: 4 },
-  { id: "team", name: "settingsSheet.work.cal.team", color: "var(--th2)", count: 6 },
-  { id: "study", name: "settingsSheet.work.cal.study", color: "var(--th3)", count: 2 },
-];
-
 /** 할 일에 태그가 없을 때 보여 줄 데모 태그(시안 A.TAG). */
 export const DEMO_TAGS: Array<{ name: TranslationKey; count: number }> = [
   { name: "settingsSheet.work.tag.work", count: 6 },
