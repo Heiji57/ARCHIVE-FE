@@ -6,6 +6,7 @@ import { useTranslation } from "@/shared/lib/i18n";
 import { ICON_STROKE, SparkIcon } from "@/shared/ui/icons";
 import { searchSettings } from "../model/search";
 import { SECTION_LABEL, visibleSections } from "../model/sections";
+import { useChat, useLoadChat } from "../model/useChat";
 import { linkVisibility, useIntegrations } from "../model/useIntegrations";
 import { Select } from "./controls";
 import { SectionAccount } from "./SectionAccount";
@@ -51,7 +52,9 @@ export function SettingsSheet({ section, onSection, onClose, onGoAi }: SettingsS
   const scRef = useRef<HTMLDivElement>(null);
   const link = useIntegrations();
   const lv = linkVisibility(link);
-  const vis = useMemo(() => ({ demo: isDemoMode(), github: lv.github, calendar: lv.calendar }), [lv.github, lv.calendar]);
+  useLoadChat();
+  const discord = !!useChat().get("discord")?.connected;
+  const vis = useMemo(() => ({ demo: isDemoMode(), github: lv.github, calendar: lv.calendar, discord }), [lv.github, lv.calendar, discord]);
   const sections = visibleSections(vis);
   const cur = sections.includes(section) ? section : sections[0];
   const hits = useMemo(() => searchSettings(q, locale, vis), [q, locale, vis]);

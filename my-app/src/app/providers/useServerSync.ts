@@ -4,6 +4,8 @@ import type { AppAction } from "@/app/model/actions";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { Todo } from "@/entities/todo/model/types";
 import { isDemoMode } from "@/app/config/demo";
+import { emitServerChanged } from "@/shared/lib/appEvents";
+import { addDays, toDateKey } from "@/shared/lib/date";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 import {
   USE_API,
@@ -13,6 +15,9 @@ import {
   apiListTodos,
   streamNotifications,
 } from "@/shared/api";
+
+/** 서버가 알림 스트림을 스스로 닫는 시간. */
+const STREAM_TIMEOUT_MS = 300_000;
 
 const isGenerating = (e: JournalEntry) => e.status === "pending" || e.status === "in_progress";
 
@@ -83,6 +88,7 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
 
     const connect = () => {
       if (stopped) return;
+      const openedAt = Date.now();
       abort = streamNotifications(
         (notification) => {
           dispatch({ type: "notification/push", payload: { notification } });
@@ -99,6 +105,11 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
           // SSE 종료(5분 타임아웃 등) → 재연결 + 누락 변경 보정 refetch
           if (!stopped) {
             void refetchSummaries();
+            // 서버의 5분 타임아웃이 아닌 끊김(잠든 노트북, 네트워크)이면 그동안 Discord 에서 바꾼 것을 놓쳤을 수 있다.
+            if (Math.abs(Date.now() - openedAt - STREAM_TIMEOUT_MS) > 30_000) {
+              const now = new Date();
+              emitServerChanged({ dateKeys: [toDateKey(now), toDateKey(addDays(now, 1))], todoIds: [], entries: true });
+            }
             void apiListNotifications()
               .then((notifications) =>
                 dispatch({ type: "hydrate/notifications", payload: { notifications } }),
@@ -110,6 +121,7 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
         ({ todoId, calendarLinked, calendarPushStatus }) => {
           dispatch({ type: "todo/set-calendar", payload: { id: todoId, calendarLinked, calendarPushStatus } });
         },
+        emitServerChanged,
       );
     };
     connect();

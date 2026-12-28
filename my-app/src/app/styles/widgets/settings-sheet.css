@@ -411,6 +411,8 @@
 .sxl-more { position: relative; flex: none; margin: -6px -6px 0 0; }
 .br-gh { fill: var(--ag-ink); }
 .br-gc .w { fill: var(--br-gc-paper); } .br-gc .b { fill: var(--br-gc-blue); } .br-gc .y { fill: var(--br-gc-yellow); } .br-gc .g { fill: var(--br-gc-green); } .br-gc .d { fill: var(--br-gc-dark); } .br-gc .r { fill: var(--br-gc-red); }
+.br-dc { fill: var(--br-dc); }
+.br-sl .r { fill: var(--br-sl-red); } .br-sl .b { fill: var(--br-sl-blue); } .br-sl .g { fill: var(--br-sl-green); } .br-sl .y { fill: var(--br-sl-yellow); }
 .br-gc .t { font: 700 7.4px var(--ag-font); fill: var(--br-gc-blue); }
 .sxwh-scrim { position: absolute; inset: 0; z-index: 25; background: var(--sx-scrim); border-radius: inherit; animation: sxz 0.14s ease-out; }
 .sxwh-scrim.c { display: grid; place-items: center; padding: var(--ag-s5); }

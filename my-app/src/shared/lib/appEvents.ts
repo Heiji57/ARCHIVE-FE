@@ -19,6 +19,24 @@ export const ENTRY_REMOVED_EVENT = "archive:entry-removed";
 /** 그 이름의 태그가 없어졌다 — 지웠거나 이름이 바뀜(detail = 옛 태그 이름). 그 태그로 거르고 있던 화면은 거르기를 푼다. */
 export const TAG_REMOVED_EVENT = "archive:tag-removed";
 
+/** 앱 밖(Discord 버튼)에서 할 일·회고가 바뀌었다. entries 면 그 날짜의 회고도 다시 읽는다. */
+export interface ServerChange {
+  dateKeys: string[];
+  todoIds: string[];
+  entries: boolean;
+}
+const SERVER_CHANGED_EVENT = "archive:server-changed";
+
+export function emitServerChanged(change: ServerChange): void {
+  window.dispatchEvent(new CustomEvent(SERVER_CHANGED_EVENT, { detail: change }));
+}
+
+export function onServerChanged(handler: (change: ServerChange) => void): () => void {
+  const listener = (e: Event) => handler((e as CustomEvent<ServerChange>).detail);
+  window.addEventListener(SERVER_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(SERVER_CHANGED_EVENT, listener);
+}
+
 /** 창 이벤트로 id 하나를 알린다. */
 export function emitAppEvent(name: string, id: string): void {
   window.dispatchEvent(new CustomEvent(name, { detail: id }));
