@@ -34,6 +34,7 @@ import { PlainText } from "./PlainText";
 import { ProposalCard } from "./ProposalCard";
 import { ToolCallList } from "./ToolCallList";
 // 시안 결과 화면의 공통 모양(ag-·ap-: 인사, 칩, 스레드, 결과 표, 진행 막대)은 데모(AiHome)와 같은 CSS 를 쓴다.
+import { Pet, turnState, useSteadyState } from "@/widgets/pet";
 import "@/widgets/ai-assistant/ui/ai-assistant.css";
 import "./ai-workspace.css";
 
@@ -53,10 +54,13 @@ const SUGGESTIONS = [
 ] as const;
 
 /** 진행 막대(시안 aiv ap2): 지나간 단계는 옅게, 지금 단계는 밝게. 서버가 단계 수를 미리 주지 않으므로 받은 만큼 + 1칸. */
-function LiveProgress({ steps, label }: { steps: string[]; label: string }) {
+function LiveProgress({ turn, label }: { turn: AiTurn; label: string }) {
+  const { steps } = turn;
   const n = Math.max(3, steps.length + 1);
+  const doing = useSteadyState(turnState(turn));
   return (
     <div className="ap2-run" aria-live="polite">
+      <Pet size={40} state={doing} aria-hidden />
       <div className="ap-seg" style={{ "--n": n } as React.CSSProperties}>
         {Array.from({ length: n }, (_, j) => (
           <i key={j} className={j < steps.length ? "ok" : j === steps.length ? "on" : ""} />
@@ -229,7 +233,7 @@ export function AiWorkspace({ frame: Frame, onShowRetros }: { frame: AiWorkspace
   const liveTurn = (tn: AiTurn) => (
     <>
       {/* 차례는 끝나면 목록에서 빠지므로, 오류가 없으면 아직 일하는 중 — 답 글이 오기 시작해도 진행 막대는 남긴다. */}
-      {!tn.errorCode ? <LiveProgress steps={tn.steps} label={t("ai.thinking")} /> : null}
+      {!tn.errorCode ? <LiveProgress turn={tn} label={t("ai.thinking")} /> : null}
       {!tn.text && !tn.interview && !tn.errorCode ? (
         <div className="ap-sk" aria-hidden="true">
           <i />

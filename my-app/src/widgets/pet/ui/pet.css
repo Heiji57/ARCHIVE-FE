@@ -1,54 +1,63 @@
-/* AI 캐릭터 "걷는 A"(Pet.tsx). 좌표는 viewBox 328 기준: 꼭대기 (164,72), 발바닥 y=310 */
+/* AI 캐릭터 "걷는 A"(Pet.tsx). 좌표는 viewBox 328 기준: 머리 중심 (164,112), 발바닥 y=309.
+   동작은 하는 일마다 하나씩(model/petState.ts). 모두 바로 선 자세에서 시작해 바뀔 때 튀지 않는다. */
 
 .pet-svg {
+  flex: none;
   display: block;
   overflow: visible;
-}
-
-.pa-leg {
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 116;
-  stroke-linecap: round;
-  transform-origin: 164px 72px;
-}
-.pa-mid {
   fill: var(--primary);
-  stroke: var(--primary);
-  stroke-width: 18;
-  stroke-linejoin: round;
+}
+.pa-body {
+  transform-origin: 164px 309px;
+}
+.pa-l,
+.pa-r {
+  transform-origin: 164px 112px;
+}
+.pa-look {
+  transition: transform 0.2s ease-out;
 }
 .pa-eyes {
   fill: #f7f8f8;
-  transform-origin: 164px 148px;
+  transform-origin: 164px 126px;
+  transition: transform 0.2s ease-out;
 }
-.pa-body {
-  transform-origin: 164px 310px;
+.pa-joy,
+.pa-bar {
+  fill: none;
+  stroke: #f7f8f8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.pa-joy {
+  stroke-width: 24;
+}
+.pa-bar {
+  stroke-width: 26;
+  stroke-dasharray: 1 2;
 }
 
-/* ── 가만히: 가끔 양옆을 보고 눈을 깜빡인다 ── */
+/* ── 쉼: 가끔 양옆을 보고 눈을 깜빡인다 ── */
 .st-idle .pa-look {
-  animation: pa-look 7s ease-out infinite;
+  animation: pa-glance 7s ease-out infinite;
 }
 .st-idle .pa-eyes {
   animation: pa-blink 7s linear infinite;
 }
-@keyframes pa-look {
+@keyframes pa-glance {
   0%,
-  58% {
-    transform: translateX(0);
+  58%,
+  85%,
+  100% {
+    transform: none;
   }
   61%,
   70% {
-    transform: translateX(24px);
+    transform: translateX(20px);
   }
   73%,
   82% {
-    transform: translateX(-24px);
-  }
-  85%,
-  100% {
-    transform: translateX(0);
+    transform: translateX(-20px);
   }
 }
 @keyframes pa-blink {
@@ -58,7 +67,7 @@
   70%,
   73%,
   100% {
-    transform: scaleY(1);
+    transform: none;
   }
   29.5%,
   71.5% {
@@ -66,46 +75,224 @@
   }
 }
 
-/* ── 생각 중: 옆을 보고 총총 걷는다 ── */
+/* ── 생각: 옆을 보고 아장아장 걷는다 / 적용: 몸을 숙이고 달린다 ── */
 .st-think .pa-look {
-  transform: translateX(22px);
+  transform: translateX(18px);
+}
+.st-act .pa-look {
+  transform: translateX(24px);
 }
 .st-think .pa-body {
-  animation: pa-walk 0.6s ease-in-out infinite;
+  animation: pa-walk 0.64s ease-in-out infinite;
+}
+.st-act .pa-body {
+  animation: pa-run 0.32s ease-in-out infinite;
 }
 .st-think .pa-l {
-  animation: pa-step 0.6s ease-in-out infinite;
+  animation: pa-step 0.64s ease-in-out infinite;
 }
 .st-think .pa-r {
-  animation: pa-step 0.6s ease-in-out -0.3s infinite;
+  animation: pa-step 0.64s ease-in-out -0.32s infinite;
+}
+.st-act .pa-l {
+  animation: pa-step 0.32s ease-in-out infinite;
+}
+.st-act .pa-r {
+  animation: pa-step 0.32s ease-in-out -0.16s infinite;
 }
 @keyframes pa-walk {
   0%,
   50%,
   100% {
-    transform: none;
+    transform: scale(1.03, 0.97);
   }
   25% {
-    transform: translateY(-16px) rotate(4deg);
+    transform: translateY(-14px) rotate(6deg);
   }
   75% {
-    transform: translateY(-16px) rotate(-4deg);
+    transform: translateY(-14px) rotate(-6deg);
+  }
+}
+@keyframes pa-run {
+  0%,
+  50%,
+  100% {
+    transform: rotate(9deg) scale(1.05, 0.95);
+  }
+  25% {
+    transform: translateY(-26px) rotate(14deg);
+  }
+  75% {
+    transform: translateY(-26px) rotate(5deg);
   }
 }
 @keyframes pa-step {
   0%,
   100% {
-    transform: rotate(4deg);
-  }
-  25% {
-    transform: scale(0.91);
+    transform: rotate(5deg);
   }
   50% {
-    transform: rotate(-4deg);
+    transform: rotate(-5deg);
   }
 }
 
-/* ── 마침: 웅크렸다 뛰어오르고, 내려앉으며 출렁인다 ── */
+/* ── 찾아보기: 몸을 기울이며 양옆을 두리번 ── */
+.st-look .pa-look {
+  animation: pa-scan 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+.st-look .pa-body {
+  animation: pa-lean 1.6s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes pa-scan {
+  0%,
+  100% {
+    transform: none;
+  }
+  15%,
+  42% {
+    transform: translate(30px, -6px);
+  }
+  58%,
+  85% {
+    transform: translate(-30px, -6px);
+  }
+}
+@keyframes pa-lean {
+  0%,
+  100% {
+    transform: none;
+  }
+  18%,
+  42% {
+    transform: rotate(8deg);
+  }
+  61%,
+  85% {
+    transform: rotate(-8deg);
+  }
+}
+
+/* ── 읽기: 눈이 왼쪽에서 오른쪽으로, 다음 줄로 ── */
+.st-read .pa-look {
+  animation: pa-read 2.2s linear infinite;
+}
+.st-read .pa-eyes {
+  transform: scaleY(0.72);
+}
+.st-read .pa-body {
+  animation: pa-nod 2.2s ease-in-out infinite;
+}
+@keyframes pa-read {
+  0% {
+    transform: translate(-26px, 8px);
+  }
+  42% {
+    transform: translate(26px, 8px);
+  }
+  50% {
+    transform: translate(-26px, 26px);
+  }
+  92% {
+    transform: translate(26px, 26px);
+  }
+  100% {
+    transform: translate(-26px, 8px);
+  }
+}
+@keyframes pa-nod {
+  0%,
+  42%,
+  100% {
+    transform: none;
+  }
+  50%,
+  92% {
+    transform: scale(1.03, 0.96);
+  }
+}
+
+/* ── 쓰기: 아래를 보며 가로획을 긋는다 ── */
+.st-make .pa-look {
+  transform: translateY(-8px);
+}
+.st-make .pa-bar {
+  opacity: 1;
+  animation: pa-draw 1.3s ease-in-out infinite;
+}
+.st-make .pa-body {
+  animation: pa-knead 0.65s ease-in-out infinite;
+}
+@keyframes pa-draw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  62%,
+  84% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pa-knead {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.05, 0.93);
+  }
+}
+
+/* ── 대답을 기다림: 고개를 갸웃하고 올려다본다 ── */
+.st-ask .pa-body {
+  animation: pa-tilt 4.4s ease-in-out infinite;
+}
+.st-ask .pa-look {
+  transform: translateY(-12px);
+}
+.st-ask .pa-eyes {
+  animation: pa-blink 4.4s linear infinite;
+}
+@keyframes pa-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  10%,
+  44% {
+    transform: rotate(9deg);
+  }
+  56%,
+  90% {
+    transform: rotate(-9deg);
+  }
+}
+
+/* ── 되돌리기: 왼쪽으로 한 바퀴 ── */
+.st-undo .pa-body {
+  transform-origin: 164px 172px;
+  animation: pa-spin 0.7s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+.st-undo .pa-look {
+  transform: translateX(-22px);
+}
+@keyframes pa-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* ── 마침: 웅크렸다 웃으며 뛰어오르고, 내려앉으며 출렁인다 ── */
+.st-done .pa-eyes {
+  opacity: 0;
+}
+.st-done .pa-joy {
+  opacity: 1;
+}
 .st-done .pa-body {
   animation: pa-hop 0.8s 1;
 }
@@ -120,7 +307,7 @@
   }
   45%,
   52% {
-    transform: translateY(-72px) scale(0.95, 1.06);
+    transform: translateY(-50px) scale(0.95, 1.06);
     animation-timing-function: ease-in;
   }
   72% {
@@ -131,16 +318,32 @@
   }
 }
 
-.st-sleep {
-  opacity: 0.5;
+/* ── 실패: 고개를 젓고 눈을 내리깐다 ── */
+.st-fail .pa-eyes {
+  transform: translateY(20px) scaleY(0.4);
 }
-.st-sleep .pa-eyes {
-  transform: scaleY(0.12);
+.st-fail .pa-body {
+  animation: pa-shake 0.55s ease-in-out 1;
+}
+@keyframes pa-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: rotate(-7deg);
+  }
+  40%,
+  80% {
+    transform: rotate(7deg);
+  }
 }
 
-/* ── 움직임 줄이기 (접근성) ── */
+/* ── 움직임 줄이기 (접근성) — 표정과 가로획은 멈춘 채로 남아 상태를 알린다 ── */
 @media (prefers-reduced-motion: reduce) {
   .pa * {
     animation: none !important;
+    transition: none;
   }
 }
