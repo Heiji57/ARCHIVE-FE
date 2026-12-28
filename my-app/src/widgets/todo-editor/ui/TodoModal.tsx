@@ -84,7 +84,7 @@ export function TodoModal({
       }}
     >
       {todo ? (
-        <ModalBody key={todo.id} todo={todo} env={env} onClose={onClose} onSwitch={onSwitch} cancelRef={cancelRef} />
+        <ModalBody todo={todo} env={env} onClose={onClose} onSwitch={onSwitch} cancelRef={cancelRef} />
       ) : (
         <div className="tm te-missing">
           <p>{t("todoEditor.missing")}</p>
@@ -157,12 +157,16 @@ function ModalBody({
     };
   });
 
-  // 반복 변경 응답은 새 시리즈의 base 라서, 같은 날짜의 회차가 목록에 있으면 그리로 옮긴다.
-  const follow = async (p: Promise<Todo | null>) => {
-    const server = await p;
-    if (!server) return;
-    const match = state.todos.find((x) => x.seriesId === server.id && x.dateKey === todo.dateKey);
-    onSwitch(match ? match.id : server.id);
+  // 반복을 바꾸면 회차의 id 가 달라진다. 같은 날(없으면 그다음) 회차로 옮겨 창을 이어서 보여준다.
+  const follow = async (p: Promise<Todo[] | null>) => {
+    const series = await p;
+    if (!series?.length) return;
+    const next =
+      series.find((x) => x.dateKey === todo.dateKey) ?? series.find((x) => x.dateKey > todo.dateKey) ?? series[0];
+    // 고치던 글이 아니면 새 회차의 글로 맞춘다.
+    setTitle((cur) => (cur === todo.title ? next.title : cur));
+    setDesc((cur) => (cur === (todo.description ?? "") ? (next.description ?? "") : cur));
+    onSwitch(next.id);
   };
   const run = (calls: EditorCall[]) => {
     for (const c of calls) {

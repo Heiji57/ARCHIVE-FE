@@ -11,7 +11,8 @@ import { TodoEditorCtx, type TodoEditorApi, type TodoEditorDefaults } from "./us
 
 const NO_CALENDARS: EditorCalendar[] = [];
 
-type Mode = { kind: "edit"; id: string } | { kind: "new"; defaults: Partial<TodoEditorDefaults> } | null;
+/** opened: 처음 연 할 일 id. 반복을 바꿔 id 가 달라져도 같은 창으로 이어 간다. */
+type Mode = { kind: "edit"; id: string; opened: string } | { kind: "new"; defaults: Partial<TodoEditorDefaults> } | null;
 
 export interface TodoEditorProviderProps {
   children: ReactNode;
@@ -40,6 +41,10 @@ export function TodoEditorProvider({
 }: TodoEditorProviderProps) {
   const app = useArchiveApp();
   const [mode, setMode] = useState<Mode>(null);
+  // "이 일정만" 고치면 서버가 그 회차에 새 id 를 준다. 열어 둔 창이 할 일을 놓치지 않게 그리기 전에 따라간다.
+  const replaced = app.state.lastTodoIdReplacement;
+  if (mode?.kind === "edit" && replaced?.localId === mode.id && replaced.newId !== mode.id)
+    setMode({ ...mode, id: replaced.newId });
   const [picked, setPicked] = useState<Record<string, string>>({});
   const pending = useRef(new Map<string, (app: ArchiveAppContextValue) => void>());
 
@@ -57,7 +62,7 @@ export function TodoEditorProvider({
 
   const api = useMemo<TodoEditorApi>(
     () => ({
-      openTodo: (id) => setMode({ kind: "edit", id }),
+      openTodo: (id) => setMode({ kind: "edit", id, opened: id }),
       createTodo: (defaults = {}) => setMode({ kind: "new", defaults }),
       close: () => setMode(null),
     }),
@@ -91,7 +96,14 @@ export function TodoEditorProvider({
     <TodoEditorCtx.Provider value={api}>
       {children}
       {mode?.kind === "edit" ? (
-        <TodoModal key={mode.id} todoId={mode.id} env={env} onClose={close} onSwitch={(id) => setMode({ kind: "edit", id })} />
+        <TodoModal
+          key={mode.opened}
+          todoId={mode.id}
+          env={env}
+          onClose={close}
+          // 저장하는 사이 창을 닫았거나 다른 할 일을 열었으면 옮기지 않는다.
+          onSwitch={(id) => setMode((m) => (m?.kind === "edit" && m.id === mode.id ? { ...m, id } : m))}
+        />
       ) : mode?.kind === "new" ? (
         <NewTodoDialog env={env} defaults={mode.defaults} onClose={close} />
       ) : null}

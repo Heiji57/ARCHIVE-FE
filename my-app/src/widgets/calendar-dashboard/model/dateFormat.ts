@@ -1,9 +1,10 @@
 import type { Locale } from "@/app/model/settings";
 import { LOCALE_TAG, fromDateKey } from "@/shared/lib/date";
+import { dtf } from "@/shared/lib/dtf";
 
 /** dateKey 를 로케일 형식으로(Intl). ko: "11월 3일 화요일", "2026년 11월" 등. */
 export function formatKey(locale: Locale, dateKey: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? "en-US", opts).format(fromDateKey(dateKey));
+  return dtf(LOCALE_TAG[locale] ?? "en-US", opts).format(fromDateKey(dateKey));
 }
 
 export const fmtYearMonth = (locale: Locale, dateKey: string) =>

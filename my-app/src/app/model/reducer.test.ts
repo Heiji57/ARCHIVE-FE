@@ -58,3 +58,36 @@ it("todo/replaceDates: 읽는 사이 id 가 바뀐 반복 할 일은 남고, 지
   });
   expect(next.todos.map((t) => t.id)).toEqual(["real", "b"]);
 });
+
+describe("todo/replaceSeries", () => {
+  type T = AppState["todos"][number];
+  const todo = (id: string, over: Partial<T> = {}) => ({ id, title: id, seriesId: null, ...over }) as T;
+  const run = (todos: T[], payload: { localId: string; seriesIds: string[]; todos: T[]; keepIds?: string[] }) =>
+    appReducer({ todos } as unknown as AppState, { type: "todo/replaceSeries", payload });
+
+  it("한 건을 반복으로 바꾸면 그 자리에 회차들이 들어가고 다른 할 일은 그대로다", () => {
+    const other = todo("other");
+    const next = run([todo("a"), other], { localId: "a", seriesIds: ["a"], todos: [todo("a::1"), todo("a::2")] });
+    expect(next.todos.map((t) => t.id)).toEqual(["other", "a::1", "a::2"]);
+    expect(next.todos[0]).toBe(other);
+  });
+
+  it("이후 전체를 바꾸면 옛 시리즈의 뒤 회차는 빠지고 지난 회차는 남는다", () => {
+    const next = run([todo("a::1"), todo("a::2"), todo("a::3"), todo("moved", { seriesId: "a" }), todo("ab::1")], {
+      localId: "a::2",
+      seriesIds: ["a", "b"],
+      todos: [todo("a::1"), todo("b::2"), todo("b::3")],
+    });
+    expect(next.todos.map((t) => t.id)).toEqual(["ab::1", "a::1", "b::2", "b::3"]);
+  });
+
+  it("저장 전인 회차는 덮지 않고, 읽는 사이 지운 회차는 되살리지 않는다", () => {
+    const next = run([todo("a::1", { title: "고치는 중" }), todo("a::2")], {
+      localId: "a::2",
+      seriesIds: ["a", "b"],
+      todos: [todo("a::1"), todo("a::0"), todo("b::2")],
+      keepIds: ["a::1", "a::0"],
+    });
+    expect(next.todos.map((t) => t.title)).toEqual(["고치는 중", "b::2"]);
+  });
+});

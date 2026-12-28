@@ -9,6 +9,7 @@ import {
   defaultTemplateId,
   localizeDefaultTemplates,
 } from "@/entities/template";
+import { isInSeries } from "@/entities/todo/lib/selectors";
 import type { Todo } from "@/entities/todo/model/types";
 import { createId } from "@/shared/lib/id";
 import { readTodoBoardRange } from "@/shared/lib/todoRangePrefs";
@@ -30,6 +31,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             action.payload.endTime,
             action.payload.recurrenceRule,
             action.payload.tags,
+            action.payload.dueDate,
           ),
         ],
       };
@@ -255,6 +257,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         todos: [...rest, serverTodo],
         lastTodoIdReplacement: { localId, newId: serverTodo.id },
+      };
+    }
+
+    case "todo/replaceSeries": {
+      const { localId, seriesIds, todos } = action.payload;
+      const keep = new Set(action.payload.keepIds ?? []);
+      const kept = state.todos.filter(
+        (t) => keep.has(t.id) || (t.id !== localId && !seriesIds.some((id) => isInSeries(t, id))),
+      );
+      return {
+        ...state,
+        todos: [...kept, ...todos.filter((t) => !keep.has(t.id))],
       };
     }
 
@@ -680,10 +694,11 @@ function createTodo(
   status: Todo["status"] = "not-start",
   description = "",
   id?: string,
-  startTime?: string,
-  endTime?: string,
+  startTime?: string | null,
+  endTime?: string | null,
   recurrenceRule?: Todo["recurrenceRule"],
   tags?: string[],
+  dueDate?: string | null,
 ): Todo {
   const now = new Date().toISOString();
   return {
@@ -704,6 +719,7 @@ function createTodo(
     originalDateKey: null,
     recurrenceRule: recurrenceRule ?? null,
     tags: tags ?? [],
+    dueDate: dueDate ?? null,
   };
 }
 

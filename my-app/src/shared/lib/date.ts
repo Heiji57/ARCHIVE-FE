@@ -1,4 +1,5 @@
 import type { Locale } from "@/app/model/settings";
+import { dtf } from "@/shared/lib/dtf";
 
 /** 앱 locale → Intl 포맷용 BCP-47 태그. */
 export const LOCALE_TAG: Record<Locale, string> = {
@@ -119,7 +120,7 @@ export function todayKeyInTz(timeZone?: string): string {
   if (!timeZone) return todayKey();
   try {
     // en-CA 로케일은 YYYY-MM-DD 형식을 반환
-    return new Intl.DateTimeFormat("en-CA", {
+    return dtf("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
@@ -132,7 +133,7 @@ export function todayKeyInTz(timeZone?: string): string {
 
 /** date 시점에서 IANA timeZone 의 UTC 대비 오프셋(ms). (wall = utc + offset) */
 function tzOffsetMs(date: Date, timeZone: string): number {
-  const dtf = new Intl.DateTimeFormat("en-US", {
+  const format = dtf("en-US", {
     timeZone,
     hourCycle: "h23",
     year: "numeric",
@@ -142,7 +143,7 @@ function tzOffsetMs(date: Date, timeZone: string): number {
     minute: "2-digit",
     second: "2-digit",
   });
-  const parts = dtf.formatToParts(date);
+  const parts = format.formatToParts(date);
   const map: Record<string, number> = {};
   for (const p of parts) if (p.type !== "literal") map[p.type] = Number(p.value);
   const asUTC = Date.UTC(
@@ -176,7 +177,7 @@ export function localTimeToUtcISO(
 export function utcISOToLocalTime(iso: string, timeZone?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", {
+  return dtf("en-GB", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -252,7 +253,7 @@ export function dateOfISOWeek(year: number, week: number): Date {
 }
 
 export function formatMonthLabel(date: Date, locale: Locale) {
-  return new Intl.DateTimeFormat(LOCALE_TAG[locale], {
+  return dtf(LOCALE_TAG[locale], {
     year: "numeric",
     month: "long",
   }).format(date);
@@ -263,7 +264,7 @@ export function formatYearMonth(date: Date) {
 }
 
 export function formatFullDate(date: Date, locale: Locale) {
-  return new Intl.DateTimeFormat(LOCALE_TAG[locale], {
+  return dtf(LOCALE_TAG[locale], {
     year: "numeric",
     month: "long",
     day: "numeric",
