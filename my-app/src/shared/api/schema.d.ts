@@ -7907,7 +7907,7 @@ export interface components {
             series_rule?: components["schemas"]["RecurrenceRule"];
             /** @description 태그 목록 (0~10개, 각 1~20자). 없으면 빈 배열. */
             tags: string[];
-            /** @description 마감일 (YYYY-MM-DD). null = 단일 날짜. */
+            /** @description 마감일 (YYYY-MM-DD). null = 단일 날짜. 반복 회차는 시리즈 첫 회차의 "할 날짜~마감 간격"을 회차 날짜에 맞춰 옮긴 값이다(회차마다 다름). */
             due_date_key?: string | null;
             /** @description 사용자 캘린더 id. null = 기본 캘린더. */
             calendar_id: string | null;
