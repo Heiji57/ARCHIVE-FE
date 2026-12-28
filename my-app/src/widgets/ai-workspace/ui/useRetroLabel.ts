@@ -1,6 +1,7 @@
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import type { RetrospectiveType } from "@/entities/entry/model/types";
 import { fromDateKey } from "@/shared/lib/date";
+import { needsYear } from "../model/toolCalls";
 
 const TYPE: Record<RetrospectiveType, TranslationKey> = {
   daily: "ai.proposal.retroType.daily",
@@ -10,10 +11,15 @@ const TYPE: Record<RetrospectiveType, TranslationKey> = {
 };
 
 /** 날짜와 회고 이름: "12월 21일", "12월 21일 일간 회고", "12월 15일 주 주간 회고", "2026년 12월 월간 회고". */
-export function useRetroLabel() {
+export function useRetroLabel({ yearIfNotThisYear = false } = {}) {
   const { t, locale } = useTranslation();
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(fromDateKey(d));
-  const day = (d: string) => fmt(d, { month: "long", day: "numeric" });
+  const day = (d: string) =>
+    fmt(d, {
+      year: yearIfNotThisYear && needsYear(d, new Date().getFullYear()) ? "numeric" : undefined,
+      month: "long",
+      day: "numeric",
+    });
   return {
     day,
     /** 좁은 목록용 "12/19". */

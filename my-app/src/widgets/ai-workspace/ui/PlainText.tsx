@@ -9,20 +9,3 @@ export function PlainText({ text, className, inline = false }: { text: string; c
   const cls = `ai-plain ${className ?? ""}`;
   return inline ? <span className={cls}>{text}</span> : <div className={cls}>{text}</div>;
 }
-
-/** 메시지 toolCalls(모양 미정)를 JSON 일반 텍스트로 접어서 보여 준다. */
-export function ToolCallsText({ toolCalls, label }: { toolCalls: unknown[]; label: string }) {
-  if (toolCalls.length === 0) return null;
-  let text: string;
-  try {
-    text = JSON.stringify(toolCalls, null, 2);
-  } catch {
-    text = String(toolCalls);
-  }
-  return (
-    <details className="ai-toolcalls">
-      <summary>{label}</summary>
-      <pre className="ai-plain">{text}</pre>
-    </details>
-  );
-}

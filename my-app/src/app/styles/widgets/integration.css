@@ -315,10 +315,14 @@ button.structured-digest-source {
   color: var(--color-body-muted);
   cursor: pointer;
 }
-.ai-toolcalls pre {
-  font-size: 12px;
-  max-height: 200px;
-  overflow: auto;
+.ai-toolcalls ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--color-body-muted);
+}
+.ai-toolcalls-failed {
+  color: var(--color-body-muted);
 }
 .ai-composer {
   display: flex;

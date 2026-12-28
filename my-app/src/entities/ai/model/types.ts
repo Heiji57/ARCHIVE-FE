@@ -61,7 +61,7 @@ export interface AiMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  /** 도구 호출 기록(모양은 서버 정의 없음) — 일반 텍스트(JSON)로만 보여 준다. */
+  /** 도구 호출 기록 [{name, args, ok}]. args 는 모델이 만든 값 — model/toolCalls 가 걸러서 보여 준다. */
   toolCalls: unknown[];
   createdAt: string;
   /** assistant 메시지가 회고 질문이면 그 질문 묶음. 옛 백엔드·일반 답은 null. */
