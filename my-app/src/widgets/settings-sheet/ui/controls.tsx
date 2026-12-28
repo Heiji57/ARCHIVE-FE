@@ -274,8 +274,8 @@ export function MoreMenu({ label, trigger, children, className = "", menuClassNa
           btn.current?.focus();
         }
       }}
-      onClickCapture={(e) => {
-        // 메뉴 항목을 누르면 닫는다
+      onClick={(e) => {
+        // 메뉴 항목을 누르면 닫는다. 캡처 단계에서 닫으면 항목이 먼저 사라져 항목의 onClick 이 실행되지 않는다
         if (open && menu.current?.contains(e.target as Node) && (e.target as HTMLElement).closest("button")) setOpen(false);
       }}
     >
