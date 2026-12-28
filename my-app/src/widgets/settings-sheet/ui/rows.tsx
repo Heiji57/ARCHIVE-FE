@@ -4,6 +4,7 @@ import { DeleteRow, EmailRow, LogoutRow, NameRow } from "./SectionAccount";
 import { ConfirmRow, HistoryRow, MemoRow, PetRow, SchedRow, StyleRow, ToolsRow } from "./SectionAi";
 import { DevicesBlock, ExportBlock, TrashRow } from "./SectionData";
 import { LangRow, RegionRow, StartTabRow, TimeFmtRow } from "./SectionGeneral";
+import { ChatCard, DcFreeSlotRow, DcRetroRow, DcScheduleRow } from "./ChatLink";
 import { GDelRow, GPushRow, PushRow, ReposRow, ServiceCards } from "./SectionLink";
 import { BrowserRow, DndRow, KeepRow, KindsRow, MailRow } from "./SectionNotify";
 import { AutoSummaryBlock, DayEndBlock, FolderRow, SpellRow, TemplatesJumpRow } from "./SectionRetro";
@@ -46,6 +47,11 @@ export function renderRow(id: string, ctx: RowCtx): ReactNode {
     case "history": return <HistoryRow {...f} />;
     case "github": return <ServiceCards only="gh" />;
     case "gcal": return <ServiceCards only="gcal" />;
+    case "discord": return <div className="sxl1 one"><ChatCard provider="discord" /></div>;
+    case "slack": return <div className="sxl1 one"><ChatCard provider="slack" /></div>;
+    case "dcSchedule": return <DcScheduleRow />;
+    case "dcFreeSlot": return <DcFreeSlotRow />;
+    case "dcRetro": return <DcRetroRow />;
     case "repos": return <ReposRow {...f} />;
     case "push": return <PushRow {...f} />;
     case "gPush": return <GPushRow {...f} />;
@@ -63,4 +69,4 @@ export function renderRow(id: string, ctx: RowCtx): ReactNode {
 }
 
 /** 카드 안에 들어가는 줄(show, more)인지. 블록과 연동 카드는 카드 밖에 그린다. */
-export const IN_CARD = new Set(["name", "email", "logout", "delete", "lang", "region", "startTab", "timeFmt", "weekStart", "todoRange", "templates", "folder", "spell", "pet", "tools", "confirm", "style", "memo", "sched", "history", "repos", "push", "gPush", "gDel", "kinds", "keep", "browser", "dnd", "mail", "trash"]);
+export const IN_CARD = new Set(["name", "email", "logout", "delete", "lang", "region", "startTab", "timeFmt", "weekStart", "todoRange", "templates", "folder", "spell", "pet", "tools", "confirm", "style", "memo", "sched", "history", "repos", "push", "gPush", "gDel", "dcSchedule", "dcFreeSlot", "dcRetro", "kinds", "keep", "browser", "dnd", "mail", "trash"]);

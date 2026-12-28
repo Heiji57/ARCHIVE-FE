@@ -185,4 +185,14 @@ export {
   type ExportFormat,
   type ExportStatus,
 } from "./exports";
+export {
+  apiListChatConnections,
+  apiConnectChat,
+  apiUpdateChat,
+  apiSendChatNow,
+  apiDisconnectChat,
+  type ChatConnection,
+  type ChatPatch,
+  type ChatProvider,
+} from "./chat";
 export * from "./ai";

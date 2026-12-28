@@ -1,5 +1,6 @@
 /** 알림 도메인 API. */
 import type { NotificationItem } from "@/entities/notification/model/types";
+import type { ServerChange } from "@/shared/lib/appEvents";
 import { request, streamSSE } from "./client";
 import { toNotification } from "./mappers";
 import type { components } from "./schema";
@@ -9,6 +10,15 @@ export interface CalendarSyncSSEEvent {
   todoId: string;
   calendarLinked: boolean;
   calendarPushStatus: "synced" | "failed" | "pending_delete" | null;
+}
+
+/** resource==="changed" 이벤트(`id` 없음, 저장 안 됨)를 읽는다. 다른 이벤트면 null. */
+export function readServerChange(data: unknown): ServerChange | null {
+  if (!data || typeof data !== "object") return null;
+  const p = data as Record<string, unknown>;
+  if (p.resource !== "changed") return null;
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  return { dateKeys: strings(p.dateKeys), todoIds: strings(p.todoIds), entries: strings(p.entryIds).length > 0 };
 }
 
 type NotificationResponse = components["schemas"]["NotificationResponse"];
@@ -42,16 +52,24 @@ export async function apiClearNotifications(readOnly = false): Promise<void> {
 /**
  * 실시간 알림 SSE 구독. 새 알림마다 onNotification 호출.
  * 5분 타임아웃 등으로 스트림이 끝나면 onClose 호출(호출자가 재연결).
+ * 연결될 때마다 onOpen 호출(끊긴 동안 놓친 것을 다시 읽을 때).
  * 반환 함수로 구독 중단.
  */
 export function streamNotifications(
   onNotification: (n: NotificationItem) => void,
   onClose?: () => void,
   onCalendarSync?: (e: CalendarSyncSSEEvent) => void,
+  onServerChange?: (change: ServerChange) => void,
+  onOpen?: () => void,
 ): () => void {
   return streamSSE(
     "/notifications/stream",
     (data) => {
+      const change = readServerChange(data);
+      if (change) {
+        onServerChange?.(change);
+        return;
+      }
       const payload = data as Record<string, unknown>;
       if (!payload || typeof payload.id !== "string") return;
 
@@ -68,5 +86,7 @@ export function streamNotifications(
       onNotification(toNotification(payload as NotificationResponse));
     },
     onClose,
+    undefined,
+    onOpen,
   );
 }

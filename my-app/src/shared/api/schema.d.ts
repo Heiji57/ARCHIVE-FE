@@ -5322,6 +5322,9 @@ export interface paths {
          *       - `summaryType`: `weekly` | `monthly` | `annual`
          *       - `summaryStatus`: `completed` | `failed`
          *       - `periodStart`, `periodEnd`: 요약 기간 (ISO date, 실패 시 일부 생략 가능)
+         *     - **`resource=="changed"` 이벤트**: Discord 버튼으로 할 일·회고를 바꾼 뒤(커밋 후) 보낸다.
+         *       `{ "resource": "changed", "dateKeys": [...], "todoIds": [...], "entryIds": [...] }` —
+         *       `id` 가 없고 DB 에 저장하지 않는다. FE 는 해당 할 일·회고를 다시 읽는다.
          *     - **`resource=="todo"` 이벤트**: Celery worker가 todo의 Google Calendar
          *       push/연동해제 완료 시 전송하는 ephemeral 이벤트. **DB에 저장되지 않으며**
          *       FE가 알림 패널에 쌓지 않고 todo 상태 갱신에만 사용한다. 추가 필드:
@@ -7243,6 +7246,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 메신저 연결 상태 (discord, slack 순으로 항상 둘 다) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 조회 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseChatConnectionList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{provider}/connect/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 메신저 연결 시작
+         * @description `authorizeUrl` 을 popup 으로 연다. 동의 후 `/chat/{provider}/callback` 의 HTML 이 `frontend_url`
+         *     origin 으로만 `{ type: "chat_connected", provider }` 또는
+         *     `{ type: "chat_error", provider, error }` 를 postMessage 한다.
+         *     연결 직후 인사 DM 을 보낸다 — 못 보내면 `status: blocked`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+                    provider: components["parameters"]["ChatProviderParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description authorize URL 발급 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseChatAuthorizeUrl"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * OAuth callback (팝업 HTML)
+         * @description 인증 없음 — 한 번만 쓰는 `state`(10분)로 사용자를 확인한다. 성공 200, 실패 400 이며 둘 다 HTML.
+         *     실패 코드는 postMessage 의 `error`: `CHAT_OAUTH_FAILED`, `CHAT_ACCOUNT_ALREADY_LINKED`,
+         *     `CHAT_PROVIDER_UNAVAILABLE`, `INTERNAL_ERROR`. Discord 토큰은 저장하지 않는다.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    code?: string;
+                    state?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+                    provider: components["parameters"]["ChatProviderParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 연결 성공 팝업 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                /** @description 연결 실패 팝업 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 메신저 연결 해제 (연결·보낸 메시지 기록 삭제) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+                    provider: components["parameters"]["ChatProviderParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 해제 성공 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** 메신저 알림 설정 (보낸 필드만 바꿈) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+                    provider: components["parameters"]["ChatProviderParam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateChatConnectionRequest"];
+                };
+            };
+            responses: {
+                /** @description 바뀐 연결 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseChatConnection"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                422: components["responses"]["ValidationError_422"];
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        trace?: never;
+    };
+    "/chat/{provider}/send-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회고 알림 지금 받아 보기
+         * @description 회고를 이미 썼어도 보낸다. 그날 정기 알림은 그대로다. 1분에 한 번, 24시간에 5번.
+         *     짧은 안내 DM 을 먼저 보내고(막혀 있으면 409), 본 메시지는 작업이 뒤에 보낸다. AI 사용량 1회.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+                    provider: components["parameters"]["ChatProviderParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 접수 */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEmpty"];
+                    };
+                };
+                401: components["responses"]["Unauthorized_401"];
+                404: components["responses"]["NotFound_404"];
+                409: components["responses"]["Conflict_409"];
+                429: components["responses"]["RateLimited_429"];
+                503: components["responses"]["ServiceUnavailable_503"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/discord/interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discord interactions 수신 (Discord 전용)
+         * @description JWT 없음 — `X-Signature-Ed25519`·`X-Signature-Timestamp` 를 원문 본문으로 검증한다.
+         *     틀리거나 5분보다 오래됐거나 64KB 를 넘거나 서버에 설정이 없으면 401(본문 없음).
+         *     응답은 `ApiResponse` 봉투가 아니라 Discord interaction response 다(PING → `{"type": 1}`).
+         *     해석할 수 없는 상호작용은 400. FE 는 호출하지 않는다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Discord interaction response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                /** @description 해석할 수 없는 본문 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 서명 검증 실패 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7253,6 +7576,81 @@ export interface components {
             /** @example OK */
             code: string;
             data: null;
+        };
+        ChatConnectionResponse: {
+            /** @enum {string} */
+            provider: "discord" | "slack";
+            /** @description 서버에 이 메신저 설정이 있는지 */
+            available: boolean;
+            connected: boolean;
+            /**
+             * @description blocked = 연결했지만 DM 을 보낼 수 없음
+             * @enum {string}
+             */
+            status: "off" | "ok" | "blocked";
+            accountName: string | null;
+            schedule: {
+                /** @default true */
+                enabled: boolean;
+                /**
+                 * @default 10
+                 * @enum {integer}
+                 */
+                leadMinutes: 0 | 5 | 10 | 30;
+            };
+            freeSlot: {
+                /** @default true */
+                enabled: boolean;
+            };
+            retro: {
+                /** @default true */
+                enabled: boolean;
+                /**
+                 * @description HH:MM, 사용자 시간대
+                 * @example 21:30
+                 */
+                at: string;
+            };
+            /** Format: date-time */
+            lastSentAt: string | null;
+        };
+        /** @description 보낸 필드만 바꾼다. null 은 보내지 않은 것과 같다. */
+        UpdateChatConnectionRequest: {
+            schedule?: {
+                enabled?: boolean;
+                /** @enum {integer} */
+                leadMinutes?: 0 | 5 | 10 | 30;
+            };
+            freeSlot?: {
+                enabled?: boolean;
+            };
+            retro?: {
+                enabled?: boolean;
+                at?: string;
+            };
+        };
+        ApiResponseChatConnection: {
+            /** @enum {string} */
+            status: "success";
+            /** @example OK */
+            code: string;
+            data: components["schemas"]["ChatConnectionResponse"];
+        };
+        ApiResponseChatConnectionList: {
+            /** @enum {string} */
+            status: "success";
+            /** @example OK */
+            code: string;
+            data: components["schemas"]["ChatConnectionResponse"][];
+        };
+        ApiResponseChatAuthorizeUrl: {
+            /** @enum {string} */
+            status: "success";
+            /** @example OK */
+            code: string;
+            data: {
+                authorizeUrl: string;
+            };
         };
         ErrorResponse: {
             /** @enum {string} */
@@ -7617,7 +8015,7 @@ export interface components {
                 tainted: boolean;
                 /** @description 적용 전에 사용자 확인이 필요한지. 읽은 외부 데이터가 커밋(github·ai_commit)뿐이고 `flagged` 0 인 retro_draft·retro_edit 는 예약 실행이 아니면 false, 그 밖은 tainted 와 같다 */
                 confirmRequired: boolean;
-                /** @description 읽은 외부 출처(대화의 앞선 차례가 읽은 것 포함) — ai_commit 은 커밋만 읽고 AI 가 쓴 회고, ai_derived 는 AI 가 쓴 요약·주제 정리, notification 은 알림 글, history 는 대화 기록에 오염된 차례가 있음 */
+                /** @description 읽은 외부 출처(대화의 앞선 차례가 읽은 것 포함) — ai_commit 은 커밋만 읽고 AI 가 만든 회고·할 일, ai_derived 는 AI 가 쓴 요약·주제 정리, notification 은 알림 글, history 는 대화 기록에 오염된 차례가 있음 */
                 sources: ("google_invite" | "github" | "ai_commit" | "ai_tainted" | "ai_derived" | "notification" | "history")[];
                 /** @description 지시문처럼 보여 모델에게 가린 데이터 수 */
                 flagged: number;
@@ -8890,6 +9288,7 @@ export interface components {
          *     - `AI_CONVERSATION_NOT_FOUND` / `AI_PROPOSAL_NOT_FOUND` / `AI_MEMORY_NOT_FOUND` / `AI_SCHEDULE_NOT_FOUND`
          *     - `TRASH_ITEM_NOT_FOUND` — 휴지통에 없음(이미 되살렸거나 영구 삭제됨, 또는 다른 사용자 것)
          *     - `EXPORT_NOT_FOUND` — 내보내기가 없거나 본인 것이 아님(파일이 이미 지워진 경우 포함)
+         *     - `CHAT_NOT_CONNECTED` — 그 메신저를 연결하지 않음
          */
         NotFound_404: {
             headers: {
@@ -8910,6 +9309,8 @@ export interface components {
         /**
          * @description 상태 충돌 (중복·이미 진행 중 등). 가능한 코드:
          *     - `USER_EMAIL_DUPLICATED` — 이메일 중복 가입
+         *     - `CHAT_ACCOUNT_ALREADY_LINKED` — 그 Discord 계정은 다른 ARCHIVE 계정에 연결됨(callback postMessage)
+         *     - `CHAT_DELIVERY_BLOCKED` — Discord DM 을 보낼 수 없음(공통 서버 없음·DM 차단)
          *     - `TODO_ALREADY_COMPLETED` / `TODO_ALREADY_IN_PROGRESS`
          *     - `JOURNAL_ENTRY_ALREADY_EXISTS`
          *     - `EXPORT_IN_PROGRESS` — 이미 만들고 있는 내보내기가 있음(사용자당 하나)
@@ -8990,6 +9391,7 @@ export interface components {
         /**
          * @description 호출 한도 초과. 가능한 코드:
          *     - `GITHUB_RATE_LIMITED` — GitHub API rate limit 초과 (잠시 후 재시도)
+         *     - `CHAT_SEND_RATE_LIMITED` — `send-now` 1분 1회·24시간 5회 초과
          *     - `AI_USAGE_LIMIT_EXCEEDED` — 사용자별 AI 비서 요청 하루·한 달 상한 초과. `details[0]` 에 `{ scope: day|month, used, limit }`
          *     - `RETRO_SUMMARY_RATE_LIMIT_EXCEEDED` — 사용자별 AI 요약 생성 한도(7일 sliding window) 초과.
          *       `details[0]` 에 `{ summaryType, limit, windowSeconds, retryAfterSeconds }` 포함.
@@ -9030,6 +9432,7 @@ export interface components {
          *     - `AUTH_OAUTH_PROVIDER_RESPONSE_INVALID` — [v2, OAuth callback] provider 응답 형식 이상·요청 거부
          *     - `GITHUB_RESPONSE_INVALID` — [v2] GitHub 응답 형식 이상
          *     - `GOOGLE_CALENDAR_RESPONSE_INVALID` — [v2] Google Calendar 응답 형식 이상
+         *     - `CHAT_OAUTH_FAILED` — Discord OAuth 교환·신원 확인 실패, state 무효(callback postMessage)
          */
         BadGateway_502: {
             headers: {
@@ -9050,6 +9453,7 @@ export interface components {
         /**
          * @description 외부 서비스 일시적 장애. 가능한 코드:
          *     - `GITHUB_API_UNAVAILABLE` — GitHub API 장애
+         *     - `CHAT_PROVIDER_UNAVAILABLE` — 서버에 그 메신저 설정이 없음(slack 은 항상)
          *     - `GOOGLE_CALENDAR_API_UNAVAILABLE` — Google Calendar API 장애
          *     - `AUTH_OAUTH_PROVIDER_UNAVAILABLE` — [v2, OAuth callback] OAuth provider 일시 장애
          *     - `EMAIL_DELIVERY_FAILED` — [v2] 메일 서버 발송 실패 (v1: `500 INTERNAL_ERROR`)
@@ -9074,6 +9478,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description slack 은 아직 지원하지 않는다(`available: false`, 연결하면 503). */
+        ChatProviderParam: "discord" | "slack";
         /** @example todo_01HXYZ... */
         TodoIdPath: string;
         /** @example entry_01HXYZ... */

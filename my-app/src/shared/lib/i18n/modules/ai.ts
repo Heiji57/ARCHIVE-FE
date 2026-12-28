@@ -1,6 +1,6 @@
 import { defineI18nModule } from "./types";
 
-/** AI 비서 탭 + 빗금이 펫. */
+/** AI 비서 탭 + 오른쪽 AI 캐릭터. */
 export const aiI18n = defineI18nModule({
   ko: {
     "ai.home.greeting": "무엇을 정리해 드릴까요?",
@@ -67,11 +67,11 @@ export const aiI18n = defineI18nModule({
     "ai.progress.waiting": "확인 기다림",
     "ai.progress.done": "적용함",
     "ai.progress.info": "안내",
-    "ai.hatch.label": "빗금이 부르기",
-    "ai.hatch.name": "빗금이",
+    "ai.hatch.label": "AI 비서 부르기",
+    "ai.hatch.name": "AI 비서",
     "ai.hatch.hello": "무엇을 도와드릴까요?",
     "ai.hatch.close": "닫기",
-    "ai.hatch.placeholder": "빗금이에게 부탁하기",
+    "ai.hatch.placeholder": "AI 비서에게 부탁하기",
     "ai.hatch.sug1": "오늘 못 끝낸 일 내일로 옮겨줘",
     "ai.hatch.sug2": "오늘 회고 써줘",
     "ai.hatch.sug3": "내일 오전 10시에 회의 추가해줘",
@@ -152,11 +152,11 @@ export const aiI18n = defineI18nModule({
     "ai.progress.waiting": "Waiting for confirmation",
     "ai.progress.done": "Applied",
     "ai.progress.info": "Info",
-    "ai.hatch.label": "Open Hatch",
-    "ai.hatch.name": "Hatch",
+    "ai.hatch.label": "Open the AI assistant",
+    "ai.hatch.name": "AI assistant",
     "ai.hatch.hello": "How can I help?",
     "ai.hatch.close": "Close",
-    "ai.hatch.placeholder": "Ask Hatch",
+    "ai.hatch.placeholder": "Ask the AI assistant",
     "ai.hatch.sug1": "Move unfinished todos to tomorrow",
     "ai.hatch.sug2": "Write today's retro",
     "ai.hatch.sug3": "Add a meeting tomorrow at 10am",

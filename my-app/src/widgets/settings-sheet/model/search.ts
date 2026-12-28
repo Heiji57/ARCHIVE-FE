@@ -16,7 +16,7 @@ export interface SettingsSearchHit {
 export function searchSettings(
   q: string,
   locale: Locale,
-  vis: RowVisibility = { demo: isDemoMode(), github: true, calendar: true },
+  vis: RowVisibility = { demo: isDemoMode(), github: true, calendar: true, discord: true },
 ): SettingsSearchHit[] {
   const needle = q.trim().toLowerCase();
   if (!needle) return [];

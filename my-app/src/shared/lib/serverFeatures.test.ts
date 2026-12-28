@@ -28,12 +28,12 @@ describe("isServerFeatureOn", () => {
     for (const f of ALL) expect(isServerFeatureOn(f, { demo: false })).toBe(SERVER_FEATURES[f]);
   });
 
-  it("계획의 14개 기능 이름을 모두 가진다", () => {
+  it("15개 기능 이름을 모두 가진다", () => {
     expect([...ALL].sort()).toEqual(
       [
         "ai", "userCalendars", "tagAdmin", "trash", "exports", "accountDelete", "avatar",
         "settingsExt", "notificationPrefs", "topicStructured", "overdueQuery", "todoBatch",
-        "commitRange", "searchScope",
+        "commitRange", "searchScope", "chat",
       ].sort(),
     );
   });

@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BookMarked, Link2Off, MoreHorizontal, Plus, RefreshCw, X } from "lucide-react";
 import { useTranslation } from "@/shared/lib/i18n";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import type { AvailableRepository } from "@/entities/github/model/types";
+import { useServerFeature } from "@/shared/lib/serverFeatures";
+import { useChat } from "../model/useChat";
 import { linkVisibility, useIntegrations, type Integrations } from "../model/useIntegrations";
 import { GcalMark, GithubMark } from "./brand";
 import { Btn, IconBtn, MenuItem, MoreMenu, Select, Toggle } from "./controls";
+import { ChatCard, DcFreeSlotRow, DcRetroRow, DcScheduleRow } from "./ChatLink";
 import { Card, MoreRow, Sub } from "./Row";
 import type { RowViewProps } from "./rowTypes";
+import { WhyModal } from "./WhyModal";
 
 type Svc = "gh" | "gcal";
 const ico = { size: 15, strokeWidth: ICON_STROKE, "aria-hidden": true } as const;
@@ -48,70 +52,11 @@ function useSvcViews(i: Integrations): SvcView[] {
   ];
 }
 
-/** "자세히" 가운데 창(시안 경고 자세히 4번): 무엇이 안 되나, 고치는 단계 셋, 나중에 / 할 일. */
-function WhyModal({ s, onClose, onAct }: { s: SvcView; onClose: () => void; onAct: () => void }) {
-  const { t } = useTranslation();
-  const box = useRef<HTMLDivElement>(null);
-  const p = s.key === "gh" ? "gh" : "cal";
-  useEffect(() => {
-    box.current?.querySelector<HTMLElement>(".sx-b.p")?.focus();
-  }, []);
-  return (
-    <div
-      className="sxwh-scrim c"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose();
-        }
-        if (e.key === "Tab") {
-          // 창 안에서만 돈다
-          const f = [...(box.current?.querySelectorAll<HTMLElement>("button") ?? [])];
-          if (!f.length) return;
-          const i = f.indexOf(document.activeElement as HTMLElement);
-          if (e.shiftKey && i <= 0) {
-            e.preventDefault();
-            f[f.length - 1].focus();
-          } else if (!e.shiftKey && i === f.length - 1) {
-            e.preventDefault();
-            f[0].focus();
-          }
-        }
-      }}
-    >
-      <div ref={box} className="sxwh-md" role="dialog" aria-modal="true" aria-labelledby="sxwh-t">
-        <header>
-          <span className="sxl-i">{s.icon}</span>
-          <b id="sxwh-t">{s.warnTitle}</b>
-        </header>
-        <p className="sxwh-lead">{t(`settingsSheet.link.${p}.what`)}</p>
-        <ol className="sxwh-steps">
-          {([1, 2, 3] as const).map((n) => (
-            <li key={n}>
-              <span>{n}</span>
-              {t(`settingsSheet.link.${p}.s${n}`)}
-            </li>
-          ))}
-        </ol>
-        <footer>
-          <Btn onClick={onClose}>{t("settingsSheet.link.later")}</Btn>
-          <Btn kind="p" onClick={onAct}>
-            {s.act}
-          </Btn>
-        </footer>
-      </div>
-    </div>
-  );
-}
-
 /** 연동 카드(시안 연동 1번: 나란히 카드). 상태 한 줄, 할 일 버튼 하나, ⋯ 메뉴(지금 동기화, 연결 해제). */
 export function ServiceCards({ only }: { only?: Svc }) {
   const { t } = useTranslation();
   const i = useIntegrations();
+  const chatOn = useServerFeature("chat");
   const views = useSvcViews(i).filter((v) => !only || v.key === only);
   const [why, setWhy] = useState<Svc | null>(null);
   const whyBtn = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -208,10 +153,19 @@ export function ServiceCards({ only }: { only?: Svc }) {
             <div className="sxl1-f">{primary(s)}</div>
           </article>
         ))}
+        {!only && chatOn ? (
+          <>
+            <ChatCard provider="discord" />
+            <ChatCard provider="slack" />
+          </>
+        ) : null}
       </div>
       {shown ? (
         <WhyModal
-          s={shown}
+          icon={shown.icon}
+          title={shown.warnTitle}
+          copy={shown.key === "gh" ? "gh" : "cal"}
+          act={shown.act}
           onClose={closeWhy}
           onAct={() => {
             closeWhy();
@@ -384,9 +338,20 @@ export function SectionLink() {
   const { t } = useTranslation();
   const i = useIntegrations();
   const v = linkVisibility(i);
+  const discord = !!useChat().get("discord")?.connected;
   return (
     <>
       <ServiceCards />
+      {discord ? (
+        <>
+          <Sub>{t("settingsSheet.chat.title")}</Sub>
+          <Card>
+            <DcScheduleRow />
+            <DcFreeSlotRow />
+            <DcRetroRow />
+          </Card>
+        </>
+      ) : null}
       {v.github || v.calendar ? (
         <>
           <Sub>{t("settingsSheet.more")}</Sub>

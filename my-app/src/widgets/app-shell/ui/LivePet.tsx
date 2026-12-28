@@ -7,7 +7,7 @@ import {
   onAppEvent,
 } from "@/shared/lib/appEvents";
 import { useTranslation } from "@/shared/lib/i18n";
-import { PetPanel } from "@/widgets/pet";
+import { PetPanel, turnState } from "@/widgets/pet";
 import {
   ABORTED,
   ANSWER_MAX,
@@ -19,6 +19,7 @@ import {
   groupExchanges,
   openInterview,
   settledIndex,
+  useAct,
   useAiChat,
   useAiErrorText,
   useInterviewTalk,
@@ -65,6 +66,9 @@ export function LivePet({ hidden }: { hidden: boolean }) {
   const open = openInterview(exchanges, messages);
   const talk = useInterviewTalk(open, busy, chat.send);
   const answering = !!talk?.answering;
+  const act = useAct();
+  /** 사용자가 답하거나 정할 것이 남아 있다(회고 질문, 아직 고르지 않은 제안). */
+  const waiting = !!talk?.current || proposals.some((p) => p.status === "pending" && p.kind !== null);
 
   const ask = () => {
     const text = input.trim();
@@ -184,6 +188,9 @@ export function LivePet({ hidden }: { hidden: boolean }) {
       busy={busy}
       working={turns.some((x) => !x.errorCode)}
       failed={!!last?.errorCode}
+      doing={turnState(last)}
+      act={act}
+      waiting={waiting}
       thread={thread}
       scrollKey={scrollKey}
       actions={actions}

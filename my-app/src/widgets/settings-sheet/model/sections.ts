@@ -6,7 +6,7 @@ import { isServerFeatureOn, type ServerFeature } from "@/shared/lib/serverFeatur
  * 설정 시트의 줄 목록(시안 d-settings.html 의 R 배열). 찾기와 섹션 그리기가 같이 쓴다.
  * - kind: show(바로 보이는 줄), more(접힌 줄, 세부 설정), block(묶음 블록)
  * - feature: 서버(api.yaml)에 없어서 실제 모드에서 숨기는 줄
- * - needs: 연결돼 있어야 의미가 있는 줄(GitHub, Google Calendar)
+ * - needs: 연결돼 있어야 의미가 있는 줄(GitHub, Google Calendar, Discord)
  */
 export interface SettingsRowDef {
   id: string;
@@ -17,13 +17,14 @@ export interface SettingsRowDef {
   /** 찾기 전용 낱말 */
   kw: TranslationKey;
   feature?: ServerFeature;
-  needs?: "github" | "calendar";
+  needs?: "github" | "calendar" | "discord";
 }
 
 export interface RowVisibility {
   demo: boolean;
   github: boolean;
   calendar: boolean;
+  discord: boolean;
 }
 
 const R = (
@@ -76,6 +77,11 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
   // 연동
   R("github", "link", "block"),
   R("gcal", "link", "block"),
+  R("discord", "link", "block", { feature: "chat" }),
+  R("slack", "link", "block", { feature: "chat" }),
+  R("dcSchedule", "link", "show", { desc: d("dcSchedule"), feature: "chat", needs: "discord" }),
+  R("dcFreeSlot", "link", "show", { desc: d("dcFreeSlot"), feature: "chat", needs: "discord" }),
+  R("dcRetro", "link", "show", { desc: d("dcRetro"), feature: "chat", needs: "discord" }),
   R("repos", "link", "more", { desc: d("repos"), needs: "github" }),
   R("push", "link", "more", { desc: d("push"), needs: "github" }),
   R("gPush", "link", "more", { desc: d("gPush"), needs: "calendar" }),
@@ -96,6 +102,7 @@ export function isRowVisible(row: SettingsRowDef, v: RowVisibility): boolean {
   if (row.feature && !isServerFeatureOn(row.feature, { demo: v.demo })) return false;
   if (row.needs === "github" && !v.github) return false;
   if (row.needs === "calendar" && !v.calendar) return false;
+  if (row.needs === "discord" && !v.discord) return false;
   return true;
 }
 
