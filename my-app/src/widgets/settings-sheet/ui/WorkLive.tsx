@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import { GripVertical, Trash2 } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { calendarColorVar, useUserCalendarActions, useUserCalendars } from "@/widgets/calendar-dashboard";
-import { apiDeleteTag, apiErrorMessageKey, apiListTags, apiReorderTags, apiUpdateTag, isApiError } from "@/shared/api";
+import { apiDeleteTag, apiErrorMessageKey, apiListTags, apiReorderTags, apiUpdateTag, getSessionEpoch, isApiError } from "@/shared/api";
 import { CALENDAR_COLORS, type CalendarColor } from "@/entities/calendar/model/types";
 import { tagColor } from "@/entities/todo/lib/tagColor";
 import type { TagInfo } from "@/entities/todo/model/types";
@@ -11,6 +11,7 @@ import { useUserColors } from "@/shared/lib/userColors";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { moveItem, useRowDrag } from "../model/rowDrag";
 import { useToast } from "../model/useToast";
+import { createWriteQueue } from "../model/writeQueue";
 import { Btn, IconBtn, MoreMenu, Toggle } from "./controls";
 
 const ico = { size: 15, strokeWidth: ICON_STROKE, "aria-hidden": true } as const;
@@ -231,10 +232,6 @@ export function CalendarsBlock() {
   );
 }
 
-/** 이름을 바꾼 목록. 이미 있는 이름이면 하나로 합친다. */
-const renameIn = (l: TagInfo[], name: string, to: string) =>
-  l.filter((x) => x.name !== to).map((x) => (x.name === name ? { ...x, name: to } : x));
-
 export interface TagLinesProps {
   /** null 이면 불러오는 중 */
   items: TagInfo[] | null;
@@ -330,59 +327,59 @@ export function TagsLive() {
   );
   /** 아직 보내지 않은 새 순서. 키보드로 여러 칸 옮길 때 한 번만 보낸다. */
   const order = useRef<{ names: string[]; timer: number } | null>(null);
-  /** 요청은 누른 차례대로 하나씩 보낸다(순서 저장과 이름 바꾸기가 엇갈리지 않게). */
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const load = useCallback(
-    () =>
-      apiListTags()
-        // 새 순서를 보내기 전이면 옛 순서로 덮지 않는다(보낸 뒤 다시 읽는다)
-        .then((l) => order.current ?? setItems(l))
-        .catch(fail),
-    [fail],
-  );
-  useEffect(() => void load(), [load]);
-  const send = (fn: () => Promise<unknown>, after?: () => void) => {
-    queue.current = queue.current.then(async () => {
-      try {
-        await fn();
-        after?.();
-        colors.refresh();
-      } catch (e) {
-        fail(e);
-      }
-      await load();
-    });
-  };
-  const flushOrder = () => {
-    const o = order.current;
-    if (!o) return;
-    window.clearTimeout(o.timer);
+  const dropOrder = () => {
+    if (order.current) window.clearTimeout(order.current.timer);
     order.current = null;
-    send(() => apiReorderTags(o.names));
   };
-  const run = (fn: () => Promise<unknown>, after?: () => void) => {
-    flushOrder();
-    send(fn, after);
-  };
-  // 기다리는 사이 시트를 닫아도 순서는 저장한다
-  const flushRef = useRef(flushOrder);
+  const [queue] = useState(() => createWriteQueue(getSessionEpoch));
+  const readSeq = useRef(0);
+  const load = useCallback(() => {
+    const seq = ++readSeq.current;
+    apiListTags()
+      .then((l) => {
+        // 읽는 사이 새로 바꾼 것이 있으면 버린다(그 요청이 끝나면 다시 읽는다)
+        if (seq === readSeq.current && !queue.busy() && !order.current) setItems(l);
+      })
+      .catch(fail);
+  }, [fail, queue]);
   useEffect(() => {
-    flushRef.current = flushOrder;
+    queue.listen({
+      onError: (e) => {
+        dropOrder();
+        fail(e);
+      },
+      onIdle: () => {
+        load();
+        colors.refresh();
+      },
+    });
   });
-  useEffect(() => () => flushRef.current(), []);
+  useEffect(load, [load]);
+  const flushOrder = useCallback(() => {
+    const names = order.current?.names;
+    dropOrder();
+    if (names) queue.push(() => apiReorderTags(names));
+  }, [queue]);
+  // 기다리는 사이 시트를 닫아도 순서는 저장한다
+  useEffect(() => flushOrder, [flushOrder]);
+  const run = (fn: () => Promise<unknown>, done?: () => void) => {
+    flushOrder();
+    queue.push(fn, done);
+  };
   return (
     <TagLines
       items={items}
       onRename={(name, to) => {
         // 화면부터 바꿔 이어지는 순서·색 변경이 새 이름으로 나가게 한다. 실패하면 다시 읽어 되돌린다.
-        setItems((l) => l && renameIn(l, name, to));
+        // 이미 있는 태그와 합치는 것은 서버가 마친 뒤에 보인다.
+        if (!items?.some((x) => x.name === to)) setItems((l) => l && l.map((x) => (x.name === name ? { ...x, name: to } : x)));
         run(() => apiUpdateTag(name, { name: to }), () => applyTagChange(name, to));
       }}
       onColor={(name, color) => run(() => apiUpdateTag(name, { color }))}
       onReorder={(next) => {
         setItems(next);
-        if (order.current) window.clearTimeout(order.current.timer);
-        order.current = { names: next.map((x) => x.name), timer: window.setTimeout(() => flushRef.current(), 400) };
+        dropOrder();
+        order.current = { names: next.map((x) => x.name), timer: window.setTimeout(flushOrder, 400) };
       }}
       onDelete={(name) => run(() => apiDeleteTag(name), () => applyTagChange(name, null))}
     />
@@ -391,13 +388,19 @@ export function TagsLive() {
 
 /** 태그(데모: 서버 없이 화면 안 상태로만 바꾼다). */
 export function TagsDemo({ initial }: { initial: TagInfo[] }) {
-  const { applyTagChange } = useArchiveApp();
+  const { state, applyTagChange } = useArchiveApp();
   const [items, setItems] = useState(initial);
   return (
     <TagLines
       items={items}
       onRename={(name, to) => {
-        setItems((l) => renameIn(l, name, to));
+        // 이미 있는 태그로 바꾸면 합친다: 색과 자리는 있던 태그의 것, 둘 다 붙은 할 일은 한 번만 센다(api.yaml 과 같게)
+        const merged = state.todos.filter((x) => x.tags.includes(name) || x.tags.includes(to)).length;
+        setItems((l) =>
+          l.some((x) => x.name === to)
+            ? l.filter((x) => x.name !== name).map((x) => (x.name === to ? { ...x, count: merged || x.count } : x))
+            : l.map((x) => (x.name === name ? { ...x, name: to } : x)),
+        );
         applyTagChange(name, to);
       }}
       onColor={(name, color) => setItems((l) => l.map((x) => (x.name === name ? { ...x, color } : x)))}

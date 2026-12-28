@@ -8,6 +8,14 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
+let epoch = 0;
+
+/** 로그인 세션 번호. 토큰이 비워질 때(로그아웃, 세션 만료) 오른다. 밀린 요청이 다음 계정으로 나가지 않게 견준다. */
+export function getSessionEpoch(): number {
+  return epoch;
+}
+
 export function setAccessToken(token: string | null): void {
+  if (token === null) epoch += 1;
   accessToken = token;
 }
