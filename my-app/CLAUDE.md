@@ -167,7 +167,7 @@ src/shared/api/
 | `20px` 이상 | 창 제목, 큰 날짜 숫자, 헤드라인. |
 
 - 시간과 날짜 숫자는 고정폭 글꼴 대신 본문 글꼴에 `font-variant-numeric: tabular-nums` 를 쓴다. 고정폭은 코드·커밋·개수에만.
-- 누르는 것의 높이: 버튼 `36px`, 입력칸 `40px`(찾기 칸은 36px), 사이드바 줄 `30px`.
+- 누르는 것의 높이: 도구 줄·창의 버튼 `36px`, 설정과 로그인의 입력칸 `40px`(찾기 칸은 36px), 사이드바 줄 `30px`. 카드·줄 안의 보조 버튼은 `28~32px`.
 - 셸 치수는 `--sh-top`, `--sh-strip`(`layout/redesign-shell.css`)으로만 쓴다. 숫자로 박으면 알림·AI 패널이 어긋난다.
 - 짝이 있는 값: `--hh` 와 `HOUR_H`(`calendar-dashboard/model/grid.ts`), `.bd-col` 폭과 `COLW`(`TodoBoard.tsx`). 한쪽만 바꾸지 않는다.
 - `rich-editor.css` 의 헤딩(h1~h5)은 `em` 단위로 기본 크기를 따라가므로 px 값을 추가하지 않는다.

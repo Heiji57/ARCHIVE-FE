@@ -22,7 +22,7 @@
 .tpv .q-eb .q-bt { height: 36px; font-size: 14px; }
 .tpv .q-wrap { position: relative; display: inline-flex; }
 .tpv .q-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tpv .q-pop { position: absolute; top: 34px; right: 0; z-index: 40; min-width: 200px; padding: 5px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s2); box-shadow: 0 12px 32px var(--um-shadow); display: flex; flex-direction: column; gap: 1px; }
+.tpv .q-pop { position: absolute; top: 40px; right: 0; z-index: 40; min-width: 200px; padding: 5px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s2); box-shadow: 0 12px 32px var(--um-shadow); display: flex; flex-direction: column; gap: 1px; }
 .tpv .q-pop button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 5px; text-align: left; font-size: 14px; color: var(--ink); white-space: nowrap; }
 .tpv .q-pop button:hover { background: var(--s4); }
 .tpv .q-pop button[aria-checked="true"]::after { content: "✓"; margin-left: auto; padding-left: 14px; color: var(--primary-h); }

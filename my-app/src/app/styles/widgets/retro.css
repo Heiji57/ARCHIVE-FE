@@ -193,6 +193,10 @@
   flex-direction: column;
   gap: 1px;
 }
+/* 도구 줄 버튼(36px) 아래 4px */
+.rv-hd .rv-pop {
+  top: 40px;
+}
 .rv-pop.r {
   right: 0;
 }
@@ -1203,7 +1207,8 @@
 }
 .rv-prev li small {
   margin-left: auto;
-  font: 400 14px var(--mono);
+  font: 400 14px var(--font);
+  font-variant-numeric: tabular-nums;
   color: var(--ink4);
 }
 .rv-ask {

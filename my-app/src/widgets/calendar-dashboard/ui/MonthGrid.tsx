@@ -39,7 +39,8 @@ export function MonthGrid({ ctl, todos, drag, preview, retroDays, onOpen, onCrea
   const { start, n } = ctl.monthRange;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
-  const rh = height ? Math.max(96, Math.floor(((height - HEAD_H) * 0.8) / 5)) : 124;
+  // 가장 낮아도 날짜 줄 + 할 일 2줄 + "n개 더" 가 들어가는 116px.
+  const rh = height ? Math.max(116, Math.floor(((height - HEAD_H) * 0.8) / 5)) : 124;
   // 날짜 줄과 "n개 더" 줄 62px 을 빼고, 할 일 한 줄은 26px(높이 24 + 간격 2).
   const room = Math.max(2, Math.floor((rh - 62) / 26));
   const focusMonth = (vp.anchor ?? ctl.date).slice(0, 7);
