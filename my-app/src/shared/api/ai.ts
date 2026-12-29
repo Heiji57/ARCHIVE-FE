@@ -174,6 +174,27 @@ export async function apiApplyAiSuggestion(
   return { suggestion: toSuggestion(res.suggestion), todoId: res.todoId };
 }
 
+/** 추천 여러 개에 같은 동작을 한 번에. 하나라도 실패하면 아무것도 바뀌지 않는다. */
+export async function apiApplyAiSuggestions(
+  ids: string[],
+  actionCode: AiSuggestionActionCode,
+): Promise<{ suggestions: AiSuggestion[]; todoIds: string[] }> {
+  const res = await request<{ suggestions: Schemas["AiSuggestionResponse"][]; todoIds: string[] }>(
+    "/ai/suggestions/apply-batch",
+    { method: "POST", body: { suggestionIds: ids, actionCode } },
+  );
+  return { suggestions: res.suggestions.map(toSuggestion), todoIds: res.todoIds };
+}
+
+/** 묶음 되돌리기. 하나라도 그사이 고쳤으면 409 AI_SUGGESTION_STALE 이고 아무것도 바뀌지 않는다. */
+export async function apiUndoAiSuggestions(ids: string[]): Promise<AiSuggestion[]> {
+  const res = await request<{ suggestions: Schemas["AiSuggestionResponse"][] }>("/ai/suggestions/undo-batch", {
+    method: "POST",
+    body: { suggestionIds: ids },
+  });
+  return res.suggestions.map(toSuggestion);
+}
+
 /** 되돌리기. 적용 뒤 사용자가 그 할 일을 고쳤거나 지웠으면 409 AI_SUGGESTION_STALE(추천은 applied 로 남음). */
 export async function apiUndoAiSuggestion(id: string): Promise<AiSuggestion> {
   const res = await request<Schemas["AiSuggestionResponse"]>(`/ai/suggestions/${enc(id)}/undo`, {

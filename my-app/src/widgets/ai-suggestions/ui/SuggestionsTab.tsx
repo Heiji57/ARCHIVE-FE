@@ -1,23 +1,22 @@
 import { useTranslation } from "@/shared/lib/i18n";
 import { useRightPanel } from "@/widgets/app-shell";
+import { SUGGESTION_GROUPS } from "../model/suggestionView";
 import { useSuggestions } from "../model/useSuggestions";
+import { MoveAllCard } from "./MoveAllCard";
 import { SuggestionGroup } from "./SuggestionGroup";
-import type { AiSuggestion } from "../model/demoSuggestions";
 import "./ai-suggestions.css";
-
-const KINDS: AiSuggestion["kind"][] = ["overdue", "free_slot", "commit_match"];
 
 export function SuggestionsTab() {
   const { t } = useTranslation();
   const { open } = useRightPanel();
-  const { items, applied, loading, error, apply, undo, dismiss } = useSuggestions(open);
+  const s = useSuggestions(open);
 
-  if (loading) return <p className="asg-empty">{t("common.loading")}</p>;
-  if (items.length === 0) {
+  if (s.loading) return <p className="asg-empty">{t("common.loading")}</p>;
+  if (s.items.length === 0) {
     return (
       <>
         <p className="asg-empty">{t("ai.sug.empty")}</p>
-        {error ? <p className="asg-empty">{error}</p> : null}
+        {s.error ? <p className="asg-empty">{s.error}</p> : null}
       </>
     );
   }
@@ -25,21 +24,29 @@ export function SuggestionsTab() {
   return (
     <div className="asg-root">
       <p className="asg-hint">{t("ai.sug.hint")}</p>
-      {KINDS.map((kind) => {
-        const group = items.filter((s) => s.kind === kind);
-        return (
-          <SuggestionGroup
-            key={kind}
-            kind={kind}
-            items={group}
-            applied={applied}
-            onApply={apply}
-            onUndo={undo}
-            onDismiss={dismiss}
-          />
-        );
-      })}
-      {error ? <p className="asg-empty" role="alert">{error}</p> : null}
+      {SUGGESTION_GROUPS.map((g) => (
+        <SuggestionGroup
+          key={g.id}
+          group={g.id}
+          items={s.items.filter((x) => (g.kinds as readonly string[]).includes(x.kind))}
+          applied={s.applied}
+          busy={s.busy}
+          onApply={s.apply}
+          onUndo={s.undo}
+          onDismiss={s.dismiss}
+        >
+          {g.id === "missed" ? (
+            <MoveAllCard
+              missedCount={s.missedCount}
+              movedCount={s.movedCount}
+              busy={s.busy}
+              onMoveAll={s.moveAll}
+              onUndoAll={s.undoAll}
+            />
+          ) : null}
+        </SuggestionGroup>
+      ))}
+      {s.error ? <p className="asg-empty" role="alert">{s.error}</p> : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ export interface RetroDraftLabels {
   commits: string;
   none: string;
   carried(n: number): string;
-  /** 끝냄으로 바꾼 일(0개면 쓰지 않음). 앞의 쉼표까지 포함. */
+  /** 끝냄으로 바꾼 일. */
   closed(n: number): string;
   learned: string;
 }
@@ -20,6 +20,8 @@ export function retroDraft(p: {
   labels: RetroDraftLabels;
 }): string {
   const L = p.labels;
+  // 넘긴 일과 끝냄으로 바꾼 일은 있는 것만 적는다. 둘 다 없으면 줄을 뺀다.
+  const moved = [p.carried ? L.carried(p.carried) : "", p.closed ? L.closed(p.closed) : ""].filter(Boolean).join(", ");
   const list = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`) : [`- ${L.none}`]);
   return [
     `## ${p.title}`,
@@ -30,8 +32,7 @@ export function retroDraft(p: {
     L.commits,
     ...list(p.commits.map((c) => `${c.message} (${c.repo})`)),
     "",
-    `${L.carried(p.carried)}${p.closed ? L.closed(p.closed) : ""}`,
-    "",
+    ...(moved ? [moved, ""] : []),
     L.learned,
   ].join("\n");
 }

@@ -15,11 +15,14 @@ import {
   carryNotes,
   carryPlan,
   type CarryAnswer,
+  type CarryAnswers,
   type CarryNote,
 } from "../model/carryPlan";
 import { retroDraft } from "../model/retroDraft";
 
 type Opt = { key: string; label: string; answer: CarryAnswer | "other"; note?: CarryNote };
+/** ask: 지금 정리할지 묻기, tidy: 끝낸 일 체크, carry: 남은 일을 언제로 넘길지 묻고 답하기. */
+type Phase = "ask" | "tidy" | "carry";
 interface Step {
   i: number;
   id: string;
@@ -32,10 +35,11 @@ const minOf = (v?: string | null) => {
 };
 
 /**
- * 하루 닫기(시안 carry3.js 22번 "묻고 답하기 두 단계"): 남은 일마다 내일 이어서 할지 묻고, 다른 날이면
- * 언제인지 한 번 더 묻는다. 숫자 키 1~4로 고르고 ⌫(또는 Z)로 되돌린다. 다 답하지 않아도 언제든
- * 마무리(답하지 않은 일은 내일로). 마무리하면 할 일을 옮기고 회고 초안을 보여 주며, "회고로 저장"은
- * 그날 일일 회고(createDailyEntry)에 초안을 넣는다.
+ * 하루 닫기. 끝나지 않은 할 일이 있으면 먼저 지금 정리할지 묻는다.
+ * - 지금 정리하기: 끝낸 일을 체크한다. 체크하지 않은 일은 그 날짜에 그대로 둔다.
+ * - 나중에 할게요: 남은 일마다 내일 이어서 할지 묻고, 다른 날이면 언제인지 한 번 더 묻는다(시안 carry3.js 22번).
+ *   숫자 키 1~4로 고르고 ⌫(또는 Z)로 되돌린다. 답하지 않은 일은 그대로 둔다.
+ * 할 일은 초안을 만들 때만 바뀐다. "회고로 저장"은 그날 일일 회고(createDailyEntry)에 초안을 넣는다.
  */
 export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void }) {
   const { t, locale } = useTranslation();
@@ -46,6 +50,8 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
 
   // 묻는 동안 목록이 바뀌어도 처음 연 때의 남은 일로 묻는다.
   const [open] = useState<Todo[]>(() => carryCandidates(state.todos, day));
+  const [phase, setPhase] = useState<Phase>(open.length ? "ask" : "carry");
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [answers, setAnswers] = useState<Record<string, CarryAnswer>>({});
   const [cur, setCur] = useState(0);
   const [q2, setQ2] = useState(false);
@@ -171,14 +177,24 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
       if (back?.isConnected) back.focus();
     };
   }, []);
+  const toggle = (id: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
   // 단계가 바뀌면 첫 고르기(없으면 마무리 버튼)로
   useEffect(() => {
     const d = ref.current;
     d?.querySelector<HTMLElement>("[data-opt], [data-main]")?.focus();
-  }, [cur, q2, draft]);
+  }, [phase, cur, q2, draft]);
 
   const finish = async () => {
-    const plan = carryPlan(state.todos, day, answers);
+    // 지금 보이는 화면의 답만 쓴다(처음 질문으로 돌아가 다른 쪽을 골랐을 수 있다).
+    const final: CarryAnswers =
+      phase === "tidy" ? Object.fromEntries([...checked].map((id) => [id, { kind: "done" }])) : answers;
+    const plan = carryPlan(state.todos, day, final);
     if (batch && plan.length > 0) {
       // 실제 모드: POST /todos/batch 로 한 번에 — 전부 성공하거나 전부 롤백(하나라도 실패하면 400 TODO_BATCH_FAILED).
       setBusy(true);
@@ -244,7 +260,13 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
   };
 
   const onKey = (e: KeyboardEvent<HTMLDialogElement>) => {
-    if (draft !== null || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (draft !== null || phase === "tidy" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (phase === "ask") {
+      if (e.key !== "1" && e.key !== "2") return;
+      e.preventDefault();
+      setPhase(e.key === "1" ? "tidy" : "carry");
+      return;
+    }
     if ((e.key === "Backspace" || e.key.toLowerCase() === "z") && hist.length) {
       e.preventDefault();
       undo();
@@ -281,6 +303,43 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
           </p>
           {!open.length ? (
             <p className="cd-none">{t("todos.close.none")}</p>
+          ) : phase === "ask" ? (
+            <div className="cd-ask">
+              <p className="cd-askq">{t("todos.close.tidyAsk", { n: open.length })}</p>
+              <div className="cd-opts">
+                <button type="button" data-opt="" onClick={() => setPhase("tidy")}>
+                  <span>
+                    <kbd>1</kbd>
+                    {t("todos.close.tidyNow")}
+                  </span>
+                  <small>{t("todos.close.tidyNowNote")}</small>
+                </button>
+                <button type="button" data-opt="" onClick={() => setPhase("carry")}>
+                  <span>
+                    <kbd>2</kbd>
+                    {t("todos.close.tidyLater")}
+                  </span>
+                  <small>{t("todos.close.tidyLaterNote")}</small>
+                </button>
+              </div>
+            </div>
+          ) : phase === "tidy" ? (
+            <div className="cd-q22">
+              <p className="cd-lead">{t("todos.close.tidyLead")}</p>
+              <ul className="cd-checks" aria-label={t("todos.close.tidyListAria")}>
+                {open.map((x) => (
+                  <li key={x.id}>
+                    <label>
+                      <input type="checkbox" data-opt="" checked={checked.has(x.id)} onChange={() => toggle(x.id)} />
+                      <span>
+                        <b>{x.title}</b>
+                        <small>{info(x)}</small>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <div className="cd-q22">
               {decided.length ? (
@@ -353,6 +412,11 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
             </div>
           )}
           <div className="cd-foot">
+            {phase !== "ask" && open.length ? (
+              <button type="button" className="cd-lnk cd-back" disabled={busy} onClick={() => setPhase("ask")}>
+                {t("todos.close.backAsk")}
+              </button>
+            ) : null}
             <button type="button" className="sh-btn" onClick={onClose}>
               {t("todos.close.cancel")}
             </button>
@@ -361,10 +425,12 @@ export function CloseDayDialog({ day, onClose }: { day: string; onClose(): void 
                 {error}
               </p>
             ) : null}
-            <button type="button" className="sh-btn sh-btn-p" data-main="" disabled={busy} onClick={() => void finish()}>
-              <SparkIcon size={14} />
-              {undecided && open.length ? t("todos.close.makeRest", { n: undecided }) : t("todos.close.make")}
-            </button>
+            {phase === "ask" ? null : (
+              <button type="button" className="sh-btn sh-btn-p" data-main="" disabled={busy} onClick={() => void finish()}>
+                <SparkIcon size={14} />
+                {phase === "carry" && undecided ? t("todos.close.makeRest", { n: undecided }) : t("todos.close.make")}
+              </button>
+            )}
           </div>
         </div>
       ) : (
