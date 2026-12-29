@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import { parseRecap } from "@/entities/entry/lib/recapMarkdown";
 import type { Todo } from "@/entities/todo/model/types";
-import { buildRecapStats, recapUnits, sceneIds } from "./recapStats";
+import { buildRecapStats, findRef, recapUnits, sceneIds } from "./recapStats";
 
 let n = 0;
 const todo = (dateKey: string, title = "할 일", x: Partial<Todo> = {}): Todo =>
@@ -140,5 +140,15 @@ describe("sceneIds", () => {
   it("섹션은 여섯 장면까지", () => {
     const many = parseRecap(Array.from({ length: 8 }, (_, i) => `## ${i}\n- x`).join("\n"));
     expect(sceneIds(many, null).filter((x) => x.startsWith("sec-"))).toHaveLength(6);
+  });
+});
+
+describe("findRef", () => {
+  it("그날 쓴 일일 회고만 찾고, 같은 날 시작한 요약이나 빈 회고는 고르지 않는다", () => {
+    const day = entry("daily", "2026-10-27", "화");
+    const list = [entry("weekly", "2026-10-26", "주간"), entry("daily", "2026-10-28", "빈 날", " "), day];
+    expect(findRef(list, "2026-10-27")).toBe(day);
+    expect(findRef(list, "2026-10-26")).toBeNull();
+    expect(findRef(list, "2026-10-28")).toBeNull();
   });
 });

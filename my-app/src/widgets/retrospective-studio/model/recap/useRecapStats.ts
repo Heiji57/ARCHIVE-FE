@@ -8,13 +8,13 @@ import { apiListEntries, apiListEntriesPaginated, apiListTodos } from "@/shared/
 import { isLiveApi } from "@/shared/lib/serverFeatures";
 import { useTodayKey } from "@/app/providers/useToday";
 import { retroPeriod } from "../retroList";
-import { buildRecapStats, type RecapStats } from "./recapStats";
+import { buildRecapStats, findRef, type RecapStats } from "./recapStats";
 
 export interface RecapData {
   /** loading: 아직 모름, failed: 숫자 없이 글로 된 장면만 보여 준다. */
   state: "loading" | "ready" | "failed";
   stats: RecapStats | null;
-  /** 본문의 괄호 날짜("2026-10-28", "2026-10")가 가리키는 회고. */
+  /** 본문의 괄호 날짜("2026-10-28")가 가리키는 그날 회고. */
   find: (ref: string) => JournalEntry | null;
 }
 
@@ -58,12 +58,6 @@ export function useRecapStats(entry: JournalEntry): RecapData {
     if (!src) return { state: "loading", stats: null, find: () => null };
     if (src.failed) return { state: "failed", stats: null, find: () => null };
     const stats = buildRecapStats({ kind, start, end, today, weekStart, todos: src.todos, entries: src.entries });
-    const find = (ref: string) => {
-      const hit = (type: JournalEntry["retroType"], from: string) =>
-        src.entries.find((e) => e.retroType === type && e.content.trim() && retroPeriod(type, e.dateKey).start === from) ?? null;
-      if (ref.length === 7) return kind === "yearly" ? hit("monthly", `${ref}-01`) : null;
-      return (kind === "monthly" ? hit("weekly", ref) : null) ?? hit("daily", ref);
-    };
-    return { state: "ready", stats, find };
+    return { state: "ready", stats, find: (ref) => findRef(src.entries, ref) };
   }, [src, kind, start, end, today, weekStart]);
 }

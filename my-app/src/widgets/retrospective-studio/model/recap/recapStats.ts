@@ -136,6 +136,10 @@ export function buildRecapStats(input: {
   };
 }
 
+/** 본문의 괄호 날짜가 가리키는 그날 회고. 할 일로만 정리한 날이면 없다. */
+export const findRef = (entries: JournalEntry[], ref: string): JournalEntry | null =>
+  entries.find((e) => e.retroType === "daily" && e.dateKey === ref && e.content.trim()) ?? null;
+
 export type SceneId = "title" | "done" | "busy" | "written" | "sentence" | `sec-${number}` | "final";
 /** 장면으로 보여 줄 섹션 수. 나머지는 전체 읽기에만 나온다. */
 export const MAX_SECTION_SCENES = 6;
