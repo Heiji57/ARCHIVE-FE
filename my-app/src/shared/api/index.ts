@@ -99,7 +99,6 @@ export {
   apiGetSummary,
   apiGetSummaryEntry,
   apiGetSummaryReadiness,
-  apiUpdateSummaryContent,
   apiListSummaries,
   apiListSummaryTemplates,
   apiCreateSummaryTemplate,

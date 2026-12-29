@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLatestRef } from "@/shared/lib/useLatestRef";
 
 export interface PopMenuProps {
   /** 버튼 안 내용 */
@@ -10,6 +11,7 @@ export interface PopMenuProps {
   /** 펼친 판 class(기본 rv-pop) */
   popClass?: string;
   role?: "menu" | "dialog";
+  onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }
 
@@ -17,11 +19,13 @@ export interface PopMenuProps {
  * 시안 `.q-wrap` + `.q-pop` 메뉴. 바깥 누르기와 Esc 로 닫고(누른 버튼으로 포커스 복귀),
  * 위아래 화살표로 메뉴 항목 사이를 옮긴다.
  */
-export function PopMenu({ trigger, triggerClass = "rv-bt g", triggerLabel, triggerTitle, side = "l", popClass = "rv-pop", role = "menu", children }: PopMenuProps) {
+export function PopMenu({ trigger, triggerClass = "rv-bt g", triggerLabel, triggerTitle, side = "l", popClass = "rv-pop", role = "menu", onOpenChange, children }: PopMenuProps) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const notify = useLatestRef(onOpenChange);
+  useEffect(() => notify.current?.(open), [open, notify]);
 
   useEffect(() => {
     if (!open) return;

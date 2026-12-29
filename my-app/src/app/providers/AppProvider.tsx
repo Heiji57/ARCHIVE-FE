@@ -26,6 +26,7 @@ import {
 } from "@/shared/lib/appEvents";
 import { dateChunks } from "@/shared/lib/dateChunks";
 import { detectOverdueSchedules } from "@/app/lib/scheduleSummary";
+import { diffUiPreferences } from "@/shared/lib/uiPreferences";
 import {
   buildSummaryEntry,
   KIND_TO_TYPE,
@@ -43,7 +44,6 @@ import { AppContext } from "@/app/providers/context";
 import { usePersistAppState } from "@/app/providers/usePersistAppState";
 import { useCoalescingQueues } from "@/app/providers/useCoalescingQueues";
 import { useServerSync } from "@/app/providers/useServerSync";
-import { findEntryByDateKeyAndType } from "@/entities/entry/lib/selectors";
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
 import type { Folder } from "@/entities/folder/model/types";
 import type {
@@ -122,7 +122,6 @@ import {
   apiGetEntry,
   apiGlobalSearch,
   type SearchScope,
-  apiUpdateSummaryContent,
   apiListEntries,
   apiListEntriesPaginated,
   apiListLinkedRepos,
@@ -207,7 +206,7 @@ function fillDefaultEndTime(startTime: string | null, endTime: string | null): s
 }
 
 /** 회고를 읽기 시작한 때(저장 큐 두 개). */
-type EditMark = { entry: number; summary: number };
+type EditMark = number;
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(
@@ -349,14 +348,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const todos = getTodosInRange(state.todos, rangeStart, rangeEnd);
       const entries = getEntriesInRange(state.entries, rangeStart, rangeEnd);
-      const existing = findEntryByDateKeyAndType(
-        state.entries,
-        targetDateKey,
-        KIND_TO_TYPE[kind],
-      );
+      const period = { start: toDateKey(rangeStart), end: toDateKey(rangeEnd) };
+      const existing =
+        state.entries.find((e) => e.retroType === KIND_TO_TYPE[kind] && e.dateKey >= period.start && e.dateKey <= period.end) ?? null;
       const entry = buildSummaryEntry(
         kind,
-        targetDateKey,
+        period,
         todos,
         entries,
         existing,
@@ -542,6 +539,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ─── API 모드: 로그인 후 서버 데이터 하이드레이션 ────────────────────────────
   const hydratedUserRef = useRef<string | null>(null);
+  /** 서버 설정을 읽어 온 사용자. 확인한 리캡처럼 서버 값에 더해 저장하는 설정은 이 뒤에만 쓴다. */
+  const [settingsUser, setSettingsUser] = useState<string | null>(null);
   /** 마지막으로 불러온 할 일 날짜 범위. 새 반복 할 일의 회차를 이 범위만큼 읽는다. */
   const loadedTodoRange = useRef<{ from: string; to: string } | null>(null);
   useEffect(() => {
@@ -579,6 +578,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then((settings) => {
         dispatch({ type: "hydrate/settings", payload: { settings } });
         setServerWeekStart(settings.weekStart);
+        setSettingsUser(uid);
       })
       .catch(() => {});
     void apiListNotifications()
@@ -652,12 +652,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
   };
   // ─── 디바운스 코얼레싱 큐 ────────────────────────────────────────────────────
-  // 변경이 잦은 서버 쓰기(todo/회고/요약/설정/프로필/템플릿)를 idle 후 1회로 합쳐
+  // 변경이 잦은 서버 쓰기(todo/회고/설정/프로필/템플릿)를 idle 후 1회로 합쳐
   // 보낸다. 큐 생성·flush·최신 state 참조는 useCoalescingQueues 로 캡슐화한다.
   const {
     todoQueue,
     entryQueue,
-    summaryQueue,
     settingsQueue,
     profileQueue,
     templateQueue,
@@ -666,7 +665,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
 
   // ─── API 모드: 서버 동기화 인프라(SSE 알림 스트림 + 캘린더 폴링 폴백) ────────
-  useServerSync({ userId: state.currentUser?.id, todos: state.todos, entries: state.entries, summaryQueue, dispatch });
+  useServerSync({ userId: state.currentUser?.id, todos: state.todos, entries: state.entries, dispatch });
 
   // 설정은 섹션별 PATCH — 큐가 바뀐 필드만 모아 해당 섹션에만 보낸다.
   const syncSettings = (patch: Partial<AppSettings>) => {
@@ -846,22 +845,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /** 이 회고들 중 아직 저장하지 않은 글이 있는 것 — 다시 읽은 값으로 덮지 않는다. */
   const unsavedEntryIds = useCallback(
-    (entries: JournalEntry[], since: EditMark = { entry: Infinity, summary: Infinity }) =>
+    (entries: JournalEntry[], since: EditMark = Infinity) =>
       entries
         .map((e) => e.id)
-        .filter(
-          (id) =>
-            entryQueue.hasUnsaved(id) ||
-            summaryQueue.hasUnsaved(id) ||
-            entryQueue.changedSince(id, since.entry) ||
-            summaryQueue.changedSince(id, since.summary),
-        ),
-    [entryQueue, summaryQueue],
+        .filter((id) => entryQueue.hasUnsaved(id) || entryQueue.changedSince(id, since)),
+    [entryQueue],
   );
   /** 회고를 읽기 전에 받아 둔다. 읽는 사이 고친 글을 옛 응답으로 덮지 않게 unsavedEntryIds 에 넘긴다. */
   const markEdits = useCallback(
-    (): EditMark => ({ entry: entryQueue.mark(), summary: summaryQueue.mark() }),
-    [entryQueue, summaryQueue],
+    (): EditMark => entryQueue.mark(),
+    [entryQueue],
   );
 
   // 회고록 목록 페이지 조회 (GET /entries/paginated) — daily/weekly/monthly/yearly
@@ -1325,15 +1318,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (patch.content !== undefined || patch.title !== undefined) {
         readinessCacheRef.current.clear();
       }
-      // AI 요약(isSummary)은 소스 테이블이 달라(retro_summaries) /entries 가 아니라
-      // PATCH /summaries/{id} 로 저장한다(title 은 FE 합성 라벨이라 서버에 없음 — 무시).
-      const isSummary = state.entries.find((e) => e.id === id)?.isSummary;
-      if (isSummary) {
-        if (apiActive && patch.content !== undefined) {
-          summaryQueue.enqueue(id, { contentMarkdown: patch.content });
-        }
-        return;
-      }
+      // 요약(isSummary)은 읽기 전용이라 화면 상태(GitHub 저장 표시 등)만 바꾸고 서버에는 쓰지 않는다.
+      if (state.entries.find((e) => e.id === id)?.isSummary) return;
       // 디바운스 코얼레싱 — 본문 타이핑을 idle 후 1회 upsert 로 합침.
       // (synced 는 서버 githubPush 필드 기반 — base 는 send 시점 최신값 사용)
       if (apiActive) {
@@ -1343,18 +1329,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           retroType: patch.retroType,
         });
       }
-    },
-    revertSummaryEdit: (id) => {
-      const entry = state.entries.find((e) => e.id === id);
-      if (!entry?.isSummary || !apiActive) return;
-      // 되돌리기는 결과(AI 원본 마크다운)를 클라이언트가 미리 알 수 없으므로
-      // (타이핑 저장과 달리) 응답을 그대로 반영해야 한다 — entry/upsert 로 갱신.
-      summaryQueue.cancel(id); // 대기 중인 편집 저장이 있으면 되돌리기가 이기도록 취소
-      void apiUpdateSummaryContent(id, null)
-        .then((updated) => {
-          dispatch({ type: "entry/upsert", payload: { entry: updated } });
-        })
-        .catch(() => reportApiError());
     },
     createDailyEntry: (dateKey, onIdReplaced, folderId) => {
       const existing = state.entries.find(
@@ -1804,12 +1778,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     patchSettings: (patch) => {
       dispatch({ type: "settings/patch", payload: { patch } });
       if (apiActive) {
-        void syncSettings(patch);
+        // uiPreferences 는 바뀐 키만 보낸다(다른 기기가 바꾼 키를 덮지 않고, 없앤 키는 null 로 지운다).
+        void syncSettings(
+          patch.uiPreferences ? { ...patch, uiPreferences: diffUiPreferences(state.settings.uiPreferences, patch.uiPreferences) } : patch,
+        );
         // 주 시작은 서버 통계(/todos/stats)의 '이번 주' 기준 — 기다리지 않고 바로 보낸다.
         if (patch.weekStart !== undefined) settingsQueue.flush("settings");
       }
     },
     serverWeekStart,
+    settingsReady: !apiActive || (settingsUser !== null && settingsUser === state.currentUser?.id),
     checkSummaryReadiness: async (kind, periodStart) => {
       // weekly 는 readiness 미지원 → null (바로 생성)
       if (kind === "weekly") return null;
@@ -2126,7 +2104,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     settleEdits: async ({ todoIds = [], entryIds = [] }) => {
       const done = await Promise.all([
         ...todoIds.map((id) => todoQueue.settle(id)),
-        ...entryIds.flatMap((id) => [entryQueue.settle(id), summaryQueue.settle(id)]),
+        ...entryIds.map((id) => entryQueue.settle(id)),
       ]);
       return done.every(Boolean);
     },

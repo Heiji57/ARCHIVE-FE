@@ -9,6 +9,7 @@ export { calendarI18n } from "./calendar";
 export { integrationI18n } from "./integration";
 export { landingPageI18n } from "./landingPage";
 export { retroI18n } from "./retro";
+export { retroRecapI18n } from "./retroRecap";
 export { settingsSheetI18n } from "./settings";
 export { shellI18n } from "./shell";
 export { todoEditorI18n } from "./todoEditor";

@@ -729,8 +729,6 @@ export const zh: Dict = {
   "template.default.monthly": "## 本月成果\n\n\n## 目标完成情况\n\n\n## 学到的东西\n\n\n## 下月计划",
   "template.default.yearly": "## 今年的成果\n\n\n## 重要里程碑\n\n\n## 成长的方面\n\n\n## 明年目标",
   "summary.mock.title": "AI {kind}摘要",
-  "summary.mock.taskCounts": "已完成：{done} 项 · 进行中：{inProgress} 项",
-  "summary.mock.entryCount": "已写回顾：{count} 篇",
   "summary.mock.highlights": "重点笔记",
   "summary.mock.empty": "此期间没有撰写的回顾。",
   "auth.divider.or": "或",

@@ -117,7 +117,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case "hydrate/entries":
-      return { ...state, entries: action.payload.entries };
+      // 일간 회고만 온다. 로그인 직후 목록·리캡이 먼저 받아 둔 요약은 지우지 않는다.
+      return { ...state, entries: [...action.payload.entries, ...state.entries.filter((e) => e.isSummary && !action.payload.entries.some((x) => x.id === e.id))] };
 
     case "entries/replaceDates": {
       // 몇 날짜·종류의 회고만 서버 값으로 맞춘다. 응답에 없는 로컬 회고(휴지통으로 간 것)는 뺀다.

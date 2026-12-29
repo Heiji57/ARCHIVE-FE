@@ -711,8 +711,6 @@ export const it: Dict = {
   "template.default.monthly": "## Risultati del mese\n\n\n## Avanzamento degli obiettivi\n\n\n## Cosa ho imparato\n\n\n## Piano per il prossimo mese",
   "template.default.yearly": "## Risultati dell'anno\n\n\n## Traguardi principali\n\n\n## Come sono cresciuto\n\n\n## Obiettivi per il prossimo anno",
   "summary.mock.title": "Riepilogo {kind} dell'IA",
-  "summary.mock.taskCounts": "Completate: {done} · In corso: {inProgress}",
-  "summary.mock.entryCount": "Retrospettive scritte: {count}",
   "summary.mock.highlights": "In evidenza",
   "summary.mock.empty": "Nessuna retrospettiva è stata scritta in questo periodo.",
   "auth.divider.or": "oppure",

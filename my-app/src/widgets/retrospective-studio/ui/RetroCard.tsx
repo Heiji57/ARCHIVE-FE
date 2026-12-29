@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Folder as FolderIcon } from "lucide-react";
+import { recapCardText } from "@/entities/entry/lib/recapMarkdown";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import { useDraggable } from "@/shared/lib/dnd";
 import { useTranslation } from "@/shared/lib/i18n";
@@ -64,7 +65,7 @@ function RetroCardImpl({ entry, folderName, current, onOpen }: RetroCardProps) {
     kind: RETRO_DRAG_KIND,
     data: { itemType: "entry", id: entry.id, retroType: entry.retroType } satisfies RetroDragPayload,
   });
-  const ex = empty ? t("retro.cd.empty") : pending ? t("retro.cd.pending") : failed ? t("retro.cd.failed") : plainExcerpt(entry.content);
+  const ex = empty ? t("retro.cd.empty") : pending ? t("retro.cd.pending") : failed ? t("retro.cd.failed") : plainExcerpt(entry.isSummary ? recapCardText(entry.content) : entry.content);
   return (
     <button
       type="button"

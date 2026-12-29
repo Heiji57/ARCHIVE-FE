@@ -737,8 +737,6 @@ export const ja: Dict = {
   "template.default.monthly": "## 今月の成果\n\n\n## 目標の達成状況\n\n\n## 学んだこと\n\n\n## 来月の計画",
   "template.default.yearly": "## 今年の成果\n\n\n## 主なマイルストーン\n\n\n## 成長した部分\n\n\n## 来年の目標",
   "summary.mock.title": "AI {kind}サマリー",
-  "summary.mock.taskCounts": "完了: {done}件 · 進行中: {inProgress}件",
-  "summary.mock.entryCount": "書いた振り返り: {count}件",
   "summary.mock.highlights": "主なメモ",
   "summary.mock.empty": "この期間に書かれた振り返りはありません。",
   "auth.divider.or": "または",

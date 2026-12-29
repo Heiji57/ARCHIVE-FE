@@ -1,19 +1,19 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronLeft, Folder as FolderIcon, Maximize, Minimize, MoreHorizontal, Plus, RefreshCw, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Maximize, Minimize, MoreHorizontal, RefreshCw } from "lucide-react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { GitHubCommit } from "@/entities/github/model/types";
+import { doneOn } from "@/entities/todo/lib/doneOn";
 import type { Todo } from "@/entities/todo/model/types";
-import { integrationErrorMessageKey } from "@/shared/api";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { canUseGithub } from "@/shared/lib/permissions";
-import { ConfirmModal } from "@/shared/ui/confirm-modal/ConfirmModal";
-import { ICON_STROKE, SparkIcon } from "@/shared/ui/icons";
+import { ICON_STROKE } from "@/shared/ui/icons";
 import { EditorErrorBoundary } from "@/shared/ui/rich-editor";
 import { defaultTitle, KIND_RETRO_KEY, periodText } from "../model/format";
 import { nextDayKey, prevActions } from "../model/retroList";
 import { useRetroStudio } from "../model/retroStudio";
-import { useEntryState } from "../model/entryState";
+import { usePushRetro } from "../model/usePushRetro";
+import { EntryMenu } from "./EntryMenu";
 import { PopMenu } from "./PopMenu";
 
 // TipTap 편집기는 번들이 커서 회고 편집기를 열 때만 불러온다.
@@ -22,27 +22,18 @@ const RichEditor = lazy(() => import("@/shared/ui/rich-editor/ui/RichEditor"));
 const QS: TranslationKey[] = ["retro.ed.q1", "retro.ed.q2", "retro.ed.q3", "retro.ed.q4"];
 const i15 = { size: 15, strokeWidth: ICON_STROKE, "aria-hidden": true } as const;
 
-/** 할 일 하나를 그날 완료로 볼지(기간 할 일은 끝낸 날 기준). 기존 회고 편집기 규칙 그대로. */
-function doneOn(todo: Todo, dateKey: string): boolean {
-  if (todo.status !== "done") return false;
-  if (todo.dueDate && todo.dueDate > todo.dateKey) return (todo.completedAt ? todo.completedAt.slice(0, 10) : todo.dueDate) === dateKey;
-  return todo.dateKey === dateKey;
-}
-
 /** 회고 쓰기 화면(시안 d-retro2 editor()): 위 막대, 머리, AI 요약 띠, 지난번 약속, 본문, 그날 한 일, 커밋. */
 export function RetroEditor({ entry }: { entry: JournalEntry }) {
   const { t, locale } = useTranslation();
   const s = useRetroStudio();
   const app = useArchiveApp();
-  const { state, updateEntry, revertSummaryEdit, isDemo, loadCommits, pushRetrospective, pushNotification, moveTodo, addTodo } = app;
-  const { pending, failed } = useEntryState(entry);
+  const { state, updateEntry, loadCommits, moveTodo, addTodo } = app;
   const [focus, setFocus] = useState(false);
   const [saving, setSaving] = useState(false);
   const saveTimer = useRef(0);
   const [prevOpen, setPrevOpen] = useState(false);
   const [prevDone, setPrevDone] = useState<Set<string>>(() => new Set());
   const [qi, setQi] = useState(0);
-  const [revertOpen, setRevertOpen] = useState(false);
   const [moved, setMoved] = useState<Todo[]>([]);
   const isDaily = entry.retroType === "daily";
 
@@ -79,7 +70,6 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
   // ─── GitHub(기존 동작 유지: 그날 커밋, 저장소에 push) ───────────────────
   const githubOn = canUseGithub(state.github);
   const connected = state.github.status === "connected";
-  const canPush = connected && !!state.github.pushTargetRepositoryId;
   const [commits, setCommits] = useState<GitHubCommit[] | null>(null);
   const [loadingCommits, setLoadingCommits] = useState(false);
   const loadDayCommits = () => {
@@ -100,20 +90,7 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
       .finally(() => setLoadingCommits(false));
   }, [isDaily, connected, entry.dateKey, loadCommits]);
 
-  const [pushing, setPushing] = useState(false);
-  const push = async () => {
-    if (isDemo || !canPush) return;
-    setPushing(true);
-    const r = await pushRetrospective(entry.retroType, entry.dateKey, entry.content);
-    setPushing(false);
-    if (r.ok) {
-      updateEntry(entry.id, { synced: true });
-      pushNotification("success", t("retro.editor.pushSuccess"), r.path, { category: "sync" });
-    } else {
-      const key = r.error ? integrationErrorMessageKey(r.error) : null;
-      pushNotification("warning", t("retro.editor.pushFailed"), key ? t(key) : r.error ?? "", { category: "sync" });
-    }
-  };
+  const { canPush, pushing, push } = usePushRetro(entry);
 
   // ─── 본문 목록 줄 옆 "→ 할 일로" (시안 F1) ─────────────────────────────
   const edRef = useRef<HTMLDivElement>(null);
@@ -143,7 +120,7 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
 
   const kindLabel = t(KIND_RETRO_KEY[entry.retroType]);
   const dflt = defaultTitle(t, locale, entry.retroType, entry.dateKey);
-  const titleValue = entry.isSummary || /^\d{4}-\d{2}-\d{2}\s/.test(entry.title) ? "" : entry.title;
+  const titleValue = /^\d{4}-\d{2}-\d{2}\s/.test(entry.title) ? "" : entry.title;
 
   return (
     <div className={`rv-ed${focus ? " zen" : ""}`} ref={edRef} onMouseMove={onMove} onMouseLeave={() => setF1(null)}>
@@ -173,10 +150,10 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
         </button>
         <PopMenu trigger={<MoreHorizontal {...i15} />} triggerClass="rv-ib" triggerLabel={t("retro.ed.more")} side="r">
           {(close) => (
-            <EditorMenu
+            <EntryMenu
               entry={entry}
               close={close}
-              canPush={canPush && !isDemo}
+              canPush={canPush}
               pushing={pushing}
               onPush={() => {
                 close();
@@ -189,53 +166,20 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
       <div className="rv-es">
         <article className="rv-doc">
           <div className="rv-meta">
-            <span className={`q-ty${entry.isSummary ? " ai" : ""}`}>
-              {entry.isSummary ? <SparkIcon size={11} /> : null}
-              {kindLabel}
-            </span>
+            <span className="q-ty">{kindLabel}</span>
             <span>{periodText(locale, entry)}</span>
           </div>
           <input
             className="rv-ttl"
             aria-label={t("retro.ed.titleLabel")}
-            value={entry.isSummary ? dflt : titleValue}
+            value={titleValue}
             placeholder={dflt}
-            readOnly={entry.isSummary}
-            title={entry.isSummary ? t("retro.ed.hintSummary") : undefined}
             onChange={(e) => {
               updateEntry(entry.id, { title: e.target.value });
               dirty();
             }}
           />
-          <p className="rv-hint">{entry.isSummary ? t("retro.ed.hintSummary") : t("retro.ed.hintDefault", { title: dflt })}</p>
-
-          {entry.isSummary ? (
-            pending ? (
-              <div className="rv-ban wait">
-                <i className="rv-spin" aria-hidden="true" />
-                <span>{t("retro.ed.wait")}</span>
-              </div>
-            ) : failed ? (
-              <div className="rv-ban fail">
-                <b>{t("retro.ed.failTag")}</b>
-                <span>{t("retro.ed.failMsg")}</span>
-                <button type="button" className="rv-bt g" onClick={() => s.setSummaryKind(entry.retroType === "daily" ? "weekly" : entry.retroType)}>
-                  {t("retro.ed.retry")}
-                </button>
-              </div>
-            ) : (
-              <div className="rv-ban">
-                <b>
-                  <SparkIcon size={13} />
-                  {t("retro.ed.ai")}
-                </b>
-                <span>{t("retro.ed.aiNote")}</span>
-                <button type="button" className="rv-bt g" onClick={() => setRevertOpen(true)}>
-                  {t("retro.summary.revert")}
-                </button>
-              </div>
-            )
-          ) : null}
+          <p className="rv-hint">{t("retro.ed.hintDefault", { title: dflt })}</p>
 
           {prev.length ? (
             <div className="rv-prev" data-open={prevOpen ? "true" : undefined}>
@@ -286,24 +230,22 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
           ) : null}
 
           <div className="rv-body">
-            {pending ? null : (
-              <EditorErrorBoundary fallback={(error) => <div className="rv-ban fail">{error.message}</div>}>
-                <Suspense fallback={<p className="rv-load">{t("retro.editor.loadingEditor")}</p>}>
-                  <RichEditor
-                    key={entry.id}
-                    value={entry.content}
-                    placeholder={t("retro.ed.placeholder")}
-                    onChange={(md) => {
-                      // 처음 불러올 때 편집기가 같은 글을 다시 내보내는 것은 고친 것이 아니다
-                      if (md === entry.content) return;
-                      updateEntry(entry.id, { content: md });
-                      dirty();
-                    }}
-                    spellCheck={state.settings.spellCheck}
-                  />
-                </Suspense>
-              </EditorErrorBoundary>
-            )}
+            <EditorErrorBoundary fallback={(error) => <div className="rv-ban fail">{error.message}</div>}>
+              <Suspense fallback={<p className="rv-load">{t("retro.editor.loadingEditor")}</p>}>
+                <RichEditor
+                  key={entry.id}
+                  value={entry.content}
+                  placeholder={t("retro.ed.placeholder")}
+                  onChange={(md) => {
+                    // 처음 불러올 때 편집기가 같은 글을 다시 내보내는 것은 고친 것이 아니다
+                    if (md === entry.content) return;
+                    updateEntry(entry.id, { content: md });
+                    dirty();
+                  }}
+                  spellCheck={state.settings.spellCheck}
+                />
+              </Suspense>
+            </EditorErrorBoundary>
           </div>
 
           {isDaily ? (
@@ -376,20 +318,6 @@ export function RetroEditor({ entry }: { entry: JournalEntry }) {
           {t("retro.ed.toTodo")}
         </button>
       ) : null}
-      {revertOpen ? (
-        <ConfirmModal
-          open
-          title={t("retro.summary.revertConfirmTitle")}
-          message={t("retro.summary.revertConfirmMessage")}
-          confirmLabel={t("retro.summary.revertConfirm")}
-          cancelLabel={t("retro.summary.revertCancel")}
-          onConfirm={() => {
-            setRevertOpen(false);
-            revertSummaryEdit(entry.id);
-          }}
-          onCancel={() => setRevertOpen(false)}
-        />
-      ) : null}
     </div>
   );
 }
@@ -408,67 +336,4 @@ function Ck({ st }: { st: "done" | "doing" | "todo" }) {
       </span>
     );
   return <span className={`rv-ck ${st === "doing" ? "d" : "o"}`} />;
-}
-
-/** ⋯ 메뉴: 폴더 옮기기(찾기 + 새 폴더), GitHub 저장. */
-function EditorMenu({ entry, close, canPush, pushing, onPush }: { entry: JournalEntry; close: () => void; canPush: boolean; pushing: boolean; onPush: () => void }) {
-  const { t } = useTranslation();
-  const s = useRetroStudio();
-  const [q, setQ] = useState("");
-  const opts: Array<{ id: string | null; name: string }> = [...s.folders.map((f) => ({ id: f.id as string | null, name: f.name })), { id: null, name: t("retro.cd.unfiled") }];
-  const hits = opts.filter((o) => o.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const canCreate = q.trim() !== "" && !opts.some((o) => o.name === q.trim());
-  const pick = (id: string | null) => {
-    close();
-    if (id !== entry.folderId) s.moveEntry(entry, id);
-  };
-  const create = async () => {
-    const name = q.trim();
-    close();
-    const id = await s.createFolder(name);
-    if (id) s.moveEntry(entry, id);
-  };
-  return (
-    <>
-      <p className="rv-pop-h">{t("retro.ed.moveFolder")}</p>
-      <label className="rv-fs">
-        <Search size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
-        <input
-          value={q}
-          placeholder={t("retro.ed.folderFind")}
-          aria-label={t("retro.ed.folderFind")}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            if (hits[0]) pick(hits[0].id);
-            else if (canCreate) void create();
-          }}
-        />
-      </label>
-      {hits.map((o) => (
-        <button key={o.id ?? "none"} type="button" role="menuitemradio" aria-checked={(entry.folderId ?? null) === o.id} onClick={() => pick(o.id)}>
-          <FolderIcon size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
-          {o.name}
-        </button>
-      ))}
-      {canCreate ? (
-        <>
-          <hr />
-          <button type="button" role="menuitem" onClick={() => void create()}>
-            <Plus size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
-            {t("retro.ed.folderCreate", { name: q.trim() })}
-          </button>
-        </>
-      ) : null}
-      {canPush ? (
-        <>
-          <hr />
-          <button type="button" role="menuitem" disabled={pushing} onClick={onPush}>
-            {pushing ? t("retro.editor.pushing") : t("retro.ed.push")}
-          </button>
-        </>
-      ) : null}
-    </>
-  );
 }

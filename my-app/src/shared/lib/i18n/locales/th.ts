@@ -711,8 +711,6 @@ export const th: Dict = {
   "template.default.monthly": "## ผลงานเดือนนี้\n\n\n## ความคืบหน้าของเป้าหมาย\n\n\n## สิ่งที่ได้เรียนรู้\n\n\n## แผนเดือนหน้า",
   "template.default.yearly": "## ผลงานปีนี้\n\n\n## หมุดหมายสำคัญ\n\n\n## สิ่งที่เติบโตขึ้น\n\n\n## เป้าหมายปีหน้า",
   "summary.mock.title": "สรุป{kind}จาก AI",
-  "summary.mock.taskCounts": "เสร็จแล้ว: {done} · กำลังทำ: {inProgress}",
-  "summary.mock.entryCount": "บันทึกทบทวนที่เขียน: {count}",
   "summary.mock.highlights": "ไฮไลต์",
   "summary.mock.empty": "ไม่มีบันทึกทบทวนในช่วงเวลานี้",
   "auth.divider.or": "หรือ",

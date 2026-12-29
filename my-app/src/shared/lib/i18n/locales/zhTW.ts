@@ -711,8 +711,6 @@ export const zhTW: Dict = {
   "template.default.monthly": "## 本月成果\n\n\n## 目標達成狀況\n\n\n## 學到的事\n\n\n## 下個月計畫",
   "template.default.yearly": "## 今年的成果\n\n\n## 重要里程碑\n\n\n## 成長的部分\n\n\n## 明年目標",
   "summary.mock.title": "AI {kind}摘要",
-  "summary.mock.taskCounts": "已完成：{done} 項 · 進行中：{inProgress} 項",
-  "summary.mock.entryCount": "已寫回顧：{count} 篇",
   "summary.mock.highlights": "重點筆記",
   "summary.mock.empty": "此期間沒有撰寫回顧。",
   "auth.divider.or": "或",

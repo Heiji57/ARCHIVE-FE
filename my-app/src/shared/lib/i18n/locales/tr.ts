@@ -711,8 +711,6 @@ export const tr: Dict = {
   "template.default.monthly": "## Bu ayın kazanımları\n\n\n## Hedeflerdeki ilerleme\n\n\n## Öğrendiklerim\n\n\n## Gelecek ayın planı",
   "template.default.yearly": "## Bu yılın kazanımları\n\n\n## Önemli kilometre taşları\n\n\n## Nasıl geliştim\n\n\n## Gelecek yılın hedefleri",
   "summary.mock.title": "Yapay zekâ {kind} özet",
-  "summary.mock.taskCounts": "Tamamlanan: {done} · Devam eden: {inProgress}",
-  "summary.mock.entryCount": "Yazılan retrospektif: {count}",
   "summary.mock.highlights": "Öne çıkanlar",
   "summary.mock.empty": "Bu dönemde retrospektif yazılmadı.",
   "auth.divider.or": "veya",

@@ -87,6 +87,8 @@ export interface ArchiveAppContextValue {
   isDemo: boolean;
   /** 서버에 저장된 것이 확인된 주 시작 요일(설정 조회·PATCH 성공 뒤 갱신). 서버 통계 재조회 기준. */
   serverWeekStart: import("@/app/model/settings").WeekStart;
+  /** 설정이 서버 값인지(서버를 쓰지 않는 모드는 늘 true). 서버 값에 더해 저장하는 설정은 true 일 때만 쓴다. */
+  settingsReady: boolean;
   /**
    * 전역 검색 등에서 요청한 이동/포커스 인텐트 (없으면 null).
    * 소비 측 위젯(CalendarDashboard/RetrospectiveStudio)이 마운트 후 처리하고
@@ -210,12 +212,6 @@ export interface ArchiveAppContextValue {
       Pick<JournalEntry, "title" | "content" | "synced" | "retroType">
     >,
   ) => void;
-  /**
-   * AI 요약 편집 해제 — PATCH /summaries/{id} 에 contentMarkdown:null 을 보내
-   * 사용자 편집을 버리고 AI 원본으로 되돌린다. 결과(되돌아간 마크다운)는 미리 알 수
-   * 없으므로 응답을 그대로 state 에 반영한다. 데모/mock 은 no-op.
-   */
-  revertSummaryEdit: (id: string) => void;
   /**
    * 일간 회고 생성(또는 기존 반환).
    * onIdReplaced: USE_API 모드에서 POST 응답의 서버 ID 로 교체될 때 호출.

@@ -728,8 +728,6 @@ export type BaseTranslationKey =
   | "template.default.monthly"
   | "template.default.yearly"
   | "summary.mock.title"
-  | "summary.mock.taskCounts"
-  | "summary.mock.entryCount"
   | "summary.mock.highlights"
   | "summary.mock.empty"
   // Auth — common

@@ -711,8 +711,6 @@ export const id: Dict = {
   "template.default.monthly": "## Capaian bulan ini\n\n\n## Progres target\n\n\n## Yang saya pelajari\n\n\n## Rencana bulan depan",
   "template.default.yearly": "## Capaian tahun ini\n\n\n## Tonggak penting\n\n\n## Bagaimana saya bertumbuh\n\n\n## Target tahun depan",
   "summary.mock.title": "Ringkasan {kind} AI",
-  "summary.mock.taskCounts": "Selesai: {done} · Berjalan: {inProgress}",
-  "summary.mock.entryCount": "Retrospektif ditulis: {count}",
   "summary.mock.highlights": "Sorotan",
   "summary.mock.empty": "Tidak ada retrospektif yang ditulis pada periode ini.",
   "auth.divider.or": "atau",

@@ -3,7 +3,7 @@ import type { RetroRouteParams } from "@/app/router/navigation";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { FolderSummary } from "@/entities/folder/model/types";
 import type { SummaryKind } from "@/entities/summary/model/types";
-import type { PeriodRange } from "./retroList";
+import type { PeriodRange, RetroPeriod } from "./retroList";
 import type { RetroKindFilter, RetroListResult } from "./useRetroList";
 
 /** 회고 화면 상태(사이드바, 도구 막대, 본문이 같이 씀). 값은 RetroStudioProvider 가 만든다. */
@@ -58,7 +58,9 @@ export interface RetroStudioValue {
   closeNew: () => void;
   createRetro: (p: { date: string; title: string; folderId: string | null }) => void;
   summaryKind: SummaryKind | null;
-  setSummaryKind: (k: SummaryKind | null) => void;
+  /** "다시 정리하기"로 연 기간. 있으면 기간을 고르지 않고 덮어쓰기 확인부터 시작한다. */
+  summaryTarget: RetroPeriod | null;
+  setSummaryKind: (k: SummaryKind | null, target?: RetroPeriod) => void;
   folderPrompt: FolderPrompt | null;
   setFolderPrompt: (p: FolderPrompt | null) => void;
   folderDelete: FolderSummary | null;

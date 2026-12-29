@@ -711,8 +711,6 @@ export const vi: Dict = {
   "template.default.monthly": "## Thành quả tháng này\n\n\n## Tiến độ mục tiêu\n\n\n## Điều tôi học được\n\n\n## Kế hoạch tháng sau",
   "template.default.yearly": "## Thành quả năm nay\n\n\n## Cột mốc quan trọng\n\n\n## Tôi đã trưởng thành ra sao\n\n\n## Mục tiêu năm sau",
   "summary.mock.title": "Tóm tắt {kind} bởi AI",
-  "summary.mock.taskCounts": "Đã xong: {done} · Đang làm: {inProgress}",
-  "summary.mock.entryCount": "Bài nhìn lại đã viết: {count}",
   "summary.mock.highlights": "Điểm nổi bật",
   "summary.mock.empty": "Không có bài nhìn lại nào trong khoảng thời gian này.",
   "auth.divider.or": "hoặc",

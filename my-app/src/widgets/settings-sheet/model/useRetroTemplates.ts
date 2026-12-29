@@ -133,6 +133,19 @@ export function useRetroTemplates() {
     }
   }
 
+  /** 직접 만든 템플릿을 쓰지 않고 서비스가 정한 기본 구성으로 돌아간다. */
+  async function clearDefault(per: Exclude<Period, "day">): Promise<void> {
+    const type = SUM_TYPE[per];
+    patchSum((l) => l.map((x) => (x.summaryType === type ? { ...x, isActive: false } : x)));
+    if (demo) return;
+    try {
+      await apiSetActiveSummaryTemplate(type, null);
+    } catch (err) {
+      fail("settings.templates.error.setActive", err);
+      reload();
+    }
+  }
+
   async function create(per: Period, name: string, content: string, makeDefault: boolean): Promise<Tpl | null> {
     if (per === "day") {
       const x = addTemplate("daily", name, content);
@@ -194,6 +207,7 @@ export function useRetroTemplates() {
     update,
     remove,
     setDefault,
+    clearDefault,
     /** 일간 기본 템플릿을 처음 내용으로 */
     reset: () => resetTemplate("daily"),
   };

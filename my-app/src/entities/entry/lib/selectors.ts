@@ -23,15 +23,3 @@ export function getEntriesInRange(
     return t >= s && t <= e;
   });
 }
-
-export function findEntryByDateKeyAndType(
-  entries: JournalEntry[],
-  dateKey: string,
-  retroType: RetrospectiveType,
-) {
-  return (
-    entries.find(
-      (entry) => entry.dateKey === dateKey && entry.retroType === retroType,
-    ) ?? null
-  );
-}

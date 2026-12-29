@@ -711,8 +711,6 @@ export const hi: Dict = {
   "template.default.monthly": "## इस महीने की उपलब्धियाँ\n\n\n## लक्ष्यों की प्रगति\n\n\n## मैंने क्या सीखा\n\n\n## अगले महीने की योजना",
   "template.default.yearly": "## इस साल की उपलब्धियाँ\n\n\n## मुख्य पड़ाव\n\n\n## मैं कैसे आगे बढ़ा\n\n\n## अगले साल के लक्ष्य",
   "summary.mock.title": "AI {kind} सारांश",
-  "summary.mock.taskCounts": "पूरे: {done} · प्रगति में: {inProgress}",
-  "summary.mock.entryCount": "लिखी गई समीक्षाएँ: {count}",
   "summary.mock.highlights": "मुख्य बातें",
   "summary.mock.empty": "इस अवधि में कोई समीक्षा नहीं लिखी गई।",
   "auth.divider.or": "या",

@@ -11,12 +11,12 @@ import {
   apiUpdateProfile,
   apiPatchSettings,
   apiGetSettings,
-  apiUpdateSummaryContent,
   apiUpdateTemplate,
   apiUpdateTodo,
   apiUpsertEntry,
 } from "@/shared/api";
 import { COALESCE_MS, createCoalescingQueue } from "@/shared/lib/coalesce";
+import { applyUiPreferences, mergeSettingsPatch } from "@/shared/lib/uiPreferences";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 
 export type TodoQueuePatch = Partial<
@@ -25,8 +25,6 @@ export type TodoQueuePatch = Partial<
 export type EntryQueuePatch = Partial<
   Pick<JournalEntry, "title" | "content" | "retroType">
 >;
-/** AI 요약(isSummary) 편집 — PATCH /summaries/{id}. contentMarkdown 만 지원. */
-export type SummaryQueuePatch = { contentMarkdown?: string | null };
 /** 설정 실패 재동기화: 큐가 비기를 기다리는 간격·최대 횟수(약 10초). */
 const RESYNC_WAIT_MS = 300;
 const RESYNC_MAX_TRIES = 33;
@@ -37,7 +35,6 @@ export type TemplateQueuePatch = { name?: string | null; content?: string | null
 export interface CoalescingQueues {
   todoQueue: ReturnType<typeof createCoalescingQueue<TodoQueuePatch>>;
   entryQueue: ReturnType<typeof createCoalescingQueue<EntryQueuePatch>>;
-  summaryQueue: ReturnType<typeof createCoalescingQueue<SummaryQueuePatch>>;
   settingsQueue: ReturnType<typeof createCoalescingQueue<Partial<AppSettings>>>;
   profileQueue: ReturnType<typeof createCoalescingQueue<ProfileQueuePatch>>;
   templateQueue: ReturnType<typeof createCoalescingQueue<TemplateQueuePatch>>;
@@ -97,14 +94,9 @@ export function useCoalescingQueues(
       },
       onError: () => reportApiErrorRef.current(),
     }),
-    summaryQueue: createCoalescingQueue<SummaryQueuePatch>({
-      delayMs: COALESCE_MS,
-      send: (id, merged) =>
-        apiUpdateSummaryContent(id, merged.contentMarkdown ?? null),
-      onError: () => reportApiErrorRef.current(),
-    }),
     settingsQueue: createCoalescingQueue<Partial<AppSettings>>({
       delayMs: COALESCE_MS,
+      merge: mergeSettingsPatch,
       // settings 는 섹션별 PATCH — 누적된 필드만 해당 섹션에 보낸다(다른 섹션은 그대로).
       // autoSummary 처럼 묶음 필드는 send 시점의 최신 값으로 채워 보낸다.
       send: (_key, merged) => {
@@ -132,7 +124,12 @@ export function useCoalescingQueues(
               dispatch({ type: "hydrate/settings", payload: { settings } });
               // 조회하는 사이 새로 쌓인(아직 안 보낸) 변경은 서버 값 위에 다시 얹는다.
               const pending = q.settingsQueue.peek("settings");
-              if (pending) dispatch({ type: "settings/patch", payload: { patch: pending } });
+              if (pending) {
+                const patch = pending.uiPreferences
+                  ? { ...pending, uiPreferences: applyUiPreferences(settings.uiPreferences, pending.uiPreferences) }
+                  : pending;
+                dispatch({ type: "settings/patch", payload: { patch } });
+              }
             })
             .catch(() => {
               /* 재조회도 실패하면 다음 진입 때 맞춰진다 */
