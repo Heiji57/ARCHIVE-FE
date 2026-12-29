@@ -2,8 +2,8 @@ import type { Todo } from "@/entities/todo/model/types";
 import { isMultiDay } from "./eventInfo";
 import { MINUTES_IN_DAY, assignLanes, parseTime } from "./timeline";
 
-/** 시간 칸 한 시간 높이(px). 시안 A.HH. */
-export const HOUR_H = 48;
+/** 시간 칸 한 시간 높이(px). CSS 의 --hh 와 같아야 한다. */
+export const HOUR_H = 56;
 export const PX_PER_MIN = HOUR_H / 60;
 /** 끌기·빈 칸 만들기 단위(분). */
 export const SNAP = 15;

@@ -421,7 +421,7 @@
 }
 .slash-menu-group-label {
   padding: 6px 10px 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.5);
 }
@@ -479,7 +479,7 @@
   color: rgba(255, 255, 255, 0.92);
 }
 .slash-menu-desc {
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.5);
   margin-top: 1px;
   overflow: hidden;
@@ -554,7 +554,7 @@
   z-index: 2;
 }
 .retro-expand-hint {
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.4);
 }
 .retro-expand-close {
@@ -567,7 +567,7 @@
   color: rgba(255, 255, 255, 0.85);
   border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
   transition: all 100ms;
 }
 .retro-expand-close:hover {
@@ -607,7 +607,7 @@
 }
 .retro-expand-toc-title {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.4);
@@ -620,7 +620,7 @@
   border: none;
   cursor: pointer;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.6);
 }
@@ -830,7 +830,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.4);
   font-style: italic;
 }
@@ -947,7 +947,7 @@
 .bubble-link-confirm {
   width: auto;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;

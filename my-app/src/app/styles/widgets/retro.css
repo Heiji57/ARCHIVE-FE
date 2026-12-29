@@ -13,7 +13,7 @@
 }
 .rv-side h2 {
   margin: 0 0 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink4);
   letter-spacing: 0.06em;
@@ -43,12 +43,12 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
   border-radius: var(--r);
   color: var(--ink3);
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   min-width: 0;
 }
 .rv-ch svg {
@@ -113,10 +113,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: 36px;
   padding: 0 10px;
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
   border: 1px solid var(--line2);
   background: var(--s1);
@@ -206,7 +206,7 @@
   padding: 7px 10px;
   border-radius: 5px;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -221,7 +221,7 @@
 .rv-pop > button small {
   margin-left: auto;
   padding-left: 14px;
-  font: 400 12px var(--mono);
+  font: 400 14px var(--mono);
   color: var(--ink4);
 }
 .rv-pop > button[aria-checked="true"]::after {
@@ -242,7 +242,7 @@
 }
 .rv-pop-h {
   margin: 4px 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
 }
 .rv-pop:has(.rv-fs) {
@@ -266,7 +266,7 @@
   border: 0;
   background: none;
   outline: 0;
-  font: 13px var(--font);
+  font: 14px var(--font);
   color: var(--rc-ink);
 }
 .rv-fs input::placeholder {
@@ -316,11 +316,20 @@
 .rv-hd .sp {
   flex: 1;
 }
+/* AI 패널이 옆에 앉아 본문이 좁아지면 간격을 줄여 "새 회고"가 다음 줄로 밀리지 않게 한다 */
+@media (max-width: 1500px) {
+  .sh-app[data-pet] .rv-hd {
+    gap: 8px 4px;
+  }
+  .sh-app[data-pet] .rv-hd .rv-bt {
+    padding: 0 6px;
+  }
+}
 .rv-per {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 32px;
+  height: 36px;
   padding: 2px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -330,7 +339,7 @@
 }
 .rv-per select {
   appearance: none;
-  height: 26px;
+  height: 30px;
   min-width: 0;
   padding: 0 24px 0 10px;
   border: 0;
@@ -340,7 +349,7 @@
   background-position: right 12px center, right 8px center;
   background-size: 4px 4px, 4px 4px;
   background-repeat: no-repeat;
-  font: 500 13px var(--font);
+  font: 500 14px var(--font);
   color: var(--ink);
   cursor: pointer;
 }
@@ -363,8 +372,8 @@
   flex: none;
 }
 .rv-per .st {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: 6px;
   display: grid;
@@ -379,7 +388,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   width: 220px;
   max-width: 100%;
   padding: 0 4px 0 9px;
@@ -394,18 +403,18 @@
   border: 0;
   background: none;
   outline: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
 }
 .rv-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 28px;
   padding: 0 4px 0 9px;
   border-radius: 12px;
   background: var(--s3);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .rv-chip button {
@@ -430,11 +439,11 @@
   align-items: baseline;
   gap: var(--rc-s2);
   margin: 0 0 var(--rc-s3);
-  font: 600 14px var(--rc-font);
+  font: 600 16px var(--rc-font);
   color: var(--rc-ink);
 }
 .rv-mg h3 small {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--rc-ink-3);
 }
@@ -509,7 +518,7 @@
   font-size: 16px;
 }
 .rv-cd .q-num small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-2);
 }
 .rv-cd .mt {
@@ -517,7 +526,7 @@
   align-items: center;
   gap: var(--rc-s2);
   min-width: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
 }
 .rv-cd .mt .sp {
@@ -527,7 +536,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--rc-s1);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--k);
 }
@@ -541,7 +550,7 @@
   min-width: 0;
 }
 .rv-cd .ex {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--rc-ink-2);
   display: -webkit-box;
@@ -554,7 +563,7 @@
   align-items: center;
   gap: var(--rc-s2);
   margin-top: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
 }
 .rv-cd .ft svg {
@@ -575,7 +584,7 @@
   border-color: var(--rc-d);
 }
 .q-st {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 18px;
   padding: 0 var(--rc-s2);
   border-radius: 9px;
@@ -600,7 +609,7 @@
   padding: 48px 20px;
   text-align: center;
   color: var(--ink3);
-  font-size: 13px;
+  font-size: 14px;
   border: 1px dashed var(--line2);
   border-radius: 12px;
 }
@@ -620,7 +629,7 @@
 .rv-none-l {
   margin: 0;
   padding: 2px 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink4);
 }
 
@@ -661,7 +670,7 @@
   height: 32px;
   padding: 0 16px;
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   background: var(--ink);
   color: var(--canvas);
@@ -764,14 +773,14 @@
   margin-left: 2px;
 }
 .rv-l1 .crl-n small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-2);
 }
 .rv-l1 .crl-k {
   display: inline-flex;
   align-items: center;
   gap: var(--rc-s1);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--k);
 }
@@ -807,7 +816,7 @@
   padding-top: var(--rc-s4);
   margin-top: var(--rc-s3);
   border-top: 1px solid var(--rc-rule);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-3);
 }
 .rv-l1 .crl-fd {
@@ -857,7 +866,7 @@
 .rv-l1 .crl-pos {
   display: block;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-2);
   white-space: pre;
   margin-bottom: var(--rc-s3);
@@ -899,7 +908,7 @@
   position: absolute;
   top: 12px;
   transform: translateX(-4px);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
   white-space: nowrap;
 }
@@ -954,7 +963,7 @@
   color: var(--ink4);
 }
 .rv-body code {
-  font: 13px var(--mono);
+  font: 14px var(--mono);
   background: var(--s3);
   padding: 1px 5px;
   border-radius: 4px;
@@ -993,7 +1002,7 @@
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .rv-ed.zen .rv-eb {
@@ -1003,7 +1012,7 @@
   flex: 1;
 }
 .rv-eb .sv {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
   white-space: nowrap;
 }
@@ -1011,7 +1020,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
   white-space: nowrap;
 }
@@ -1046,17 +1055,17 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .rv-meta .q-ty {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 20px;
+  height: 24px;
   padding: 0 7px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink2);
   background: var(--s3);
@@ -1086,7 +1095,7 @@
 }
 .rv-hint {
   margin: 0 0 20px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .rv-ban {
@@ -1098,7 +1107,7 @@
   padding: 9px 12px;
   border-radius: var(--r);
   background: var(--primary-a);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .rv-ban b {
@@ -1140,7 +1149,7 @@
   margin: 0 0 18px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .rv-prev > button {
   display: flex;
@@ -1194,7 +1203,7 @@
 }
 .rv-prev li small {
   margin-left: auto;
-  font: 400 12px var(--mono);
+  font: 400 14px var(--mono);
   color: var(--ink4);
 }
 .rv-ask {
@@ -1202,7 +1211,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .rv-ask b {
@@ -1210,7 +1219,7 @@
   color: var(--ink2);
 }
 .rv-ask button {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .rv-ask button:hover {
@@ -1263,7 +1272,7 @@
   color: var(--ink4);
 }
 .rv-doc .rv-body .rich-editor .ProseMirror code {
-  font: 13px var(--mono);
+  font: 14px var(--mono);
   background: var(--s3);
   color: var(--ink);
   padding: 1px 5px;
@@ -1280,12 +1289,12 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
+  height: 26px;
   padding: 0 8px;
   border-radius: 5px;
   border: 1px solid var(--line2);
   background: var(--s2);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink2);
   box-shadow: var(--rs-shadow);
 }
@@ -1303,12 +1312,12 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink3);
 }
 .rv-done h3 em {
-  font: 500 12px var(--mono);
+  font: 500 14px var(--mono);
   color: var(--ink4);
   font-style: normal;
 }
@@ -1319,7 +1328,7 @@
   min-height: 30px;
   padding: 3px 8px;
   border-radius: 5px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
 }
 a.rv-mr:hover,
@@ -1334,22 +1343,23 @@ a.rv-mr:hover,
   white-space: nowrap;
 }
 .rv-mr em {
-  font: 500 12px var(--mono);
+  font: 500 14px var(--font);
+  font-variant-numeric: tabular-nums;
   color: var(--ink4);
   font-style: normal;
   white-space: nowrap;
 }
 .rv-mr code {
-  font: 12px var(--mono);
+  font: 14px var(--mono);
   color: var(--ink4);
 }
 .rv-mr .f3 {
   display: none;
-  height: 22px;
+  height: 26px;
   padding: 0 8px;
   border-radius: 5px;
   border: 1px solid var(--line2);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .rv-mr:hover .f3,
@@ -1449,13 +1459,13 @@ a.rv-mr:hover,
   display: inline-flex;
   align-items: center;
   gap: var(--rc-s1);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
   pointer-events: none;
 }
 .nd-sub {
   margin: var(--rc-s2) 0 var(--rc-s5);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-3);
   line-height: 1.5;
 }
@@ -1471,11 +1481,11 @@ a.rv-mr:hover,
   display: inline-flex;
   align-items: center;
   gap: var(--rc-s2);
-  height: 30px;
+  height: 36px;
   padding: 0 var(--rc-s3);
   border: 1px solid var(--rc-rule-strong);
   border-radius: 15px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-2);
   background: var(--rc-surface-active);
 }
@@ -1497,7 +1507,7 @@ a.rv-mr:hover,
   flex: 1;
 }
 .nd-hint {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--rc-ink-3);
 }
 .rv-ndpop {
@@ -1542,7 +1552,8 @@ a.rv-mr:hover,
   place-items: center;
   border-radius: 6px;
   background: var(--rc-surface-active);
-  font: 500 13px var(--rc-mono);
+  font: 500 14px var(--font);
+  font-variant-numeric: tabular-nums;
   color: var(--rc-ink);
 }
 .svc-g button.out {
@@ -1572,7 +1583,7 @@ a.rv-mr:hover,
   margin-top: var(--rc-s2);
   padding-top: var(--rc-s2);
   border-top: 1px solid var(--rc-rule);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--rc-ink-2);
 }
 /* 요약 만들기 */
@@ -1583,7 +1594,7 @@ a.rv-mr:hover,
 }
 .rv-sd p {
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   line-height: 1.55;
 }
@@ -1597,9 +1608,9 @@ a.rv-mr:hover,
 }
 .rv-sd .sg button {
   flex: 1;
-  height: 28px;
+  height: 32px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .rv-sd .sg button[aria-pressed="true"] {
@@ -1622,7 +1633,7 @@ a.rv-mr:hover,
   padding: 8px 10px;
   border-radius: 6px;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
 }
 .rv-sd .ops button:hover {
@@ -1633,7 +1644,7 @@ a.rv-mr:hover,
 }
 .rv-sd .ops small {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .rv-sd .ops small.now {

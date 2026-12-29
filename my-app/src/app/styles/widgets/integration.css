@@ -43,7 +43,7 @@
 }
 .profile-error {
   color: var(--color-warn);
-  font-size: 12px;
+  font-size: 14px;
 }
 .profile-delete-body {
   display: flex;
@@ -311,14 +311,14 @@ button.structured-digest-source {
   margin: 0;
 }
 .ai-toolcalls summary {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-body-muted);
   cursor: pointer;
 }
 .ai-toolcalls ul {
   margin: 6px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-body-muted);
 }
 .ai-toolcalls-failed {

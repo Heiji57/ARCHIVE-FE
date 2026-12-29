@@ -2,6 +2,7 @@
 // vitest 는 CSS 의 ?raw import 를 빈 문자열로 돌려주므로 파일을 직접 읽는다.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HOUR_H } from "@/widgets/calendar-dashboard/model/grid";
 
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
 const redesign = read("./redesign.css");
@@ -34,5 +35,16 @@ describe("tokens/redesign.css", () => {
     const existing = new Set(names(colors));
     expect(existing.has("--ink") && existing.has("--canvas")).toBe(true);
     for (const n of defined) expect(existing.has(n), n).toBe(false);
+  });
+
+  it("시간 칸 높이는 CSS(--hh)와 JS(HOUR_H)가 같다", () => {
+    expect(redesign.match(/--hh:\s*(\d+)px/)?.[1]).toBe(String(HOUR_H));
+  });
+
+  it("할 일 보드 열 폭은 CSS(.bd-col)와 JS(COLW)가 같다", () => {
+    const css = read("../widgets/todo-board.css").match(/\.bd-col \{[^}]*?\n\s*width:\s*(\d+)px/)?.[1];
+    const js = read("../../../widgets/todo-board/ui/TodoBoard.tsx").match(/const COLW = (\d+)/)?.[1];
+    expect(css).toBeDefined();
+    expect(css).toBe(js);
   });
 });

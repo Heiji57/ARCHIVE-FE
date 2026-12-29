@@ -100,7 +100,7 @@
   gap: 8px;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .te-cal {
@@ -165,14 +165,14 @@
   grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 38px;
 }
 .z26-k {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-left: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z26-k svg {
@@ -186,11 +186,11 @@
 }
 .z26-more {
   align-self: flex-start;
-  height: 28px;
+  height: 32px;
   margin-top: 4px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z26-more:hover {
@@ -229,10 +229,10 @@
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  min-height: 30px;
+  min-height: 34px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   text-align: left;
 }
@@ -244,7 +244,7 @@
 }
 .zpb em {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .te-dlg em.soon {
@@ -319,7 +319,7 @@
   min-height: 32px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
   text-align: left;
 }
@@ -331,7 +331,7 @@
   min-width: 0;
 }
 .zm-l button > span em {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .zm-l button svg {
@@ -363,7 +363,7 @@
 .zm-e,
 .zm-f {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .zm-e {
@@ -372,7 +372,7 @@
 .zm-f {
   padding: 6px 12px 8px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .zm-back {
@@ -380,10 +380,10 @@
   align-items: center;
   gap: 4px;
   align-self: flex-start;
-  height: 26px;
+  height: 28px;
   padding: 0 6px 0 2px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .zm-back svg {
@@ -411,7 +411,7 @@
   justify-content: space-between;
 }
 .z-mh b {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -429,7 +429,8 @@
 .z-g button {
   height: 32px;
   border-radius: 6px;
-  font: 500 13px var(--mono);
+  font: 500 14px var(--font);
+  font-variant-numeric: tabular-nums;
   color: var(--ink2);
 }
 .z-g button:hover:not(:disabled) {
@@ -478,7 +479,7 @@
 }
 .z-cxh {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -490,7 +491,7 @@
 }
 .z-lb {
   width: 36px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z-step {
@@ -504,7 +505,7 @@
 .z-step b {
   min-width: 24px;
   text-align: center;
-  font: 500 13px var(--mono);
+  font: 500 14px var(--mono);
   color: var(--ink);
 }
 .z-seg {
@@ -517,10 +518,10 @@
   background: var(--canvas);
 }
 .z-seg button {
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   white-space: nowrap;
 }
@@ -532,7 +533,7 @@
   color: var(--ink);
 }
 .z-mu {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z-wd {
@@ -545,7 +546,7 @@
   height: 32px;
   border: 1px solid var(--line2);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z-wd button:hover {
@@ -559,7 +560,7 @@
 }
 .z-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink3);
 }
@@ -572,12 +573,12 @@
   background: var(--s3);
 }
 .z-pv b {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
 }
 .z-pv span {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .z-cf {
@@ -590,11 +591,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid var(--line2);
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
   white-space: nowrap;
 }
@@ -620,7 +621,7 @@
 .z-lnk {
   padding: 2px 4px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -657,7 +658,7 @@
   color: var(--ink);
 }
 .z-ab small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--warn);
 }
 .z-ao {
@@ -695,7 +696,7 @@
   gap: 8px;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nw3-crumb em {
@@ -747,7 +748,7 @@
   border: 0;
   border-radius: var(--r);
   background: none;
-  font: 15px/1.7 var(--font);
+  font: 14px/1.7 var(--font);
   color: var(--ink);
   resize: vertical;
 }
@@ -769,7 +770,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink3);
   word-break: keep-all;
