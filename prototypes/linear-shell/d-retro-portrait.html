@@ -1,0 +1,194 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>세로 회고록</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/700.css">
+<style>html,body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,"Pretendard",system-ui,sans-serif)}
+.ui{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+.sg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--muted,#f1f1f3);border-radius:var(--radius,8px);padding:3px}
+.sg button,.go{border:0;background:none;color:var(--muted-foreground,#5f6068);font:500 14px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}
+.sg button[aria-pressed=true]{background:var(--background,#fff);color:var(--foreground,#171717)}
+.go{background:#5e6ad2;color:#fff}
+button:focus-visible{outline:2px solid #828fff;outline-offset:1px}
+
+#box{position:relative;height:980px;overflow:hidden;border-radius:var(--radius,8px);background:#121317}#box:fullscreen{height:100%;border-radius:0}
+.doc{--p:#121317;--p2:#1a1c22;--i:#f7f8f8;--i2:#d0d6e0;--i3:#9298a3;--l:#2c2f37;--on:#0d0f12;position:absolute;inset:0;display:flex;flex-direction:column;background:var(--p);color:var(--i);font:400 17px/1.65 "Pretendard",Inter,system-ui,sans-serif;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.doc *{box-sizing:border-box}.doc :is(h1,h2,h3,h4,p,ul){margin:0;padding:0}.doc ul{list-style:none}
+.k-w{--k:oklch(78% .11 172)}.k-m{--k:oklch(81% .12 78)}.k-y{--k:oklch(75% .13 5)}
+.doc.light{--p:#f7f8fa;--p2:#eceef2;--i:#16171c;--i2:#383b45;--i3:#666a76;--l:#d5d8e0;--on:#fff}
+.light.k-w{--k:oklch(48% .1 172)}.light.k-m{--k:oklch(52% .11 70)}.light.k-y{--k:oklch(52% .16 8)}
+.doc button{all:unset;box-sizing:border-box;cursor:pointer}.doc button:focus-visible{outline:2px solid var(--k);outline-offset:3px;border-radius:6px}
+.mono{font-family:"Commit Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-style:normal}
+.w{width:100%;max-width:800px;margin:0 auto;padding:0 44px}
+/* 위에 붙어 있는 줄: 제목, 모두 펼치기, 닫기, 목차 */
+.bar{flex:none;border-bottom:1px solid var(--l);position:relative;z-index:2;background:var(--p)}
+.bar .a{display:flex;align-items:baseline;gap:12px;padding-top:18px}.bar b{font-weight:600}.bar .mono{color:var(--i3);font-size:15px;flex:1}.bar .a button{color:var(--i2);white-space:nowrap;margin-left:10px}.bar .a button:hover{color:var(--i)}
+.tabs{display:flex;gap:26px;margin-top:10px;overflow-x:auto;scrollbar-width:none}.doc .tabs button{padding:6px 0 11px;color:var(--i3);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}.doc .tabs button:hover{color:var(--i)}.doc .tabs button[aria-current=true]{color:var(--i);font-weight:600;border-color:var(--k)}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--l) transparent}
+.page{position:relative;padding-top:52px;padding-bottom:72px}
+h1.sent{font-size:clamp(32px,6.1vw,46px);font-weight:700;line-height:1.34;letter-spacing:-.045em;text-wrap:balance}.sent em{font-style:normal;color:var(--k)}.gl{display:inline-block;max-width:100%}
+/* 세로 선에 하루와 항목이 차례로 달린다 */
+.flow{position:relative;margin-top:44px;--c:96px}
+.spine{position:absolute;left:var(--c);top:0;bottom:0;width:2px;margin-left:-1px;background:var(--l);border-radius:2px}.spine i{position:absolute;left:0;top:0;width:100%;height:0;background:var(--k);border-radius:2px}
+.dot{position:absolute;left:var(--c);width:var(--s,9px);height:var(--s,9px);border-radius:50%;background:var(--i3);transform:translate(-50%,-50%);box-shadow:0 0 0 5px var(--p);transition:background .3s}.pass>.dot{background:var(--k)}
+.off>.dot{background:var(--p);border:1.5px solid var(--i3)}
+.day{position:relative}
+.doc .hd{display:grid;grid-template-columns:var(--c) 1fr auto;width:100%;padding:13px 0;align-items:baseline}.day>.dot{top:29px}
+.hd .dt{font-weight:600;white-space:nowrap}.hd .dt .mono{font-size:22px;font-weight:700;letter-spacing:-1px;margin-left:5px}.k-m .dt .mono,.k-y .dt .mono{margin:0 1px 0 0}
+.hd .ti{padding-left:28px;min-width:0}.hd .ti b{display:block;font-size:20px;font-weight:600;letter-spacing:-.5px;line-height:1.45}.hd .ti span{display:block;color:var(--i3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s}
+.hd .n{padding-left:20px;color:var(--i2);white-space:nowrap}.hd .n::after,.ref::after{content:"+";font:400 20px/1 "Commit Mono",monospace;color:var(--i3);margin-left:12px;display:inline-block;width:12px;text-align:center}.op>.hd .n::after,.op .ref::after{content:"–"}
+.doc .hd:hover .ti b,.op>.hd .dt,.op>.hd .ti b{color:var(--k)}.op>.hd .ti span{display:none}
+.off{height:38px;color:var(--i3);display:flex;align-items:center}.off>.dot{top:19px;--s:9px}.off .mono{font-size:17px;margin-left:5px}
+.k-y .hd{padding:9px 0}.k-y .day>.dot{top:25px}.k-y .hd .ti span{display:none}
+.ex{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .42s cubic-bezier(.3,.9,.25,1),visibility 0s .42s}.ex>div{overflow:hidden;min-height:0}.op>.ex{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .42s cubic-bezier(.3,.9,.25,1)}
+.day .ex .in{padding:2px 0 26px calc(var(--c) + 28px)}.txt p{color:var(--i2);font-size:18px;line-height:1.75;text-wrap:pretty}.txt p+p{margin-top:12px}
+.lst{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 28px;margin-top:20px;padding-top:18px;border-top:1px solid var(--l)}.lst h4{font-size:17px;font-weight:600}.lst ul{color:var(--i2);display:grid;gap:3px;margin-top:4px;white-space:pre-wrap}
+.sec{position:relative;padding:46px 0 0 calc(var(--c) + 28px)}.sec>.dot{top:66px;--s:13px}
+.sec h2{font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1.4;margin-bottom:8px}
+.it{padding:16px 0;border-bottom:1px solid var(--l)}.it:last-child{border:0}.it .g{display:grid;grid-template-columns:1fr auto;gap:2px 20px;align-items:baseline}.it h3{font-size:20px;font-weight:600;letter-spacing:-.5px;line-height:1.45}.it .g p{color:var(--i2);text-wrap:pretty;grid-column:1/-1}
+.doc .ref{color:var(--i2);white-space:nowrap}.doc .ref:hover,.op .ref{color:var(--k)}
+.qt{background:var(--p2);border-radius:10px;padding:18px 20px;margin-top:14px}.qt b{display:block;font-weight:600;margin-bottom:6px}.qt .txt p{font-size:17px;line-height:1.7}
+.doc .add{white-space:nowrap;color:var(--k);font-weight:600}.doc .add:hover{text-decoration:underline;text-underline-offset:4px}.doc .add[aria-pressed=true]{color:var(--i3);font-weight:400}
+.doc .ok{display:block;width:100%;margin-top:48px;padding:17px;text-align:center;font-weight:700;font-size:18px;border-radius:10px;background:var(--k);color:var(--on)}.doc .ok:hover{filter:brightness(1.07)}
+.intro{cursor:pointer}.intro :is(.bar>*,.sent,.flow>*,.ok){visibility:hidden}.intro .bar{border-color:transparent}.intro .scr{overflow:hidden}
+.ov{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}.ov svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.say{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:36px;letter-spacing:-1.4px;line-height:1.4}.say small{display:block;font-size:19px;font-weight:600;letter-spacing:-.3px;color:var(--k);margin-bottom:4px}
+.bye{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#d0d6e0;font:500 18px/1.6 Pretendard,sans-serif;background:#010102}.bye button{all:unset;cursor:pointer;color:#fff;font-weight:600;border:1px solid #34343a;border-radius:8px;padding:9px 18px;justify-self:center}
+@media(max-width:600px){.w{padding-left:22px;padding-right:22px}.page{padding-top:36px}.flow{--c:70px}.hd .n{font-size:0}.hd .n::after{font-size:20px}.day .ex .in,.sec{padding-left:calc(var(--c) + 20px)}.hd .ti{padding-left:20px}.bar .a .mono{display:none}.bar .a b{flex:1}.say{font-size:29px}}
+</style></head><body>
+<div class="ui"><div class="sg" data-g="kind"><button data-v="w">주간</button><button data-v="m">월간</button><button data-v="y">연간</button></div><div class="sg" data-g="light"><button data-v="">어두운 종이</button><button data-v="1">밝은 종이</button></div><button class="go">처음부터 보기</button><button class="go" id="full" hidden>화면 가득 보기</button></div>
+<div id="box"></div>
+<script>// 마크다운 규칙: 첫 문단=한 문장, 들여 쓴 목록=자세한 내용, 괄호 속 날짜=그날로 가는 연결
+const DATA={
+w:{cls:"k-w",title:"10월 4주차 회고",period:"10/26 – 11/1",md:`## 한 주 요약
+**알림 설정 API 연결**(10/28)과 **월간 뷰 무한 스크롤**(10/30)이 중심이었던 한 주.
+## 잘된 점
+- 스크롤 보정을 공용으로 뽑음 (10/30)
+  - 주간 뷰에만 있던 스크롤 위치 보정을 따로 빼서 월간 뷰도 같은 코드를 씁니다. 두 화면의 튀는 문제가 한 번에 사라졌습니다.
+- 백엔드 요청을 바로 문서로 씀 (10/28)
+  - 알림 설정에 빠진 필드를 발견한 날 바로 요청 문서를 보냈고, 같은 날 답을 받아 연결까지 끝냈습니다.
+- 로케일 16개를 하루에 마침 (10/27)
+  - 날짜 형식을 먼저 표로 정리해 두고 옮겨서, 되돌아가 고친 곳이 거의 없었습니다.
+## 아쉬운 점
+- 경계 케이스 테스트 없이 머지함 (10/30)
+  - 5주짜리 달과 6주짜리 달이 만나는 곳에서 한 줄이 비는 문제를 머지한 뒤에 찾았습니다.
+- 금요일에 리뷰가 몰림 (10/30)
+  - PR 세 개를 금요일 오후에 한꺼번에 올려서 마지막 하나는 월요일로 넘어갔습니다.
+## 다음 주에
+- [ ] 경계 케이스 테스트 먼저 쓰기 (10/30)
+  - 달이 바뀌는 주, 윤년 2월, 한 해의 첫 주를 먼저 테스트로 적어 둡니다.
+- [ ] PR은 끝나는 날 바로 올리기 (10/30)
+  - 금요일까지 모으지 않고, 끝난 날 작은 단위로 올립니다.
+- [ ] 캘린더 드래그 마무리 (11/1)
+  - 여러 날에 걸친 일정을 옮길 때 길이가 유지되는지 확인하고 끝냅니다.`,
+cols:[
+{k:"10/26",a:"월",n:"26",u:"월요일",t:"",v:1,p:[],s:[["끝낸 일",["이번 주 할 일 나누기"]],["일정",["10:00 주간 회의"]]]},
+{k:"10/27",a:"화",n:"27",u:"화요일",t:"지역별 로케일 16개 추가",v:3,p:["날짜와 숫자 형식이 지역마다 달라서 하나씩 확인하며 옮겼다. 먼저 표로 정리하고 시작한 게 도움이 됐다. 중간에 헷갈려서 돌아간 적이 없다.","아랍어처럼 오른쪽에서 왼쪽으로 쓰는 언어는 이번에 빼기로 했다. 화면 배치까지 바꿔야 해서 따로 다루는 게 맞다."],s:[["끝낸 일",["로케일 형식 표 만들기","로케일 16개 추가","설정에 지역 선택 연결"]]]},
+{k:"10/28",a:"수",n:"28",u:"수요일",t:"알림 설정 API 연결",v:2,p:["연결하다가 요약 알림을 끄는 필드가 없다는 걸 알았다. 오전에 바로 문서로 써서 보냈더니 오후에 답이 왔다.","말로 설명했으면 며칠 걸렸을 일이다. 앞으로도 물어볼 것은 문서로 먼저 쓴다."],s:[["끝낸 일",["백엔드 요청 문서 보내기","알림 설정 저장 연결"]],["일정",["15:00 백엔드와 짧은 회의"]]]},
+{k:"10/29",a:"목",n:"29",u:"목요일",v:0},
+{k:"10/30",a:"금",n:"30",u:"금요일",t:"월간 뷰 무한 스크롤",v:4,p:["위로 스크롤할 때 화면이 튀는 문제를 드디어 잡았다. 새 달을 위에 붙인 만큼 스크롤 위치를 밀어 주면 되는 일이었다. 주간 뷰에 있던 코드를 공용으로 빼서 같이 쓰게 했다.","머지하고 나서야 달이 바뀌는 곳에 빈 줄이 하나 보였다. 테스트를 먼저 썼으면 찾았을 것이다."],s:[["끝낸 일",["스크롤 보정 공용으로 빼기","월간 뷰 무한 스크롤","빈 줄 문제 고치기","PR 세 개 올리기"]],["일정",["16:00 코드 리뷰"]]]},
+{k:"10/31",a:"토",n:"31",u:"토요일",v:0},
+{k:"11/1",a:"일",n:"1",u:"일요일",t:"그래프 문제 두 개, 다음 주 계획",v:2,p:["오랜만에 알고리즘 문제를 풀었다. 최단 경로는 금방 풀었고, 위상 정렬은 한 번 틀리고 나서 맞혔다.","다음 주는 캘린더 드래그를 끝내는 주로 정했다."],s:[["끝낸 일",["그래프 문제 두 개","다음 주 할 일 정하기"]]]}]},
+m:{cls:"k-m",title:"10월 회고",period:"2026.10",md:`## 한 달 요약
+**설정 재디자인**(2주차)에서 시작해 **캘린더 무한 스크롤**(5주차)로 끝난 달.
+## 이달의 성과
+- 연동 화면을 새로 만듦 (2주차)
+  - GitHub와 캘린더 연결 상태를 한 화면에서 보고, 끊긴 곳을 그 자리에서 다시 연결할 수 있습니다.
+- 지역별 로케일 16개 추가 (5주차)
+  - 날짜와 숫자가 사용자의 지역 형식으로 나옵니다.
+- 월간 뷰를 무한 스크롤로 바꿈 (5주차)
+  - 달을 넘기지 않고 위아래로 이어서 볼 수 있습니다.
+## 배운 것
+- 물어볼 것은 문서로 먼저 쓴다 (5주차)
+  - 백엔드에 보낸 요청 문서 네 개 중 세 개가 그날 답을 받았습니다.
+- 하드코딩 문자열은 lint로 막는다 (4주차)
+  - 리뷰에서 찾는 것보다 규칙 하나가 훨씬 빨랐습니다.
+## 다음 달에
+- [ ] 회고 페이지 개편
+  - 주간, 월간, 연간 회고를 문서처럼 보여 줍니다.
+- [ ] 캘린더 여러 개 관리
+  - 캘린더마다 보이기와 색을 따로 정할 수 있게 합니다.`,
+cols:[
+{k:"1주차",a:"주차",n:"1",u:"10/1 – 10/4",t:"연동 화면 뼈대 잡기",v:2,p:["설정에 흩어져 있던 연동 기능을 한곳에 모으기로 하고 화면 뼈대를 잡은 주."],s:[["이 주의 하루",["1일  연동 화면 정리하기","2일  상태별 화면 그리기"]]]},
+{k:"2주차",a:"주차",n:"2",u:"10/5 – 10/11",t:"GitHub 연동 카드 재디자인",v:3,p:["GitHub 연동 카드를 새로 그리고, 연결이 끊겼을 때의 안내까지 마무리한 주.","끊긴 상태를 먼저 그려 본 덕분에 정상 상태는 금방 정해졌습니다."],s:[["이 주의 하루",["5일  카드 시안 세 개","6일  저장소 고르기 화면","8일  끊김 안내 문구","9일  연동 카드 완성"]]]},
+{k:"3주차",a:"주차",n:"3",u:"10/12 – 10/18",t:"기간 눈금자, 설정 마무리",v:2,p:["요약 기간을 고르는 눈금자를 만들고 설정 재디자인을 끝낸 주."],s:[["이 주의 하루",["13일  기간 눈금자","14일  설정 화면 마무리"]]]},
+{k:"4주차",a:"주차",n:"4",u:"10/19 – 10/25",t:"로케일 준비, 알림 설정 정리",v:3,p:["화면 문구를 모두 번역 파일로 옮기고, 알림 설정에 무엇이 필요한지 정리한 주.","하드코딩 문자열을 막는 규칙을 넣은 뒤로 새로 새는 문구가 없어졌습니다."],s:[["이 주의 하루",["20일  번역 파일로 옮기기","21일  문자열 lint 규칙","23일  알림 설정 정리"]]]},
+{k:"5주차",a:"주차",n:"5",u:"10/26 – 10/31",t:"월간 뷰 무한 스크롤",v:4,p:["알림 설정 API 연결과 월간 뷰 무한 스크롤이 중심이었던 주.","스크롤 보정을 공용으로 빼서 주간과 월간이 같은 코드를 씁니다."],s:[["이 주의 하루",["27일  지역별 로케일 16개 추가","28일  알림 설정 API 연결","30일  월간 뷰 무한 스크롤"]]]}]},
+y:{cls:"k-y",title:"2025년 회고",period:"2025.1 – 12",md:`## 한 해 요약
+**ARCHIVE**(2월)를 처음 만들고, **매일 쓰기**(6월) 시작한 해.
+## 올해의 성과
+- 할 일, 캘린더, 회고를 한 앱으로 묶음 (6월)
+  - 따로 쓰던 앱 세 개를 하나로 옮겼고, 여름부터는 이 앱만 썼습니다.
+- 회고 212편을 씀 (11월)
+  - 6월에 시작해 가장 많이 쓴 달은 11월입니다.
+- 첫 사용자를 받음 (11월)
+  - 친구 세 명이 쓰기 시작했고, 첫 주에 고칠 점 열한 개를 받았습니다.
+## 성장한 부분
+- 만들기 전에 문서부터 씀 (9월)
+  - AI 요약을 만들 때 처음 시도했고, 그 뒤로 다시 만든 기능이 없습니다.
+- 혼자 정하던 것을 리뷰로 넘김 (10월)
+  - 결정한 이유를 글로 남기게 됐습니다.
+## 내년에
+- [ ] 주간 회고 빼먹지 않기
+  - 일요일 저녁 30분을 회고 시간으로 비워 둡니다.
+- [ ] 모바일에서도 편하게 쓰기
+  - 휴대폰에서 하루 회고를 쓰는 화면부터 만듭니다.`,
+cols:[["아이디어 정리","쓰던 앱의 불편한 점을 모아 무엇을 만들지 정한 달.",["불편한 점 목록","앱 이름 정하기"],1],["첫 화면 시안","ARCHIVE라는 이름으로 첫 화면을 그린 달.",["첫 시안 다섯 개","색과 글꼴 정하기"],2],["할 일 목록","할 일을 적고 끝내는 가장 기본 기능을 만든 달.",["할 일 추가와 완료","날짜별 보기"],2],["로그인과 계정","내 컴퓨터 밖에서도 쓸 수 있게 된 달.",["로그인","기기 간 동기화"],2],["캘린더 첫 버전","할 일이 달력 위에 놓이기 시작한 달.",["주간 뷰","월간 뷰"],3],["일간 회고","매일 쓰기 시작한 달. 첫 주는 사흘만 썼고, 넷째 주에는 하루도 빼먹지 않았습니다.",["회고 편집기","첫 회고 19편"],4],["쉬어 가기","기능을 더하지 않고 쓰기만 한 달.",["회고 21편"],1],["드래그로 일정 옮기기","캘린더에서 손으로 직접 옮길 수 있게 된 달.",["일정 드래그","길이 조절"],2],["AI 요약","주간 회고를 자동으로 정리하기 시작한 달.",["요약 설계 문서","주간 자동 요약"],4],["GitHub 연동","끝낸 일이 GitHub 기록과 이어진 달.",["저장소 연결","회고 올리기"],3],["첫 사용자","나 말고 다른 사람이 처음 쓴 달.",["친구 세 명 초대","고칠 점 11개 중 9개 해결","회고 29편"],4],["한 해 정리","새 기능보다 고치고 다듬는 데 쓴 달.",["느린 화면 고치기","연간 회고"],2]].map(([t,p,s,v],i)=>({k:i+1+"월",a:"월",n:""+(i+1),u:"2025년",t,v,p:[p],s:[["이달에 끝낸 일",s]]}))}};
+
+const S={kind:"w",light:""},box=document.getElementById("box");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function parse(md,cols){const ix=s=>cols.findIndex(c=>c.k===s),out=[],refs=[];let s,it;
+ for(const l of md.split("\n")){let m;if(m=l.match(/^#+ (.*)/))out.push(s={h:m[1],ps:[],its:[]});
+  else if(m=l.match(/^\s+- (.*)/))it.more.push(m[1]);
+  else if(m=l.match(/^- (\[[ x]\] )?(.*?)(?: \(([^)]+)\))?$/))s.its.push(it={ck:!!m[1],t:m[2],r:m[3]?ix(m[3]):-1,more:[]});
+  else if(l.trim())s.ps.push(l)}
+ const lede=esc(out.shift().ps.join(" ")).replace(/\*\*(.+?)\*\*(?:\(([^)]+)\))?(\S*)/g,(_,t,r,z)=>{if(ix(r)>=0)refs.push(ix(r));return `<span class="gl"><em class="ph">${t}</em>${z}</span>`});return{lede,refs,secs:out}}
+
+let d,M,doc,run=0,skip=false;
+const $=s=>doc.querySelector(s),$$=s=>[...doc.querySelectorAll(s)];
+const lab=c=>S.kind==="w"?`${c.a}<i class="mono">${c.n}</i>`:`<i class="mono">${c.n}</i>${c.a}`,txt=c=>S.kind==="w"?`${c.a} ${c.n}`:c.n+c.a;
+const paras=c=>c.p.length?`<div class="txt">${c.p.map(x=>`<p>${esc(x)}</p>`).join("")}</div>`:"",lists=c=>`<div class="lst"${c.p.length?"":' style="border:0;margin:0;padding:0"'}>${c.s.map(([h,l])=>`<div><h4>${h}</h4><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+const num=c=>S.kind==="w"?`${c.s[0][1].length}개 끝냄`:S.kind==="m"?`회고 ${c.s[0][1].length}편`:"";
+function make(){d=DATA[S.kind];M=parse(d.md,d.cols);box.querySelectorAll(".doc,.bye").forEach(e=>e.remove());doc=document.createElement("div");doc.className=`doc ${d.cls}${S.light?" light":""}`;
+ const unit={w:"하루씩",m:"한 주씩",y:"한 달씩"}[S.kind];
+ doc.innerHTML=`<div class="bar"><div class="w"><div class="a"><b>${d.title}</b><span class="mono">${d.period}</span><button class="all" aria-pressed="false">모두 펼치기</button><button class="x">닫기</button></div><div class="tabs"><button data-t="0">요약</button><button data-t="1">${unit}</button>${M.secs.map((s,i)=>`<button data-t="${i+2}">${esc(s.h)}</button>`).join("")}</div></div></div>
+ <div class="scr" tabindex="-1"><div class="page w"><h1 class="sent" data-p>${M.lede}</h1><div class="flow"><div class="spine"><i></i></div>
+ ${d.cols.map((c,i)=>c.v?`<div class="day" ${i?"":"data-p"} style="--s:${7+c.v*2.2}px"><i class="dot"></i><button class="hd" aria-expanded="false"><span class="dt">${lab(c)}</span><span class="ti"><b>${esc(c.t||"회고를 쓰지 않은 날")}</b><span>${esc(c.p[0]||c.s[0][1].join(", "))}</span></span><span class="n">${num(c)}</span></button><div class="ex"><div><div class="in">${paras(c)}${lists(c)}</div></div></div></div>`:`<div class="day off"><i class="dot"></i>${lab(c)}</div>`).join("")}
+ ${M.secs.map(s=>`<section class="sec" data-p><i class="dot"></i><h2>${esc(s.h)}</h2>${s.its.map(t=>{const c=d.cols[t.r];return`<div class="it ${t.ck?"ck":""}"><div class="g"><h3>${esc(t.t)}</h3>${t.ck?`<button class="add" aria-pressed="false">할 일에 추가</button>`:c?`<button class="ref" aria-expanded="false" aria-label="${txt(c)}에 쓴 회고 보기">${txt(c)}</button>`:""}${t.more.map(x=>`<p>${esc(x)}</p>`).join("")}</div>${!t.ck&&c?`<div class="ex"><div><div class="qt"><b>${esc(c.t)}</b>${paras(c)}</div></div></div>`:""}</div>`}).join("")}</section>`).join("")}</div>
+ <button class="ok">확인했습니다</button></div></div>`;
+ box.append(doc);const sc=$(".scr");sc.onscroll=read;doc.onclick=click;new ResizeObserver(read).observe($(".page"));read()}
+// 읽은 만큼 선이 채워지고, 목차가 지금 자리를 가리킨다
+function read(){const sc=$(".scr"),f=$(".flow"),r=f.getBoundingClientRect(),b=sc.getBoundingClientRect(),end=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4,h=end?r.height:Math.max(0,Math.min(r.height,b.top+b.height*.62-r.top));$(".spine i").style.height=h+"px";
+ $$(".flow>:not(.spine)").forEach(e=>{const t=e.querySelector(".dot").getBoundingClientRect();e.classList.toggle("pass",t.top-r.top<h)});
+ const P=$$("[data-p]");let a=0;P.forEach((e,i)=>{if(e.getBoundingClientRect().top-b.top<150)a=i});if(end&&sc.scrollTop>0)a=P.length-1;if(sc.scrollTop<8)a=0;if(tabHold!==null)a=tabHold;$$(".tabs button").forEach((e,i)=>e.setAttribute("aria-current",i===a))}
+let tabHold=null;
+function set(e,on){e.classList.toggle("op",on);const b=e.querySelector("[aria-expanded]");b&&b.setAttribute("aria-expanded",on);const l=$$(".day:not(.off),.it:has(.ex)"),all=l.every(x=>x.classList.contains("op")),A=$(".all");A.textContent=all?"모두 접기":"모두 펼치기";A.setAttribute("aria-pressed",all)}
+function click(e){if(doc.classList.contains("intro")){skip=true;doc.getAnimations({subtree:true}).forEach(a=>{try{a.finish()}catch{}});return}const t=e.target;
+ if(t.closest(".hd"))return set(t.closest(".day"),!t.closest(".day").classList.contains("op"));if(t.closest(".ref"))return set(t.closest(".it"),!t.closest(".it").classList.contains("op"));
+ if(t.closest(".all")){const on=$(".all").getAttribute("aria-pressed")!=="true";return $$(".day:not(.off),.it:has(.ex)").forEach(x=>set(x,on))}
+ const a=t.closest(".add");if(a){const on=a.getAttribute("aria-pressed")!=="true";a.setAttribute("aria-pressed",on);a.textContent=on?"추가함":"할 일에 추가";return}
+ const tb=t.closest("[data-t]");if(tb){const i=+tb.dataset.t,sc=$(".scr"),p=$$("[data-p]")[i];tabHold=i;clearTimeout(click.h);click.h=setTimeout(()=>tabHold=null,900);sc.scrollTo({top:i?sc.scrollTop+p.getBoundingClientRect().top-sc.getBoundingClientRect().top-(i===1?28:0):0,behavior:"smooth"});read();return}
+ if(t.closest(".x,.ok"))bye()}
+function bye(){const b=document.createElement("div");b.className="bye";b.innerHTML=`<span>회고 목록으로 돌아갑니다.</span><button>다시 열기</button>`;b.querySelector("button").onclick=()=>{b.remove();doc.hidden=false;doc.style.display=""};doc.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.94)"}],{duration:260,easing:"ease-in"}).onfinish=()=>{doc.style.display="none";box.append(b)}}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!doc||doc.style.display==="none")return;const o=$$(".op");if(o.length)o.forEach(x=>set(x,false));else bye()});
+// ── 처음 확인할 때: 지평선이 일어서서 회고록의 세로 선이 된다 ──
+const ez=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,OUT="cubic-bezier(.16,.84,.3,1)";
+const curve=q=>{let s=`M${q[0]}`;for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],e=q[i+1],f=q[i+2]||e;s+=`C${b[0]+(e[0]-a[0])/6} ${b[1]+(e[1]-a[1])/6} ${e[0]-(f[0]-b[0])/6} ${e[1]-(f[1]-b[1])/6} ${e}`}return s};
+async function play(){const id=++run;skip=false;tabHold=null;make();doc.classList.add("intro");const W=box.clientWidth,H=box.clientHeight,me=doc,o=document.createElement("div");o.className="ov";doc.append(o);
+ const ds=$$(".day>.dot"),n=ds.length,b=doc.getBoundingClientRect(),B=ds.map(e=>{const r=e.getBoundingClientRect();return[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width/2]}),Y=H*.4,ay=x=>Y+((x-W/2)/(W/2))**2*Math.min(H*.12,W*.13),st=Math.min(W*.82/(n-1),130),A=B.map((_,i)=>{const x=W/2+(i-(n-1)/2)*st;return[x,ay(x)]}),off=ds.map(e=>e.parentNode.classList.contains("off"));
+ const L0=[[-60,ay(-60)],[A[0][0]*.4,ay(A[0][0]*.4)]],xr=A[n-1][0],R0=[[xr+(W-xr)*.6,ay(xr+(W-xr)*.6)],[W+60,ay(W+60)]];
+ o.innerHTML=`<svg><path fill="none" stroke="var(--i3)" stroke-width="2"/>${A.map((_,i)=>`<circle fill="${off[i]?"var(--p)":"var(--k)"}" stroke="${off[i]?"var(--i3)":"none"}" stroke-width="1.5" r="0"/>`).join("")}</svg><div class="say" style="top:${Y+Math.min(H*.12,W*.13)+10}px;opacity:0"><small>${d.title}</small>정리된 회고록이 있습니다.</div>`;
+ const P=o.querySelector("path"),C=[...o.querySelectorAll("circle")],say=o.querySelector(".say"),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const put=t=>{const m=A.map((a,i)=>mix(a,B[i],t));P.setAttribute("d",curve([...L0.map((a,i)=>{const u=Math.min(1,t*2.4);return mix(a,m[0],u)}),...m,...R0.map((a,i)=>{const z=m[n-1],y=m[n-2],k=[3,14][i];return mix(a,[z[0]+(z[0]-y[0])*k,z[1]+(z[1]-y[1])*k],Math.min(1,t*2.4))})].map(q=>q.map(v=>+v.toFixed(2)))));C.forEach((c,i)=>{c.setAttribute("cx",m[i][0]);c.setAttribute("cy",m[i][1])})};put(0);
+ const chk=()=>{if(id!==run)throw"stop"},wait=async ms=>{const t=performance.now();while(!skip&&performance.now()-t<ms){await new Promise(r=>setTimeout(r,16));chk()}chk()},tw=async(ms,f,e=ez)=>{const t=performance.now();for(;;){chk();const k=skip?1:Math.min(1,(performance.now()-t)/ms);f(e(k));if(k>=1)return;await new Promise(r=>requestAnimationFrame(r))}};
+ const an=(e,k,ms,dl=0)=>e.animate(k,{duration:skip?1:ms,delay:skip?0:dl,easing:OUT,fill:"both"}),UP=[{opacity:0,transform:"translateY(14px)",visibility:"visible"},{opacity:1,transform:"none",visibility:"visible"}];
+ try{an(P,[{clipPath:"inset(-900px 50%)"},{clipPath:"inset(-900px -5%)"}],900);
+  C.forEach((c,i)=>{const r=B[i][2]*1.15;wait(350+i*420/n).then(()=>tw(420,t=>c.setAttribute("r",r*t*(1+.8*Math.sin(t*Math.PI))),t=>t)).catch(()=>{})});
+  an(say,UP,500,650);await wait(2050);an(say,[{opacity:1},{opacity:0}],240);await wait(120);
+  const mv=tw(1050,put);C.forEach((c,i)=>{c.style.transition="r .8s";c.setAttribute("r",B[i][2])});
+  await wait(560);an($(".sent"),[{visibility:"visible",clipPath:"inset(-10% 100% -10% 0)"},{visibility:"visible",clipPath:"inset(-10% -2% -10% 0)"}],820);$$(".bar>*").forEach(e=>an(e,UP,450,200));
+  await mv;$$(".day").forEach((e,i)=>{an(e,[{visibility:"visible"},{visibility:"visible"}],1);[...e.children].forEach(x=>x.matches(".dot")||an(x,UP,420,i*40))});$$(".sec").forEach((e,i)=>an(e,UP,460,200+i*60));an($(".ok"),UP,460,300);const sp=$(".spine");an(sp,[{visibility:"visible",opacity:0},{visibility:"visible",opacity:1}],400);an(o,[{opacity:1},{opacity:0}],420,80);await wait(800)}catch(e){if(e!=="stop")throw e;return}
+ doc.classList.remove("intro");o.remove();me.getAnimations({subtree:true}).forEach(a=>{if(!(a instanceof CSSTransition))a.cancel()});skip=false;read()}
+function ui(){document.querySelectorAll(".sg button").forEach(b=>b.setAttribute("aria-pressed",S[b.parentNode.dataset.g]===b.dataset.v))}
+document.querySelectorAll(".sg button").forEach(b=>b.onclick=()=>{const g=b.parentNode.dataset.g;S[g]=b.dataset.v;ui();if(g==="light")doc.classList.toggle("light",!!S.light);else play()});document.querySelector(".go").onclick=play;
+const F=document.getElementById("full");if(document.fullscreenEnabled){F.hidden=false;F.onclick=()=>box.requestFullscreen().then(()=>setTimeout(play,250)).catch(()=>F.hidden=true)}
+make();ui();document.fonts.ready.then(play);
+</script></body></html>

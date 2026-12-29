@@ -1,0 +1,225 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>요약 회고록 디자인 다듬은 6개</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/700.css">
+<style>/* 요약 회고록 문서. A4 비율(640×905). 색은 회고 종류 색 하나만 쓴다. */
+.pp{--p:#121317;--i:#f7f8f8;--i2:#d0d6e0;--i3:#9298a3;--l:#2a2c33;position:relative;width:640px;height:905px;overflow:hidden;background:var(--p);color:var(--i);border-radius:3px;box-shadow:0 0 0 1px var(--l);font:400 15px/1.65 "Pretendard",Inter,system-ui,sans-serif;letter-spacing:-.1px;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+.pp,.pp *{box-sizing:border-box}
+.pp.k-w{--k:oklch(78% .11 172);--w:oklch(24% .035 172)}
+.pp.k-m{--k:oklch(81% .12 78);--w:oklch(25% .035 78)}
+.pp.k-y{--k:oklch(75% .13 5);--w:oklch(25% .04 5)}
+.pp.light{--p:#f7f8fa;--i:#16171c;--i2:#383b45;--i3:#666a76;--l:#d9dce3}
+.pp.light.k-w{--k:oklch(48% .1 172);--w:oklch(92% .04 172)}
+.pp.light.k-m{--k:oklch(52% .11 70);--w:oklch(93% .05 80)}
+.pp.light.k-y{--k:oklch(52% .16 8);--w:oklch(93% .035 5)}
+.pp :is(h1,h2,p,ul){margin:0;padding:0}
+.pp h1{font-weight:700;line-height:1.2;letter-spacing:-.8px}
+.pp h2{font-size:15px;font-weight:600;line-height:1.65;color:var(--i);letter-spacing:-.2px}
+.pp ul{list-style:none;display:grid;gap:7px}
+.pp li{position:relative;padding-left:16px;color:var(--i2)}
+.pp li::before{content:"";position:absolute;left:0;top:.78em;width:7px;height:1.5px;background:var(--k)}
+.pp li.ck{padding-left:24px}
+.pp li.ck::before{width:14px;height:14px;top:.35em;background:none;border:1.5px solid var(--i3);border-radius:4px}
+.pp p{color:var(--i2)}
+.pp blockquote{margin:0;color:var(--i)}
+.pp .mono{font-family:"Commit Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.pp .kd{color:var(--k);font-weight:600}
+.pp{font-size:16px}.pp h2{font-size:16px}.pp ul{gap:10px}.pp li,.pp p{text-wrap:pretty}
+.pp .top{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+.pp .top b{font-weight:600}.pp .top .mono{color:var(--i2)}
+.pp .sent{font-weight:700;color:var(--i);letter-spacing:-1.6px;line-height:1.32;text-wrap:balance}
+.pp .sent em{font-style:normal;color:var(--k)}
+.pp .day{position:relative}.pp .dot{position:absolute;display:block;border-radius:50%;background:var(--k)}
+.pp .off .dot{background:var(--p);box-shadow:inset 0 0 0 1.5px var(--i3)}
+.pp .two{display:grid;grid-template-columns:1fr 1fr;gap:32px 36px}
+.pp .sec h2{margin-bottom:10px}
+/* 1 한 문장: 여백 — 색 면을 없애고 문장 속 핵심만 색으로 */
+.e1{padding:48px}
+.e1 .sent{font-size:54px;letter-spacing:-2.6px;line-height:1.28;margin:78px 0 0;min-height:290px}
+.e1 .sec{display:grid;grid-template-columns:130px 1fr;padding:24px 0;border-top:1px solid var(--l)}
+.e1 .sec h2{margin:0}
+/* 2 한 문장: 가운데 — 지난 일 위, 문장 가운데, 다음 일 아래 */
+.e2{padding:48px 0}
+.e2>*{padding-left:48px;padding-right:48px}
+.e2 .two{margin:50px 0 46px;min-height:170px}
+.e2 .sent{background:var(--w);font-size:42px;letter-spacing:-1.8px;padding-top:54px;padding-bottom:58px}
+.e2 .nx{margin-top:44px;display:grid;grid-template-columns:130px 1fr}
+.e2 .nx li{font-size:18px;color:var(--i);padding-left:28px}
+/* 3 하루씩: 줄 — 많이 한 날은 줄이 높다 */
+.e3{padding:48px}
+.e3 h1{font-size:36px;letter-spacing:-1.2px}
+.e3 .sent{font-size:20px;font-weight:500;letter-spacing:-.4px;line-height:1.5;margin:12px 0 26px;color:var(--i2)}
+.e3 .sent em{color:var(--i);font-weight:600}
+.e3 .days{border-top:1.5px solid var(--i);margin-bottom:32px}
+.e3 .day{display:grid;grid-template-columns:104px 1fr auto;align-items:center;border-bottom:1px solid var(--l);min-height:calc(44px + var(--v)*7px)}
+.e3 .day.off{min-height:28px}
+.e3 .day b{font:700 30px/1 "Commit Mono",monospace;letter-spacing:-1px;color:var(--k)}
+.e3 .day b small{font:500 14px/1 "Pretendard",sans-serif;letter-spacing:0;color:var(--i2);margin-left:8px}
+.e3 .day.off b{font-size:15px;color:var(--i3);letter-spacing:0}.e3 .day.off b small{color:var(--i3)}
+.e3 .day>span{color:var(--i);font-weight:500}
+.e3 .tk{display:flex;gap:4px}.e3 .tk i{width:4px;height:16px;border-radius:1px;background:var(--k)}
+.e3.k-y .day{min-height:29px}.e3.k-y .day b{font-size:17px}.e3.k-y .tk{display:none}.e3.k-y .days{margin-bottom:24px}
+.e3.k-y .day>span{font-size:15px}
+.e3 .two{gap:22px 36px}.e3 .sec{font-size:15px}
+/* 4 하루씩: 이어지는 선 — 지난 날에서 다음 일로 선이 이어진다 */
+.e4{padding:48px}
+.e4 h1{font-size:36px;letter-spacing:-1.2px}
+.e4 .sent{font-size:20px;font-weight:500;letter-spacing:-.4px;line-height:1.5;margin:10px 0 34px;color:var(--i2)}
+.e4 .sent em{color:var(--i);font-weight:600}
+.e4 .tl{position:relative;padding-left:136px}
+.e4 .spine{position:absolute;left:108px;top:10px;bottom:0;width:2px;background:var(--k)}
+.e4 .day{min-height:41px;color:var(--i)}
+.e4 .day b{position:absolute;right:calc(100% + 46px);white-space:nowrap;font:700 20px/1.3 "Commit Mono",monospace;color:var(--i)}
+.e4 .day b small{font:500 14px/1 "Pretendard",sans-serif;color:var(--i2);margin-right:7px}
+.e4 .off b,.e4 .off b small{color:var(--i3);font-weight:400}
+.e4 .dot{left:-33px;top:6px;width:12px;height:12px;box-shadow:0 0 0 4px var(--p)}
+.e4 .off .dot{left:-31px;top:8px;width:8px;height:8px;background:var(--k);box-shadow:0 0 0 3px var(--p);opacity:.45}
+.e4 .secs{padding:14px 0 26px;display:grid;gap:22px}
+.e4 .nx{position:relative;padding-left:136px}
+.e4 .nx::before{content:"";position:absolute;left:108px;top:0;bottom:14px;border-left:2px dashed var(--i3)}
+.e4 .nx h2{position:absolute;right:calc(100% - 90px);white-space:nowrap;margin:0}
+.e4 .nx li{padding:0}.e4 .nx li::before{left:-34px;top:5px;border-radius:50%;background:var(--p);border-color:var(--k);box-shadow:0 0 0 4px var(--p)}
+.e4.k-y .day{min-height:27px;font-size:15px}.e4.k-y .day b{font-size:16px}.e4.k-y .dot{width:10px;height:10px;left:-32px}
+.e4.k-y .secs{padding:8px 0 20px;gap:14px}.e4.k-y .secs ul{gap:4px}.e4.k-y .sent{margin-bottom:24px}
+/* 5 합침: 문장 속 날짜 — 문장의 핵심이 어느 날 일인지 아래 날짜줄과 이어진다 */
+.e5{padding:48px}
+.e5 .sent{font-size:47px;letter-spacing:-2.2px;line-height:1.34;margin:58px 0 56px;min-height:186px}
+.e5 .sent sup{font:700 17px/1 "Commit Mono",monospace;letter-spacing:0;color:var(--k);vertical-align:1.25em;margin:0 3px 0 5px}
+.e5 .days{position:relative;display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:50px}
+.e5.k-m .days{grid-template-columns:repeat(5,1fr)}.e5.k-y .days{grid-template-columns:repeat(6,1fr);row-gap:26px}
+.e5 .spine{position:absolute;left:0;right:0;top:8px;height:1.5px;background:var(--l)}.e5 .spine.s2{top:auto;bottom:63px}
+.e5 .day{padding:28px 8px 0 0;font-size:14px;line-height:1.42;color:var(--i3);min-height:112px}
+.e5.k-y .day{min-height:72px}
+.e5 .day b{display:block;font-weight:600;font-size:15px;color:var(--i2);margin-bottom:3px}
+.e5 .day.ref{color:var(--i2)}.e5 .day.ref b{color:var(--k)}
+.e5 .dot{left:0;top:4px;width:9px;height:9px;background:var(--i3);box-shadow:0 0 0 4px var(--p)}
+.e5 .off .dot{background:var(--p);box-shadow:inset 0 0 0 1.5px var(--i3),0 0 0 4px var(--p)}
+.e5 .ref .dot{top:1px;width:15px;height:15px;background:var(--k)}
+.e5 .two{border-top:1px solid var(--l);padding-top:26px}
+.e5 .nx{margin-top:30px}
+/* 6 합침: 하루 끝에 한 문장 — 하루들이 내려와 문장이 되고 다음 일로 이어진다 */
+.e6{padding:48px}
+.e6 .tl{position:relative;margin-top:36px;padding-left:36px}
+.e6 .spine{position:absolute;left:7px;top:11px;height:calc(100% + 6px);width:2px;background:linear-gradient(var(--l),var(--k) 90%)}
+.e6 .day{display:grid;grid-template-columns:74px 1fr;min-height:34px;color:var(--i2)}
+.e6 .day b{font-weight:500;color:var(--i2)}.e6 .off b{color:var(--i3)}
+.e6 .dot{left:-33px;top:8px;width:10px;height:10px;box-shadow:0 0 0 4px var(--p)}
+.e6 .off .dot{width:6px;height:6px;left:-31px;top:10px;background:var(--i3);box-shadow:0 0 0 4px var(--p)}
+.e6 .big{position:relative;padding:22px 0 34px 36px}
+.e6 .big .sent{font-size:43px;letter-spacing:-2px;line-height:1.3}
+.e6 .big::before{content:"";position:absolute;left:0;top:42px;width:16px;height:16px;border-radius:50%;background:var(--k);box-shadow:0 0 0 5px var(--p);z-index:1}
+.e6 .big::after{content:"";position:absolute;left:7px;top:0;height:46px;width:2px;background:var(--k)}
+.e6 .aft{position:relative;padding-left:36px}
+.e6 .aft::before{content:"";position:absolute;left:7px;top:-84px;bottom:14px;border-left:2px dashed var(--l)}
+.e6 .nx{margin-top:32px}
+.e6 .nx li{padding:0;color:var(--i)}.e6 .nx li::before{left:-35px;top:5px;border-radius:50%;background:var(--p);border-color:var(--k);box-shadow:0 0 0 4px var(--p)}
+.e6.k-y .day{min-height:26px;font-size:15px}.e6.k-y .dot{top:7px}.e6.k-y .tl{margin-top:26px}.e6.k-y .big .sent{font-size:38px}.e6.k-m .day{min-height:42px}
+.e6.k-y .big{padding:16px 0 24px 36px}.e6.k-y .big::before{top:32px}.e6.k-y .nx{margin-top:22px}
+.e2 p.sent{padding:64px 48px 68px;font-size:46px;letter-spacing:-2px}.e2 .two{margin:56px 0 52px;min-height:186px}.e2 .nx{margin-top:54px}
+.e5 .sent{margin:50px 0 44px}.e5 .sent sup{margin:0 1px 0 4px}.e5 .day{padding-right:14px}.e5 .days{margin-bottom:38px}.e5 .nx{margin-top:26px}
+.e5.k-y .day{min-height:0;height:88px}.e5.k-y .days{row-gap:18px;margin-bottom:30px}.e5.k-y .spine.s2{bottom:auto;top:114px}.e5.k-y .sent{min-height:140px}.e5.k-m .day{min-height:92px}
+.pp :is(.big,.nx,.aft)::before,.pp .big::after{transition:opacity .45s}
+.pp.quiet :is(.big,.nx,.aft)::before,.pp.quiet .big::after{opacity:0}
+
+html,body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,"Pretendard",system-ui,sans-serif)}
+.ui{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+.sg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--muted,#f1f1f3);border-radius:var(--radius,8px);padding:3px}
+.sg button,.go{border:0;background:none;color:var(--muted-foreground,#5f6068);font:500 14px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}
+.sg button[aria-pressed=true]{background:var(--background,#fff);color:var(--foreground,#171717)}
+.go{background:#5e6ad2;color:#fff}
+button:focus-visible{outline:2px solid #828fff;outline-offset:1px}
+
+.th{display:grid;align-items:start;grid-template-columns:repeat(6,1fr);gap:12px;margin:12px 0}
+.th button{border:0;background:none;padding:0;color:var(--muted-foreground,#666);font:500 14px/1.4 inherit;font-family:inherit;cursor:pointer;text-align:center}
+.th .f{display:block;position:relative;aspect-ratio:640/905;overflow:hidden;border-radius:4px;margin-bottom:7px;outline:2px solid transparent;outline-offset:-2px}
+.th [aria-pressed=true]{color:var(--foreground,#171717)}.th [aria-pressed=true] .f{outline-color:#828fff}
+.th .pp{position:absolute;left:0;top:0;transform-origin:0 0}
+.big-w{background:#010102;border-radius:var(--radius,8px);padding:28px 16px;overflow:hidden}
+.big-w>div{margin:0 auto;position:relative}.big-w .pp{transform-origin:0 0}
+</style></head><body>
+<div class="ui"><div class="sg" data-g="kind"><button data-v="w">주간</button><button data-v="m">월간</button><button data-v="y">연간</button></div><div class="sg" data-g="light"><button data-v="">어두운 종이</button><button data-v="1">밝은 종이</button></div></div>
+<div class="th"></div><div class="big-w"><div></div></div>
+<script>const D=(()=>{
+const wd=["월","화","수","목","금","토","일"];
+const K={
+w:{cls:"k-w",ref:[2,4],kind:"주간 회고",title:"10월 4주차",period:"10/26 – 11/1",
+ md:`## 한 주 요약
+**알림 설정 API 연결**과 **월간 뷰 무한 스크롤**이 중심이었던 한 주.
+## 잘된 점
+- 스크롤 보정 로직을 공용으로 뽑아 주간과 월간이 같이 씀
+- 백엔드 요청 문서를 바로 써서 막힌 시간이 짧았음
+## 아쉬운 점
+- 경계 케이스 테스트 없이 머지함
+- 금요일에 리뷰가 몰림
+## 다음 주에
+- [ ] 머지 전에 경계 케이스 테스트 쓰기
+- [ ] 금요일 리뷰 몰림 줄이기
+- [ ] 캘린더 드래그 마무리`,
+ v:[1,3,2,0,4,0,1],lab:["26","27","28","29","30","31","1"],on:[0,1,1,0,1,0,1],
+ rail:["","지역별 로케일 16개 추가","알림 설정 API 연결","","월간 뷰 무한 스크롤","","그래프 문제 두 개, 다음 주 계획"]},
+m:{cls:"k-m",ref:[1,4],kind:"월간 회고",title:"10월",period:"2026.10",
+ md:`## 한 달 요약
+**설정 재디자인**에서 시작해 **캘린더 무한 스크롤**로 끝난 달.
+## 이달의 성과
+- 설정의 GitHub, 캘린더 연동 화면을 새로 만듦
+- 지역별 로케일 16개를 추가함
+- 월간 뷰를 세로 무한 스크롤로 바꿈
+## 배운 것
+- 백엔드에 물을 것은 문서로 먼저 쓰는 게 빠르다
+- 하드코딩 문자열은 lint 로 막는 게 제일 싸다
+## 다음 달 계획
+- [ ] 회고 페이지 개편
+- [ ] 캘린더 여러 개 관리`,
+ v:[1,2,0,0,3,2,1,2,4,0,0,1,3,2,2,1,0,0,2,3,4,1,2,0,0,1,3,2,0,4,0],
+ on:[1,1,0,0,1,1,0,1,1,0,0,0,1,1,0,0,0,0,0,1,1,0,1,0,0,0,1,1,0,1,0],
+ rows:[["1주차","연동 화면 뼈대 잡기"],["2주차","GitHub 연동 카드 재디자인"],["3주차","기간 눈금자, 설정 마무리"],["4주차","로케일 추가, 알림 설정 연결"],["5주차","월간 뷰 무한 스크롤"]]},
+y:{cls:"k-y",ref:[1,5],kind:"연간 회고",title:"2025년",period:"2025.1 – 12",
+ md:`## 한 해 요약
+**ARCHIVE**를 처음 만들고, **매일 쓰기** 시작한 해.
+## 올해의 성과
+- 할 일, 캘린더, 회고를 한 앱으로 묶음
+- 회고 212편을 씀
+- 첫 사용자를 받음
+## 성장한 부분
+- 만들기 전에 문서부터 쓰는 습관이 생김
+- 혼자 정하던 것을 리뷰로 넘기게 됨
+## 내년 목표
+- [ ] 주간 회고를 한 번도 빼먹지 않기
+- [ ] 모바일에서도 편하게 쓰기`,
+ v:[9,12,18,16,20,22,15,14,19,24,23,20],on:Array(12).fill(1),
+ rows:[["1월","아이디어 정리"],["2월","첫 화면 시안"],["3월","할 일 목록"],["4월","로그인과 계정"],["5월","캘린더 첫 버전"],["6월","일간 회고"],["7월","쉬어 가기"],["8월","드래그로 일정 옮기기"],["9월","AI 요약"],["10월","GitHub 연동"],["11월","첫 사용자"],["12월","한 해 정리"]]}
+};
+
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function parse(md){const out=[];let s=null;for(const l of md.split("\n")){let m;
+ if(m=l.match(/^#{1,3}\s+(.*)/)){s={h:m[1],items:[],ps:[]};out.push(s)}
+ else if(m=l.match(/^- \[[ x]\] (.*)/))s.items.push([m[1],1]);
+ else if(m=l.match(/^- (.*)/))s.items.push([m[1],0]);
+ else if(l.trim())s.ps.push(l)}
+ const lede=out[0]&&!out[0].items.length?out.shift().ps.join(" "):"";
+ // 체크박스가 있는 섹션은 "다음 일", 나머지는 "지난 일"
+ return{lede,past:out.filter(s=>!s.items.some(i=>i[1])),next:out.filter(s=>s.items.some(i=>i[1]))}}
+const ul=s=>s.ps.map(p=>`<p>${esc(p)}</p>`).join("")+(s.items.length?`<ul>${s.items.map(([t,c])=>`<li class="${c?"ck":""}">${esc(t)}</li>`).join("")}</ul>`:"");
+const sec=(s,c="")=>`<section class="sec in ${c}"><h2>${esc(s.h)}</h2><div>${ul(s)}</div></section>`;
+function days(k,d){if(k==="w")return d.lab.map((n,i)=>({n,w:wd[i],t:d.rail[i],v:d.v[i],on:d.on[i]||d.v[i]&&0}));
+ return d.rows.map((r,i)=>({n:r[0].replace(/\D/g,""),w:r[0].replace(/\d/g,""),t:r[1],v:k==="m"?[2,3,2,3,4][i]:1,on:1}))}
+const sent=(l,refs)=>{let i=0;return `<p class="sent in">${esc(l).replace(/\*\*(.+?)\*\*/g,(_,x)=>`<em class="ph" data-i="${refs?refs[i].i:""}">${x}</em>${refs?`<sup>${refs[i++].s}</sup>`:""}`)}</p>`};
+const day=(k,x,h,c="")=>`<div class="day ${x.on?"":"off"} ${c}" style="--v:${x.v}"><i class="dot"></i>${h}</div>`;
+const top=d=>`<div class="top in"><b>${d.title} 회고</b><span class="mono">${d.period}</span></div>`;
+const T={
+1:(k,d,m)=>top(d)+sent(m.lede)+[...m.past,...m.next].map(s=>sec(s)).join(""),
+2:(k,d,m)=>top(d)+`<div class="two">${m.past.map(s=>sec(s)).join("")}</div>`+sent(m.lede)+m.next.map(s=>sec(s,"nx")).join(""),
+3:(k,d,m,D)=>`<div class="in"><span class="kd">${d.kind}</span><h1>${d.title}</h1></div>`+sent(m.lede)+`<div class="days">${D.map(x=>`<div class="day ${x.on?"":"off"}" style="--v:${x.v}"><b class="dx">${x.n}<small>${x.w}</small></b><span class="dx">${x.t}</span><span class="tk dx">${x.on?"<i></i>".repeat(x.v):""}</span></div>`).join("")}</div><div class="two">${[...m.past,...m.next].map(s=>sec(s)).join("")}</div>`,
+4:(k,d,m,D)=>`<div class="in"><span class="kd">${d.kind}</span><h1>${d.title}</h1></div>`+sent(m.lede)+`<div class="tl"><i class="spine"></i>${D.map(x=>day(k,x,`<b class="dx">${k==="w"?`<small>${x.w}</small>${x.n}`:`${x.n}<small style="margin:0 0 0 3px">${x.w}</small>`}</b><span class="dx">${x.t}</span>`)).join("")}<div class="secs">${m.past.map(s=>sec(s)).join("")}</div></div>`+m.next.map(s=>sec(s,"nx")).join(""),
+5:(k,d,m,D)=>{const rf=d.ref.map(i=>({i,s:k==="w"?`${i===6?11:10}/${D[i].n}`:D[i].n+D[i].w}));return top(d)+sent(m.lede,rf)+`<div class="days"><i class="spine"></i>${k==="y"?'<i class="spine s2"></i>':""}${D.map((x,i)=>day(k,x,`<b class="dx">${k==="w"?x.w+" "+x.n:x.n+x.w}</b><span class="dx">${x.t}</span>`,d.ref.includes(i)?"ref":"")).join("")}</div><div class="two">${m.past.map(s=>sec(s)).join("")}</div>`+m.next.map(s=>sec(s,"nx")).join("")},
+6:(k,d,m,D)=>top(d)+`<div class="tl"><i class="spine"></i>${D.map(x=>day(k,x,`<b class="dx">${k==="w"?x.w+" "+x.n:x.n+x.w}</b><span class="dx">${x.t}</span>`)).join("")}</div><div class="big">${sent(m.lede)}</div><div class="aft"><div class="two">${m.past.map(s=>sec(s)).join("")}</div>${m.next.map(s=>sec(s,"nx")).join("")}</div>`
+};
+return{K,make(no,kind,light){const d=K[kind],e=document.createElement("article");e.className=`pp e${no} ${d.cls}${light?" light":""}`;e.innerHTML=T[no](kind,d,parse(d.md),days(kind,d));return e}};
+})();
+
+const N=["한 문장 · 여백","한 문장 · 가운데","하루씩 · 줄","하루씩 · 이어지는 선","합침 · 문장 속 날짜","합침 · 하루 끝 문장"],S={no:6,kind:"w",light:""},th=document.querySelector(".th"),bw=document.querySelector(".big-w"),bi=bw.firstChild;
+function draw(){th.innerHTML="";N.forEach((n,i)=>{const b=document.createElement("button");b.setAttribute("aria-pressed",S.no===i+1);b.innerHTML=`<span class="f"></span>${n}`;b.firstChild.append(D.make(i+1,S.kind,S.light));b.onclick=()=>{S.no=i+1;draw()};th.append(b)});
+bi.replaceChildren(D.make(S.no,S.kind,S.light));document.querySelectorAll(".sg button").forEach(b=>b.setAttribute("aria-pressed",S[b.parentNode.dataset.g]===b.dataset.v));fit()}
+function fit(){th.querySelectorAll(".f").forEach(f=>f.firstChild.style.transform=`scale(${f.clientWidth/640})`);const s=Math.min(1,(bw.clientWidth-32)/640);bi.style.width=640*s+"px";bi.style.height=905*s+"px";bi.firstChild.style.transform=`scale(${s})`}
+document.querySelectorAll(".sg button").forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.g]=b.dataset.v;draw()});
+new ResizeObserver(fit).observe(document.body);draw();
+</script></body></html>
