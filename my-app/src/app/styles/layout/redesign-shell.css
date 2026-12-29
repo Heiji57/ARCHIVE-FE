@@ -21,7 +21,7 @@
   gap: 8px;
   height: 32px;
   padding: 0 12px;
-  font: 400 13px/1.45 var(--font);
+  font: 400 14px/1.45 var(--font);
   letter-spacing: normal;
   color: var(--ink);
   background: var(--s4);
@@ -40,19 +40,20 @@
   font-weight: 600;
 }
 
-/* 빗금이 패널 폭 — 패널(pet-panel.css)과 비우는 자리가 같이 쓴다 */
+/* 셸 치수. 셸 밖에 고정으로 뜨는 패널(알림, 빗금이)도 같은 값을 써서 어긋나지 않는다 */
 :root {
+  --sh-top: 52px;
+  --sh-strip: 48px;
   --sh-pet: 400px;
 }
 
 /* ---------- 바탕 배치 ---------- */
 .sh-app {
-  --sh-side: 232px;
+  --sh-side: 248px;
   --sh-rp: 320px;
-  --sh-strip: 44px;
   display: grid;
   grid-template-columns: var(--sh-side) minmax(0, 1fr);
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: var(--sh-top) minmax(0, 1fr);
   height: calc(100vh - var(--sh-demo-h, 0px));
   height: calc(100dvh - var(--sh-demo-h, 0px));
   margin-top: var(--sh-demo-h, 0px);
@@ -98,13 +99,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--line2);
   border-radius: var(--r);
   color: var(--ink2);
   background: var(--s1);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   transition: background 0.12s, border-color 0.12s;
 }
@@ -129,8 +130,8 @@
 .sh-ibtn {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--r);
   color: var(--ink3);
   flex: none;
@@ -155,8 +156,8 @@
 }
 .sh-av {
   overflow: hidden;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   flex: none;
   border-radius: 50%;
   background: var(--s4);
@@ -181,7 +182,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 10px 12px 0;
+  padding: 12px 12px 0;
   overflow: auto;
   background: var(--s1);
   border-right: 1px solid var(--line);
@@ -209,8 +210,8 @@
 }
 .sh-ws-c {
   margin-left: auto;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 .sh-side-in {
   display: flex;
@@ -293,7 +294,7 @@
 }
 .sh-title {
   margin: 0 6px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -306,12 +307,12 @@
   flex: none;
 }
 .sh-tabs a {
-  height: 48px;
-  padding: 0 10px;
+  height: var(--sh-top);
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   color: var(--ink3);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .sh-tabs a:hover {
@@ -331,9 +332,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  width: 30px;
-  height: 30px;
-  padding: 0 7px;
+  width: 34px;
+  height: 34px;
+  padding: 0 9px;
   border-radius: 999px;
   overflow: hidden;
   color: var(--ink3);
@@ -346,7 +347,7 @@
   flex: none;
 }
 .sh-search-l {
-  font-size: 13px;
+  font-size: 14px;
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -389,8 +390,8 @@
 }
 .sh-strip-b {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: var(--r);
@@ -401,6 +402,8 @@
   color: var(--ink);
 }
 .sh-strip-b svg {
+  width: 20px;
+  height: 20px;
   transition: transform 0.12s ease-out;
 }
 .sh-strip-b:active svg {
@@ -462,7 +465,7 @@
 .sh-rp-tabs {
   display: flex;
   margin: 0 -12px;
-  padding: 0 8px;
+  padding: 0 6px;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
@@ -474,9 +477,9 @@
   align-items: center;
   gap: 4px;
   flex: none;
-  height: 34px;
+  height: 38px;
   padding: 0 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   white-space: nowrap;
 }
@@ -525,13 +528,13 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 8px;
   margin: 0 -4px;
   border-radius: var(--r2);
   color: var(--ink2);
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
 }
 .um-btn:hover,
 .um-btn[aria-expanded="true"] {
@@ -576,7 +579,7 @@
   background: var(--s2);
   box-shadow: 0 12px 32px var(--um-shadow);
   color: var(--ink);
-  font: 400 13px/1.45 var(--font);
+  font: 400 14px/1.45 var(--font);
   letter-spacing: normal;
   animation: um-in 0.12s ease-out;
 }
@@ -601,7 +604,7 @@
   flex-direction: column;
 }
 .um-menu small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .um-menu :is(button, .um-a):hover {
@@ -632,7 +635,7 @@
   flex: none;
   width: 32px;
   height: 32px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .um-me b {
   font-size: 14px;
@@ -658,7 +661,7 @@
   font-size: 14px;
 }
 .um-bye p span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   line-height: 1.5;
 }
@@ -697,7 +700,7 @@
   background: var(--s2);
   color: var(--ink);
   box-shadow: 0 16px 40px var(--um-shadow);
-  font: 400 13px/1.45 var(--font);
+  font: 400 14px/1.45 var(--font);
   letter-spacing: normal;
 }
 .um-keys::backdrop {
@@ -760,9 +763,9 @@
 .nt-p {
   position: fixed;
   z-index: 70;
-  top: calc(48px + var(--sh-demo-h, 0px));
+  top: calc(var(--sh-top) + var(--sh-demo-h, 0px));
   bottom: 0;
-  right: 44px;
+  right: var(--sh-strip);
   width: 320px;
   display: flex;
   flex-direction: column;
@@ -788,11 +791,11 @@
   font-weight: 600;
 }
 .nt-h small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nt-tx {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
   border-radius: 4px;
 }
@@ -826,10 +829,10 @@
 }
 .nt-tabs button,
 .cp-tabs button {
-  height: 28px;
+  height: 32px;
   padding: 0 8px;
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nt-tabs button:hover,
@@ -898,14 +901,14 @@
   overflow-wrap: break-word;
 }
 .nt-b span {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--ink2);
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 .nt-b small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nt-n.read .nt-b b {
@@ -928,7 +931,7 @@
   padding: 0 8px;
   border: 1px solid var(--line2);
   border-radius: var(--r);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink);
 }
 .nt-a:hover {
@@ -956,7 +959,7 @@
   font-size: 14px;
 }
 .nt-e small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nt-f {
@@ -968,7 +971,7 @@
   border-top: 1px solid var(--line2);
 }
 .nt-f small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .nt-p :is(button, a):focus-visible {
@@ -1043,7 +1046,7 @@
 }
 .cp-h {
   padding: 8px 8px 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .cp-e {
@@ -1088,7 +1091,7 @@
 }
 .cp-dlg li small {
   flex: none;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .cp-f {
@@ -1096,7 +1099,7 @@
   gap: 16px;
   padding: 8px 16px;
   border-top: 1px solid var(--line2);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .cp-f span {
@@ -1145,7 +1148,7 @@
 }
 .ss-t {
   margin: var(--ag-s1) var(--ag-s2) 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ag-ink-3);
 }
@@ -1153,7 +1156,7 @@
   display: flex;
   align-items: center;
   gap: var(--ag-s2);
-  height: 32px;
+  height: 36px;
   padding: 0 var(--ag-s3);
   border: 1px solid var(--ag-ink-4);
   border-radius: var(--ag-r);
@@ -1188,12 +1191,12 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0 8px;
   border-radius: var(--r);
   color: var(--ink3);
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
 }
 .ss-list button:hover {
   background: var(--s3);
@@ -1307,7 +1310,7 @@
   .sh-rp {
     position: fixed;
     z-index: 60;
-    top: calc(48px + var(--sh-demo-h, 0px));
+    top: calc(var(--sh-top) + var(--sh-demo-h, 0px));
     bottom: 0;
     right: var(--sh-strip);
     width: min(var(--sh-rp), calc(100vw - var(--sh-strip) - 52px));
@@ -1346,8 +1349,8 @@
   /* 좁은 화면은 펼치지 않고 돋보기만 */
   .sh-search:hover,
   .sh-search:focus-visible {
-    width: 30px;
-    padding: 0 7px;
+    width: 34px;
+    padding: 0 9px;
   }
   .sh-search:hover .sh-search-l {
     opacity: 0;

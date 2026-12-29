@@ -26,7 +26,7 @@
   --mono: "Commit Mono",ui-monospace,"SF Mono",Menlo,monospace;
   --r: 6px;
   --r2: 8px;
-  --hh: 48px;
+  --hh: 56px;
 
   /* retro-cards.css — 회고 카드: 표면과 회고 종류 색(d 일간, w 주간, m 월간, y 연간) */
   --rc-font: var(--font);

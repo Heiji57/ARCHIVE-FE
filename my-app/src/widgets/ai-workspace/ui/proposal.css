@@ -6,7 +6,7 @@
   gap: 16px;
   min-width: 0;
   padding: 24px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.55;
   letter-spacing: -0.2px;
   color: var(--ink);
@@ -29,7 +29,7 @@
 }
 .pr-h h3 {
   min-width: 0;
-  font: 600 17px/1.45 var(--font);
+  font: 600 16px/1.45 var(--font);
   color: var(--ink);
   text-wrap: pretty;
 }
@@ -38,7 +38,7 @@
   padding: 1px 8px;
   border: 1px solid var(--ag-rule-strong);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ag-ink-2);
   white-space: nowrap;
 }
@@ -167,7 +167,7 @@
 .pr-text,
 .pr-fold {
   min-width: 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--ag-ink-2);
 }
@@ -258,7 +258,7 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 10px;
-  font: 500 15px var(--font);
+  font: 500 14px var(--font);
   color: var(--ag-ink-2);
   white-space: nowrap;
 }
@@ -336,7 +336,7 @@
   font-size: 16px;
 }
 .pr[data-compact] :is(.pr-badge, .pr-fold summary, .pr .df-skip) {
-  font-size: 12px;
+  font-size: 14px;
 }
 .pr[data-compact] .pr-sum {
   color: var(--ink);

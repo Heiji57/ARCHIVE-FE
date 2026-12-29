@@ -72,7 +72,7 @@ body[data-dnd-dragging] .day-block:hover {
   flex-shrink: 0;
 }
 .drag-ghost-date {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-body-muted);
   font-variant-numeric: tabular-nums;
 }
