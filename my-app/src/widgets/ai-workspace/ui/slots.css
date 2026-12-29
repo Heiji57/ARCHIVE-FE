@@ -17,11 +17,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
+  height: 28px;
   padding: 0 10px;
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
   white-space: nowrap;
 }
@@ -48,7 +48,7 @@
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 .sl-dh b {
   flex: none;
@@ -60,13 +60,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .sl-cnt {
   flex: none;
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 
@@ -81,8 +81,8 @@
 }
 .sl-t {
   flex: none;
-  width: 96px;
-  font: 400 12px var(--mono);
+  width: 108px;
+  font: 400 14px var(--font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -91,7 +91,7 @@
   align-items: baseline;
   gap: 10px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
 }
 .sl-ctx .sl-n {
@@ -101,8 +101,8 @@
   white-space: nowrap;
 }
 .sl-gap {
-  padding-left: 106px;
-  font-size: 11px;
+  padding-left: 118px;
+  font-size: 14px;
   color: var(--ink4);
 }
 
@@ -129,7 +129,7 @@
   box-shadow: 0 0 0 3px var(--sl-bg, var(--canvas));
 }
 .sl-new .sl-t {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--primary-h);
 }
 .sl-new[data-clash]::before {
@@ -168,23 +168,23 @@
   overflow-wrap: anywhere;
 }
 .sl-from {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink4);
   text-decoration: line-through;
 }
 .sl-clash {
   flex: none;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--warn);
 }
 .sl-tg {
   flex: none;
   align-self: center;
-  height: 22px;
+  height: 26px;
   padding: 0 8px;
   border: 1px solid var(--line2);
   border-radius: 5px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .sl-tg[aria-pressed="true"] {
@@ -209,7 +209,7 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
   text-align: left;
 }
@@ -229,7 +229,7 @@
 .sl-fold small {
   flex: none;
   color: var(--ink3);
-  font-size: 12px;
+  font-size: 14px;
 }
 .sl-dots {
   flex: none;
@@ -248,7 +248,7 @@
 }
 .sl-note {
   margin: -8px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 
@@ -275,10 +275,10 @@
   .ag-res .sl-dh {
     flex-direction: column;
     gap: 2px;
-    font-size: 15px;
+    font-size: 14px;
   }
   .ag-res .sl-dh b {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--ink);
   }
   .ag-res .sl-dh small,
@@ -306,7 +306,7 @@
   color: var(--ag-ink-3);
 }
 .ag-res .sl-new {
-  font-size: 16px;
+  font-size: 14px;
 }
 .ag-res .sl-new::before {
   top: 10px;

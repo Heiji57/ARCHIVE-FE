@@ -23,8 +23,8 @@ import { setBoardViewport } from "../model/boardViewport";
 import { onColumn, sortDay } from "../model/sortDay";
 import { BoardCard } from "./BoardCard";
 
-/** 열 너비(시안 COLW). */
-const COLW = 272;
+/** 열 너비. todo-board.css 의 .bd-col 과 같아야 한다. */
+const COLW = 288;
 /** 끝에서 이만큼 열 안쪽에 닿으면 늘린다. */
 const EDGE = 3;
 /** 한 번에 늘리는 날 수(시안 CH). */

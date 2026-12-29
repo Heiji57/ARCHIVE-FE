@@ -116,7 +116,7 @@ export function EventCard({
 
   if (variant === "week") {
     const h = layout?.height ?? 40;
-    const size = h < 40 ? "xs" : h < 76 ? "sm" : "";
+    const size = h < 40 ? "xs" : h < 84 ? "sm" : "";
     const lanes = layout?.lanes ?? 1;
     const lane = layout?.lane ?? 0;
     return (

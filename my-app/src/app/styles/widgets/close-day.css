@@ -84,7 +84,7 @@
   padding: 8px 12px;
   border-radius: var(--r);
   background: var(--s1);
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
 }
 .cd-trail span {
@@ -128,7 +128,7 @@
   overflow-wrap: anywhere;
 }
 .cd .cd-info {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .cd-opts {
@@ -152,11 +152,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
 }
 .cd-opts small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .cd-opts small.soon {
@@ -177,7 +177,7 @@
 .cd-lnk {
   align-self: flex-start;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--primary-h);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -186,7 +186,7 @@
   padding: 14px 16px;
   border: 1px dashed var(--line2);
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .cd .cd-undo {
@@ -197,7 +197,7 @@
   padding: 8px 10px;
   border-radius: var(--r);
   background: var(--s1);
-  font-size: 13px;
+  font-size: 14px;
 }
 .cd-undo span {
   min-width: 0;
@@ -210,10 +210,10 @@
   align-items: center;
   gap: 6px;
   flex: none;
-  height: 26px;
+  height: 28px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--primary-h);
 }
@@ -230,7 +230,7 @@
   flex: 1;
   align-self: center;
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 .cd-foot .sh-btn svg {
@@ -244,7 +244,7 @@
   border-radius: var(--r);
   background: var(--s1);
   white-space: pre-wrap;
-  font: 400 13px/1.6 var(--font);
+  font: 400 14px/1.6 var(--font);
   color: var(--ink2);
 }
 

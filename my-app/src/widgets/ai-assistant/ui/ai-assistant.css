@@ -97,7 +97,7 @@
   border-radius: 16px;
   background: var(--s2, #1e1e24);
   outline: 0;
-  font: 15px/1.6 var(--font, sans-serif);
+  font: 14px/1.6 var(--font, sans-serif);
   color: var(--ink, #f0f0f5);
   transition: border-color 0.12s;
 }
@@ -228,12 +228,12 @@
   align-items: baseline;
   gap: 8px;
   padding: 14px 20px 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3, #888);
 }
 
 .ag-res-h b {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink, #f0f0f5);
 }
@@ -266,7 +266,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2, #ccc);
 }
 
@@ -289,13 +289,13 @@
 .ap-tb {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .ap-tb th {
   padding: 0 8px 6px;
   border-bottom: 1px solid var(--line2, #444);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink4, #555);
   text-align: left;
@@ -345,7 +345,7 @@
 
 .ap-clash {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--warn, #f4c542);
 }
 
@@ -355,7 +355,7 @@
   padding: 0 8px;
   border: 1px solid var(--line2, #444);
   border-radius: var(--r, 6px);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3, #888);
   background: none;
   cursor: pointer;
@@ -387,18 +387,18 @@
 .ap-msg {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink3, #888);
 }
 
 .ap-msg a { color: var(--primary-h, #7c6af5); }
 
 .ap-b {
-  height: 32px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid var(--line2, #444);
   border-radius: var(--r, 6px);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2, #ccc);
   background: none;
   cursor: pointer;
@@ -486,5 +486,5 @@
 @media (max-width: 375px) {
   .ag-home { padding: 0 12px 10vh; }
   .ag-sug { gap: 6px; }
-  .ag-sug button { font-size: 13px; padding: 0 10px; }
+  .ag-sug button { font-size: 14px; padding: 0 10px; }
 }
