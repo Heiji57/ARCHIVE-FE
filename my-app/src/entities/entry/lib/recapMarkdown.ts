@@ -110,8 +110,19 @@ export function recapCardText(md: string): string {
   return stripRefs(recapTitle(md) === null ? md : md.replace(/^\s*#\s+.*$/m, "").trimStart());
 }
 
-/** 기록이 없는 기간의 안내 문구(서버 summary_empty_defaults): 제목, 목록, 굵은 글씨가 없는 한 줄 이하. */
+/** 기록이 없는 기간의 안내 문구. 서버 summary_empty_defaults.py 와 같다(없는 언어는 en). */
+const EMPTY_TEXT: Record<string, string> = {
+  ko: "이 기간에 기록된 회고가 없습니다.",
+  en: "No retrospectives were recorded in this period.",
+  ja: "この期間に記録された振り返りはありません。",
+  zh: "此期间没有记录的回顾。",
+};
+const EMPTY_TEXTS = new Set(Object.values(EMPTY_TEXT));
+
+export const emptySummaryText = (locale: string): string => EMPTY_TEXT[locale.split("-")[0]] ?? EMPTY_TEXT.en;
+
+/** 기록이 없는 기간인지. 전에 한 줄로 고쳐 둔 요약은 내용이 있는 글이므로 문구가 같을 때만이다. */
 export function isEmptySummary(md: string): boolean {
-  const kept = md.split(/\r?\n/).filter((l) => l.trim());
-  return kept.length === 0 || (kept.length === 1 && !/^\s*(#|[-*+]\s|\d+\.\s|>|\|)|\*\*/.test(kept[0]));
+  const text = md.trim();
+  return !text || EMPTY_TEXTS.has(text);
 }

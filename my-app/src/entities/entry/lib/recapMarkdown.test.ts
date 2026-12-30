@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEmptySummary, parseRecap, recapCardText, recapTitle, stripRefs } from "./recapMarkdown";
+import { emptySummaryText, isEmptySummary, parseRecap, recapCardText, recapTitle, stripRefs } from "./recapMarkdown";
 
 const NEW = `# 알림과 월간 뷰를 끝까지 마무리한 한 주
 **알림 설정 API 연결**(2026-10-28)과 **월간 뷰 무한 스크롤** (2026-10-30)이 중심이었던 한 주.
@@ -86,6 +86,8 @@ describe("그 밖에", () => {
   it("isEmptySummary", () => {
     expect(isEmptySummary("이 기간에 기록된 회고가 없습니다.")).toBe(true);
     expect(isEmptySummary("  \n")).toBe(true);
+    expect(["ko", "en", "ja", "zh-TW", "fr"].map((l) => isEmptySummary(emptySummaryText(l)))).toEqual([true, true, true, true, true]);
+    expect(isEmptySummary("이번 주는 푹 쉬었다.")).toBe(false); // 전에 한 줄로 고친 요약
     expect(isEmptySummary("- 하나")).toBe(false);
     expect(isEmptySummary("**한 일** 이 많았다")).toBe(false);
     expect(isEmptySummary("한 줄\n두 줄")).toBe(false);

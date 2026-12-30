@@ -712,7 +712,6 @@ export const vi: Dict = {
   "template.default.yearly": "## Thành quả năm nay\n\n\n## Cột mốc quan trọng\n\n\n## Tôi đã trưởng thành ra sao\n\n\n## Mục tiêu năm sau",
   "summary.mock.title": "Tóm tắt {kind} bởi AI",
   "summary.mock.highlights": "Điểm nổi bật",
-  "summary.mock.empty": "Không có bài nhìn lại nào trong khoảng thời gian này.",
   "auth.divider.or": "hoặc",
   "auth.error.network": "Vui lòng kiểm tra kết nối mạng.",
   "auth.error.unknown": "Đã xảy ra lỗi.",

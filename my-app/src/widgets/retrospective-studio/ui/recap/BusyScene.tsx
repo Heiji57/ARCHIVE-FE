@@ -9,6 +9,8 @@ import type { RecapStats } from "../../model/recap/recapStats";
 /** 고른 글자의 폭(시안 단위). 나머지는 남은 폭을 끝낸 일만큼 나눠 갖는다. */
 const BIG: Record<SummaryKind, number> = { weekly: 315, monthly: 290, yearly: 250 };
 const MAX_LINES = 4;
+/** 가장 작은 글자 크기(my-app/CLAUDE.md 10절). */
+const MIN_PX = 12;
 
 /** 가장 바빴던 날: 요일(주, 달) 글자가 끝낸 일만큼 커지고, 누르면 그날로 바뀐다. */
 export function BusyScene({ kind, stats, labels, delay, still, onOpen }: { kind: SummaryKind; stats: RecapStats; labels: UnitLabel[]; delay: number; still: boolean; onOpen: (e: JournalEntry, i: number) => void }) {
@@ -39,17 +41,19 @@ export function BusyScene({ kind, stats, labels, delay, still, onOpen }: { kind:
       [...el.children].forEach((row, r) => {
         const btns = [...row.children] as HTMLElement[];
         const ids = rows[r];
+        // 글자 폭은 크기에 비례하므로 숨은 100px 글자를 재서 나눈다.
+        const em = btns.map((b) => (b.querySelector("[data-m]") as HTMLElement).offsetWidth / 100 || 1);
+        const unit = el.clientWidth / 520 || 1;
         const w = glyphWidths(
           ids.map((i) => (sel < 0 ? 0 : stats.units[i].count)),
           ids.indexOf(sel),
           big,
           sel < 0 ? 0 : stats.max,
           long ? 1.2 : undefined,
+          em.map((m) => (m * MIN_PX) / unit),
         );
         btns.forEach((b, i) => {
-          // 글자 폭은 크기에 비례하므로 숨은 100px 글자를 재서 나눈다.
-          const m = (b.querySelector("[data-m]") as HTMLElement).offsetWidth / 100 || 1;
-          b.style.fontSize = `calc(${w[i] / m} * var(--u))`;
+          b.style.fontSize = `calc(${w[i] / em[i]} * var(--u))`;
         });
       });
     };

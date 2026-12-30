@@ -738,7 +738,6 @@ export const ja: Dict = {
   "template.default.yearly": "## 今年の成果\n\n\n## 主なマイルストーン\n\n\n## 成長した部分\n\n\n## 来年の目標",
   "summary.mock.title": "AI {kind}サマリー",
   "summary.mock.highlights": "主なメモ",
-  "summary.mock.empty": "この期間に書かれた振り返りはありません。",
   "auth.divider.or": "または",
   "auth.error.network": "ネットワーク接続を確認してください。",
   "auth.error.unknown": "不明なエラーが発生しました。",

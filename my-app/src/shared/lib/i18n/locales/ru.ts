@@ -712,7 +712,6 @@ export const ru: Dict = {
   "template.default.yearly": "## Достижения года\n\n\n## Ключевые вехи\n\n\n## В чём я вырос\n\n\n## Цели на следующий год",
   "summary.mock.title": "Итоги ИИ {kind}",
   "summary.mock.highlights": "Главное",
-  "summary.mock.empty": "За этот период не написано ни одной ретроспективы.",
   "auth.divider.or": "или",
   "auth.error.network": "Проверьте подключение к сети.",
   "auth.error.unknown": "Что-то пошло не так.",

@@ -743,7 +743,6 @@ export const en: Dict = {
   "template.default.yearly": "## This year's wins\n\n\n## Key milestones\n\n\n## How I grew\n\n\n## Goals for next year",
   "summary.mock.title": "AI {kind} summary",
   "summary.mock.highlights": "Highlights",
-  "summary.mock.empty": "No retrospectives were written in this period.",
   "auth.divider.or": "or",
   "auth.error.network": "Please check your network connection.",
   "auth.error.unknown": "Something went wrong.",

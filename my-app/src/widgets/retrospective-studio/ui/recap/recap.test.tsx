@@ -72,6 +72,13 @@ describe("글자 배치", () => {
     expect(w[3]).toBeGreaterThan(0);
   });
 
+  it("너무 좁아지는 글자는 가장 작은 폭을 지키고 한 줄의 폭은 그대로다", () => {
+    const w = glyphWidths([0, 5, 5, 0, 5, 0, 5], 4, 315, 5, 0.45, Array(7).fill(19));
+    expect(Math.min(...w)).toBe(19);
+    expect(w[4]).toBe(315);
+    expect(w.reduce((a, b) => a + b, 0) + 8 * 6).toBeCloseTo(520);
+  });
+
   it("고르기 전에는 모두 같은 폭이다", () => {
     expect(new Set(glyphWidths([0, 0, 0], -1, 315, 0)).size).toBe(1);
   });

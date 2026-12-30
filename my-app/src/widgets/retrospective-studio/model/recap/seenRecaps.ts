@@ -1,6 +1,8 @@
 /** 확인한 리캡 기록(서버 uiPreferences.seenRecaps)과 회고를 켰을 때 저절로 뜰 리캡 고르기. */
 import { isEmptySummary } from "@/entities/entry/lib/recapMarkdown";
 import type { JournalEntry } from "@/entities/entry/model/types";
+import { apiGetSettings } from "@/shared/api";
+import { isLiveApi } from "@/shared/lib/serverFeatures";
 import { addDays, fromDateKey, toDateKey } from "@/shared/lib/date";
 import { retroPeriod } from "../retroList";
 
@@ -18,10 +20,18 @@ export function readSeen(ui: Record<string, unknown>): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }
 
-/** 기록이 가득 찼으면 가장 오래된 것보다 앞선 기간은 이미 본 것으로 친다. */
+/** 서버의 지금 기록까지 합친 것. 오래 켜 둔 화면이 다른 기기의 기록을 모르거나 덮지 않게 한다. 못 읽으면 가진 것만. */
+export async function latestSeen(ui: Record<string, unknown>): Promise<string[]> {
+  const mine = readSeen(ui);
+  if (!isLiveApi()) return mine;
+  const server = await apiGetSettings().then((x) => readSeen(x.uiPreferences), () => []);
+  return [...new Set([...server, ...mine])];
+}
+
+/** 기록이 가득 찼으면 가장 오래된 것과 같거나 앞선 기간은 이미 본 것으로 친다(넣어도 바로 밀려난다). */
 export function isSeen(list: string[], key: string): boolean {
   if (list.includes(key)) return true;
-  return list.length >= MAX_SEEN && dateOf(key) < list.map(dateOf).reduce((a, b) => (a < b ? a : b));
+  return list.length >= MAX_SEEN && dateOf(key) <= list.map(dateOf).reduce((a, b) => (a < b ? a : b));
 }
 
 export function addSeen(list: string[], key: string): string[] {

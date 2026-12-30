@@ -712,7 +712,6 @@ export const th: Dict = {
   "template.default.yearly": "## ผลงานปีนี้\n\n\n## หมุดหมายสำคัญ\n\n\n## สิ่งที่เติบโตขึ้น\n\n\n## เป้าหมายปีหน้า",
   "summary.mock.title": "สรุป{kind}จาก AI",
   "summary.mock.highlights": "ไฮไลต์",
-  "summary.mock.empty": "ไม่มีบันทึกทบทวนในช่วงเวลานี้",
   "auth.divider.or": "หรือ",
   "auth.error.network": "โปรดตรวจสอบการเชื่อมต่อเครือข่าย",
   "auth.error.unknown": "เกิดข้อผิดพลาดบางอย่าง",

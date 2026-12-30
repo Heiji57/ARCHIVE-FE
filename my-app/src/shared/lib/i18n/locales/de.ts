@@ -712,7 +712,6 @@ export const de: Dict = {
   "template.default.yearly": "## Erfolge des Jahres\n\n\n## Wichtige Meilensteine\n\n\n## Wie ich gewachsen bin\n\n\n## Ziele für nächstes Jahr",
   "summary.mock.title": "KI-Zusammenfassung ({kind})",
   "summary.mock.highlights": "Highlights",
-  "summary.mock.empty": "In diesem Zeitraum wurden keine Retrospektiven geschrieben.",
   "auth.divider.or": "oder",
   "auth.error.network": "Bitte überprüfe deine Netzwerkverbindung.",
   "auth.error.unknown": "Etwas ist schiefgelaufen.",

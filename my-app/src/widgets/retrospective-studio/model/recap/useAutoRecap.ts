@@ -4,7 +4,7 @@ import type { JournalEntry } from "@/entities/entry/model/types";
 import { addDays, fromDateKey, toDateKey } from "@/shared/lib/date";
 import { useLatestRef } from "@/shared/lib/useLatestRef";
 import { useRetroStudio } from "../retroStudio";
-import { AUTO_DAYS, pickAutoRecap, readSeen } from "./seenRecaps";
+import { AUTO_DAYS, latestSeen, pickAutoRecap } from "./seenRecaps";
 
 const KINDS = ["weekly", "monthly", "yearly"] as const;
 
@@ -18,8 +18,16 @@ export function useAutoRecap(): boolean {
   const s = useRetroStudio();
   const [none, setNone] = useState(false);
   const done = useRef(false);
-  const now = useLatestRef({ entries: state.entries, ui: state.settings.uiPreferences, busy: s.params.view === "editor" || focusTarget !== null, open: s.openEntry, today: s.today, load: loadEntriesPage });
+  const now = useLatestRef({ entries: state.entries, ui: state.settings.uiPreferences, busy: s.area !== "retro" || s.params.view === "editor" || focusTarget !== null, open: s.openEntry, today: s.today, load: loadEntriesPage });
   const inList = s.area === "retro";
+  // 읽는 사이에 다른 화면으로 갔으면 열지 않는다.
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (done.current || !inList) return;
@@ -36,10 +44,10 @@ export function useAutoRecap(): boolean {
       const pages = await Promise.all(KINDS.map((retroType) => load({ retroType, page: 1, size: 5, from, to: today })));
       return pages.some((p) => p === null) ? now.current.entries : pages.flatMap((p) => p?.items ?? []);
     };
-    read()
-      .then((entries) => {
-        if (now.current.busy) return;
-        const hit = pickAutoRecap(entries, readSeen(now.current.ui), today);
+    Promise.all([read(), latestSeen(now.current.ui)])
+      .then(([entries, seen]) => {
+        if (!here.current || now.current.busy) return;
+        const hit = pickAutoRecap(entries, seen, today);
         if (hit) now.current.open(hit.id);
         else setNone(true);
       })

@@ -230,7 +230,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 자동 refresh 재시도 없이 즉시 로그아웃 + 보안 모달을 띄운다.
   useEffect(() => {
     setSessionInvalidatedHandler(() => {
-      dispatch({ type: "auth/logout" });
+      dispatch({ type: "auth/logout", payload: { dropSummaries: USE_API } });
       setSecurityLogout(true);
     });
     return () => setSessionInvalidatedHandler(null);
@@ -532,7 +532,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (user) {
         dispatch({ type: "auth/login", payload: { user, rememberMe: true } });
       } else {
-        dispatch({ type: "auth/logout" });
+        dispatch({ type: "auth/logout", payload: { dropSummaries: USE_API } });
       }
     });
   }, []);
@@ -1947,7 +1947,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         templateQueue.flushAll();
         void apiLogout();
       }
-      dispatch({ type: "auth/logout" });
+      dispatch({ type: "auth/logout", payload: { dropSummaries: USE_API } });
     },
     requestEmailCode: (email, mode) =>
       // 회원가입 코드 발송만 API 지원. reset(forgot-password) 흐름은 API 미정의 → mock 폴백.
@@ -2163,13 +2163,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!okConfirm) return { ok: false, code: "AUTH_DELETE_CONFIRM_MISMATCH" };
         // mock 유저 DB 에서도 지워 같은 계정으로 다시 로그인되지 않게 한다(데모는 저장소를 건드리지 않음).
         if (!isDemo) deleteMockUser(me.email);
-        dispatch({ type: "auth/logout" });
+        dispatch({ type: "auth/logout", payload: { dropSummaries: USE_API } });
         return { ok: true };
       }
       try {
         // 대기 중 변경은 지워질 계정에 보낼 필요가 없다 — 큐를 비우지 않고 바로 삭제.
         await apiDeleteAccount(confirm);
-        dispatch({ type: "auth/logout" });
+        dispatch({ type: "auth/logout", payload: { dropSummaries: USE_API } });
         return { ok: true };
       } catch (e) {
         return { ok: false, code: e instanceof ApiError ? e.code : "NETWORK" };

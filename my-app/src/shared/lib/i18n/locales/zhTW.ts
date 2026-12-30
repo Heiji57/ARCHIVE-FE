@@ -712,7 +712,6 @@ export const zhTW: Dict = {
   "template.default.yearly": "## 今年的成果\n\n\n## 重要里程碑\n\n\n## 成長的部分\n\n\n## 明年目標",
   "summary.mock.title": "AI {kind}摘要",
   "summary.mock.highlights": "重點筆記",
-  "summary.mock.empty": "此期間沒有撰寫回顧。",
   "auth.divider.or": "或",
   "auth.error.network": "請檢查網路連線。",
   "auth.error.unknown": "發生未知錯誤。",

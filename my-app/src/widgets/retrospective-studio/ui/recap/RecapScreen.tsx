@@ -10,7 +10,7 @@ import { useLatestRef } from "@/shared/lib/useLatestRef";
 import { ICON_STROKE } from "@/shared/ui/icons";
 import { useEntryState } from "../../model/entryState";
 import { defaultTitle } from "../../model/format";
-import { addSeen, isSeen, readSeen, recapKey } from "../../model/recap/seenRecaps";
+import { addSeen, isSeen, latestSeen, readSeen, recapKey } from "../../model/recap/seenRecaps";
 import { useRecapStats } from "../../model/recap/useRecapStats";
 import { retroPeriod } from "../../model/retroList";
 import { useRetroStudio } from "../../model/retroStudio";
@@ -69,12 +69,16 @@ export function RecapScreen({ entry, onClose }: { entry: JournalEntry; onClose: 
   }
 
   // 화면이 뜬 순간 확인한 것으로 친다. 서버 설정을 읽기 전에는 적지 않는다(다른 기기의 기록을 덮지 않게).
+  // 회고 하나에 한 번만 적는다: 저장에 실패해 되돌아와도 다시 적기를 되풀이하지 않는다.
   const shown = play !== null;
+  const marked = useRef("");
+  const save = useLatestRef({ ui, patchSettings });
   useEffect(() => {
-    if (!shown || !settingsReady) return;
-    const seen = readSeen(ui);
-    if (!isSeen(seen, key)) patchSettings({ uiPreferences: { ...ui, seenRecaps: addSeen(seen, key) } });
-  }, [shown, settingsReady, ui, key, patchSettings]);
+    if (!shown || !settingsReady || marked.current === key) return;
+    marked.current = key;
+    if (isSeen(readSeen(save.current.ui), key)) return;
+    void latestSeen(save.current.ui).then((seen) => save.current.patchSettings({ uiPreferences: { ...save.current.ui, seenRecaps: addSeen(seen, key) } }));
+  }, [shown, settingsReady, key, save]);
 
   // 초점: 열리면 이 층으로, 닫으면 원래 자리로.
   useEffect(() => {

@@ -626,6 +626,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         currentUser: null,
         rememberMe: false,
         github: INITIAL_GITHUB_STATE,
+        // hydrate/entries 는 받아 둔 요약을 남기므로, 다음 계정에 보이지 않게 여기서 비운다.
+        entries: action.payload.dropSummaries ? state.entries.filter((e) => !e.isSummary) : state.entries,
       };
 
     case "auth/updateProfile":

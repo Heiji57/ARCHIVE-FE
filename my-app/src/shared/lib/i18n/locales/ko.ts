@@ -738,7 +738,6 @@ export const ko: Dict = {
   "template.default.yearly": "## 올해의 성과\n\n\n## 주요 마일스톤\n\n\n## 성장한 부분\n\n\n## 내년 목표",
   "summary.mock.title": "AI {kind} 요약",
   "summary.mock.highlights": "주요 메모",
-  "summary.mock.empty": "이 기간에 작성된 회고록이 없습니다.",
   "auth.divider.or": "또는",
   "auth.error.network": "네트워크 연결을 확인해주세요.",
   "auth.error.unknown": "알 수 없는 오류가 발생했어요.",

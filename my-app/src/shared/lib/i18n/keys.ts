@@ -729,7 +729,6 @@ export type BaseTranslationKey =
   | "template.default.yearly"
   | "summary.mock.title"
   | "summary.mock.highlights"
-  | "summary.mock.empty"
   // Auth — common
   | "auth.divider.or"
   | "auth.error.network"

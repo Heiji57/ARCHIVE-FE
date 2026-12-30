@@ -1,6 +1,7 @@
 /**
  * Mock AI summary content factory. Replace with real API later (Gemini / Claude).
  */
+import { emptySummaryText } from "@/entities/entry/lib/recapMarkdown";
 import type { Locale } from "@/app/model/settings";
 import type {
   JournalEntry,
@@ -38,7 +39,7 @@ export function buildSummaryContent(
 ): string {
   const done = todos.filter((t) => t.status === "done").length;
   const written = entries.filter((e) => e.retroType === "daily" && e.content.trim());
-  if (!done && !written.length) return translate(locale, "summary.mock.empty");
+  if (!done && !written.length) return emptySummaryText(locale);
 
   const lines = [
     `# ${translate(locale, `retro.rc.mock.title.${kind}`, { n: done })}`,

@@ -60,3 +60,12 @@ describe("확인 기록", () => {
     expect(addSeen(["w:2026-10-26"], "w:2026-10-26")).toHaveLength(1);
   });
 });
+
+describe("기록이 가득 찼을 때", () => {
+  it("가장 오래된 것과 같은 날 시작한 기간은 본 것으로 쳐서 다시 적지 않는다", () => {
+    const full = ["y:2026-01-01", ...Array.from({ length: 119 }, (_, i) => `w:2027-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + Math.floor(i / 12)).padStart(2, "0")}`)];
+    expect(full).toHaveLength(120);
+    expect(isSeen(full, "m:2026-01-01")).toBe(true);
+    expect(isSeen(full, "m:2026-02-01")).toBe(false);
+  });
+});

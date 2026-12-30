@@ -712,7 +712,6 @@ export const tr: Dict = {
   "template.default.yearly": "## Bu yılın kazanımları\n\n\n## Önemli kilometre taşları\n\n\n## Nasıl geliştim\n\n\n## Gelecek yılın hedefleri",
   "summary.mock.title": "Yapay zekâ {kind} özet",
   "summary.mock.highlights": "Öne çıkanlar",
-  "summary.mock.empty": "Bu dönemde retrospektif yazılmadı.",
   "auth.divider.or": "veya",
   "auth.error.network": "Lütfen ağ bağlantınızı kontrol edin.",
   "auth.error.unknown": "Bir şeyler ters gitti.",

@@ -712,7 +712,6 @@ export const pt: Dict = {
   "template.default.yearly": "## Conquistas do ano\n\n\n## Marcos importantes\n\n\n## Como cresci\n\n\n## Metas para o próximo ano",
   "summary.mock.title": "Resumo {kind} da IA",
   "summary.mock.highlights": "Destaques",
-  "summary.mock.empty": "Nenhuma retrospectiva foi escrita neste período.",
   "auth.divider.or": "ou",
   "auth.error.network": "Verifique sua conexão de rede.",
   "auth.error.unknown": "Algo deu errado.",

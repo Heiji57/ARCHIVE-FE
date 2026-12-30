@@ -712,7 +712,6 @@ export const id: Dict = {
   "template.default.yearly": "## Capaian tahun ini\n\n\n## Tonggak penting\n\n\n## Bagaimana saya bertumbuh\n\n\n## Target tahun depan",
   "summary.mock.title": "Ringkasan {kind} AI",
   "summary.mock.highlights": "Sorotan",
-  "summary.mock.empty": "Tidak ada retrospektif yang ditulis pada periode ini.",
   "auth.divider.or": "atau",
   "auth.error.network": "Periksa koneksi jaringan Anda.",
   "auth.error.unknown": "Terjadi kesalahan.",

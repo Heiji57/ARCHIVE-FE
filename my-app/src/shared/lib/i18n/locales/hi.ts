@@ -712,7 +712,6 @@ export const hi: Dict = {
   "template.default.yearly": "## इस साल की उपलब्धियाँ\n\n\n## मुख्य पड़ाव\n\n\n## मैं कैसे आगे बढ़ा\n\n\n## अगले साल के लक्ष्य",
   "summary.mock.title": "AI {kind} सारांश",
   "summary.mock.highlights": "मुख्य बातें",
-  "summary.mock.empty": "इस अवधि में कोई समीक्षा नहीं लिखी गई।",
   "auth.divider.or": "या",
   "auth.error.network": "कृपया अपना नेटवर्क कनेक्शन जाँचें।",
   "auth.error.unknown": "कुछ ग़लत हो गया।",

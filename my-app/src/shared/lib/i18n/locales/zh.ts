@@ -730,7 +730,6 @@ export const zh: Dict = {
   "template.default.yearly": "## 今年的成果\n\n\n## 重要里程碑\n\n\n## 成长的方面\n\n\n## 明年目标",
   "summary.mock.title": "AI {kind}摘要",
   "summary.mock.highlights": "重点笔记",
-  "summary.mock.empty": "此期间没有撰写的回顾。",
   "auth.divider.or": "或",
   "auth.error.network": "请检查您的网络连接。",
   "auth.error.unknown": "发生未知错误。",
