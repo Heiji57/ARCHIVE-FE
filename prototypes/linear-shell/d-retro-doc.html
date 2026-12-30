@@ -1,0 +1,208 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>요약 회고록 디자인 5개</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/700.css">
+<style>/* 요약 회고록 문서. A4 비율(640×905). 색은 회고 종류 색 하나만 쓴다. */
+.pp{--p:#121317;--i:#f7f8f8;--i2:#d0d6e0;--i3:#9298a3;--l:#2a2c33;position:relative;width:640px;height:905px;overflow:hidden;background:var(--p);color:var(--i);border-radius:3px;box-shadow:0 0 0 1px var(--l);font:400 15px/1.65 "Pretendard",Inter,system-ui,sans-serif;letter-spacing:-.1px;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+.pp,.pp *{box-sizing:border-box}
+.pp.k-w{--k:oklch(78% .11 172);--w:oklch(24% .035 172)}
+.pp.k-m{--k:oklch(81% .12 78);--w:oklch(25% .035 78)}
+.pp.k-y{--k:oklch(75% .13 5);--w:oklch(25% .04 5)}
+.pp.light{--p:#f7f8fa;--i:#16171c;--i2:#383b45;--i3:#666a76;--l:#d9dce3}
+.pp.light.k-w{--k:oklch(48% .1 172);--w:oklch(92% .04 172)}
+.pp.light.k-m{--k:oklch(52% .11 70);--w:oklch(93% .05 80)}
+.pp.light.k-y{--k:oklch(52% .16 8);--w:oklch(93% .035 5)}
+.pp :is(h1,h2,p,ul){margin:0;padding:0}
+.pp h1{font-weight:700;line-height:1.2;letter-spacing:-.8px}
+.pp h2{font-size:15px;font-weight:600;line-height:1.65;color:var(--i);letter-spacing:-.2px}
+.pp ul{list-style:none;display:grid;gap:7px}
+.pp li{position:relative;padding-left:16px;color:var(--i2)}
+.pp li::before{content:"";position:absolute;left:0;top:.78em;width:7px;height:1.5px;background:var(--k)}
+.pp li.ck{padding-left:24px}
+.pp li.ck::before{width:14px;height:14px;top:.35em;background:none;border:1.5px solid var(--i3);border-radius:4px}
+.pp p{color:var(--i2)}
+.pp blockquote{margin:0;color:var(--i)}
+.pp .mono{font-family:"Commit Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.pp .kd{color:var(--k);font-weight:600}
+.pp .ft{position:absolute;left:48px;right:48px;bottom:30px;display:flex;justify-content:space-between;font-size:13px;color:var(--i3)}
+/* 1 지평선 */
+.d1 .hd{padding:46px 48px 0;display:flex;justify-content:space-between;align-items:flex-end}
+.d1 h1{font-size:46px;letter-spacing:-1.6px}
+.d1 .hd .mono{font-size:16px;color:var(--i2);padding-bottom:7px}
+.d1 .sky{display:block;margin-top:2px}
+.d1 .pbd{padding:0 48px}
+.d1 .lede{font-size:20px;line-height:1.55;font-weight:500;color:var(--i);padding-bottom:26px;letter-spacing:-.4px}
+.d1 .sec{display:grid;grid-template-columns:130px 1fr;padding:18px 0;border-top:1px solid var(--l)}
+/* 2 큰 숫자 */
+.d2{padding:40px 48px}
+.d2 .big{color:var(--k);font-weight:700;line-height:.95;white-space:nowrap;margin-left:-8px;display:flex;align-items:baseline}
+.d2 .big b{font-weight:700}
+.d2.k-w .big{font-size:172px;letter-spacing:-9px}
+.d2.k-m .big{font-size:250px;letter-spacing:-16px}
+.d2.k-y .big{font-size:218px;letter-spacing:-13px;margin-left:-10px}
+.d2 .sub{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 26px;padding-top:16px;border-top:2px solid var(--i)}
+.d2 .sub h1{font-size:26px}
+.d2 .sub span{color:var(--i2);font-size:16px}
+.d2 .lede{font-size:18px;line-height:1.6;color:var(--i);margin-bottom:32px;max-width:480px}
+.d2 .g{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px}
+.d2 h2{color:var(--k);margin-bottom:8px}
+/* 3 하루씩 */
+.d3{display:grid;grid-template-columns:226px 1fr}
+.d3 .rail{border-right:1px solid var(--l);padding:48px 20px 70px 40px;display:flex;flex-direction:column}
+.d3 .rail div{position:relative;flex:1;padding-left:22px;font-size:14px;line-height:1.45;color:var(--i3)}
+.d3 .rail div::before{content:"";position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--i3);background:var(--p);z-index:1}
+.d3 .rail div::after{content:"";position:absolute;left:4px;top:5px;bottom:-5px;width:1px;background:var(--l)}
+.d3 .rail div:last-child::after{display:none}
+.d3 .rail div.on::before{background:var(--k);box-shadow:none}
+.d3 .rail b{display:block;font-weight:600;font-size:14px;color:var(--i3)}
+.d3 .rail .on b{color:var(--i)}
+.d3 .rail .on span{color:var(--i2)}
+.d3 .mn{padding:44px 44px 0 36px}
+.d3 h1{font-size:34px;letter-spacing:-1.1px;margin:4px 0 22px}
+.d3 .lede{font-size:17px;color:var(--i);margin-bottom:30px}
+.d3 .sec{margin-bottom:26px}
+.d3 h2{margin-bottom:8px;font-size:16px}
+/* 4 한 문장 */
+.d4 .top{background:var(--w);height:404px;padding:46px 48px 40px;display:flex;flex-direction:column;justify-content:space-between}
+.d4 .top>div{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+.d4 .top h1{font-size:18px;letter-spacing:-.3px}
+.d4 .top .mono{color:var(--i2)}
+.d4 .lede{font-size:36px;line-height:1.36;font-weight:700;letter-spacing:-1.2px;color:var(--i)}
+.d4 .pbd{padding:34px 48px;display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
+.d4 h2{margin-bottom:8px;font-size:16px}
+.d4 .sec:last-child:nth-child(odd){grid-column:1/-1;border-top:1px solid var(--l);padding-top:24px}
+/* 5 달력 */
+.d5{padding:44px 48px}
+.d5 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
+.d5 h1{font-size:34px;letter-spacing:-1.1px}
+.d5 .hd .mono{font-size:16px;color:var(--i2)}
+.d5 .cal{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--l);border-width:1px 0 0 1px}
+.d5.k-y .cal{grid-template-columns:repeat(6,1fr)}
+.d5 .cal div{border:1px solid var(--l);border-width:0 1px 1px 0;padding:9px 9px;color:var(--i3);font-size:13px;line-height:1.4;min-width:0}
+.d5.k-w .cal div{height:158px}.d5.k-m .cal div{height:46px}.d5.k-y .cal div{height:84px}
+.d5 .cal b{display:block;font:600 20px/1.2 "Commit Mono",ui-monospace,monospace}
+.d5.k-m .cal b{font-size:15px}
+.d5 .cal .on{background:var(--w);color:var(--i2)}
+.d5 .cal .on b{color:var(--k)}
+.d5 .cells{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--l);border-width:1px 0 0 1px;margin-top:22px}
+.d5 .cells>*{border:1px solid var(--l);border-width:0 1px 1px 0;padding:18px 20px 22px;min-height:172px}
+.d5 .lede{font-size:18px;font-weight:600;line-height:1.55;color:var(--i)}
+.d5 h2{margin-bottom:8px}
+/* 지면을 채우는 간격 */
+.pp{font-size:16px}
+.pp h2{font-size:16px}
+.pp ul{gap:10px}
+.d1 .hd{padding-top:54px}.d1 .sky{margin-top:16px}.d1 .lede{font-size:22px;padding:14px 0 36px}.d1 .sec{padding:26px 0}
+.d2{padding-top:52px}.d2 .sub{margin:30px 0 30px}.d2 .lede{font-size:21px;margin-bottom:46px}.d2 .g{gap:44px 36px}.d2 h2{margin-bottom:12px}
+.d3 .mn{padding-top:44px}.d3 .lede{font-size:19px;margin-bottom:44px}.d3 .sec{margin-bottom:44px}.d3 h2{font-size:17px;margin-bottom:12px}
+.d4 .pbd{padding:44px 48px;gap:40px 36px}.d4 h2{margin-bottom:12px}.d4 .sec:last-child:nth-child(odd){padding-top:34px}
+.d5{padding-top:50px}.d5 .hd{margin-bottom:28px}.d5 .cells{margin-top:28px}.d5 .cells>*{min-height:226px;padding:22px 22px 26px}.d5 .lede{font-size:21px}
+.d5.k-m .cal div{height:52px}.d5.k-y .cal div{height:100px;font-size:14px}.d5.k-y .cal b{display:inline-block;font-size:26px;margin:12px 3px 0 0}.d5.k-y .cal i{display:block;font-style:normal}
+.pp :is(.lede,li){text-wrap:pretty}.pp .lede{text-wrap:balance}
+.d5.k-m .cells>*{min-height:200px}.d5.k-m{padding-top:44px}
+
+html,body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,"Pretendard",system-ui,sans-serif)}
+.ui{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+.sg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--muted,#f1f1f3);border-radius:var(--radius,8px);padding:3px}
+.sg button,.go{border:0;background:none;color:var(--muted-foreground,#5f6068);font:500 14px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}
+.sg button[aria-pressed=true]{background:var(--background,#fff);color:var(--foreground,#171717)}
+.go{background:#5e6ad2;color:#fff}
+button:focus-visible{outline:2px solid #828fff;outline-offset:1px}
+
+.th{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0}
+.th button{border:0;background:none;padding:0;color:var(--muted-foreground,#666);font:500 14px/1.4 inherit;font-family:inherit;cursor:pointer;text-align:center}
+.th .f{display:block;position:relative;aspect-ratio:640/905;overflow:hidden;border-radius:4px;margin-bottom:7px;outline:2px solid transparent;outline-offset:-2px}
+.th [aria-pressed=true]{color:var(--foreground,#171717)}.th [aria-pressed=true] .f{outline-color:#828fff}
+.th .pp{position:absolute;left:0;top:0;transform-origin:0 0}
+.big-w{background:#010102;border-radius:var(--radius,8px);padding:28px 16px;overflow:hidden}
+.big-w>div{margin:0 auto;position:relative}.big-w .pp{transform-origin:0 0}
+</style></head><body>
+<div class="ui"><div class="sg" data-g="kind"><button data-v="w">주간</button><button data-v="m">월간</button><button data-v="y">연간</button></div><div class="sg" data-g="light"><button data-v="">어두운 종이</button><button data-v="1">밝은 종이</button></div></div>
+<div class="th"></div><div class="big-w"><div></div></div>
+<script>const D=(()=>{
+const wd=["월","화","수","목","금","토","일"];
+const K={
+w:{cls:"k-w",kind:"주간 회고",title:"10월 4주차",period:"10/26 – 11/1",
+ md:`## 한 주 요약
+월간 뷰 무한 스크롤과 알림 설정 API 연결이 중심이었던 한 주.
+## 잘된 점
+- 스크롤 보정 로직을 공용으로 뽑아 주간과 월간이 같이 씀
+- 백엔드 요청 문서를 바로 써서 막힌 시간이 짧았음
+## 아쉬운 점
+- 경계 케이스 테스트 없이 머지함
+- 금요일에 리뷰가 몰림
+## 다음 주에
+- [ ] 머지 전에 경계 케이스 테스트 쓰기
+- [ ] 금요일 리뷰 몰림 줄이기
+- [ ] 캘린더 드래그 마무리`,
+ v:[1,3,2,0,4,0,1],lab:["26","27","28","29","30","31","1"],on:[0,1,1,0,1,0,1],
+ rail:["","지역별 로케일 16개 추가","알림 설정 API 연결","","월간 뷰 무한 스크롤","","그래프 문제 두 개, 다음 주 계획"]},
+m:{cls:"k-m",kind:"월간 회고",title:"10월",period:"2026.10",
+ md:`## 한 달 요약
+설정 재디자인에서 시작해 캘린더 무한 스크롤로 끝난 달.
+## 이달의 성과
+- 설정의 GitHub, 캘린더 연동 화면을 새로 만듦
+- 지역별 로케일 16개를 추가함
+- 월간 뷰를 세로 무한 스크롤로 바꿈
+## 배운 것
+- 백엔드에 물을 것은 문서로 먼저 쓰는 게 빠르다
+- 하드코딩 문자열은 lint 로 막는 게 제일 싸다
+## 다음 달 계획
+- [ ] 회고 페이지 개편
+- [ ] 캘린더 여러 개 관리`,
+ v:[1,2,0,0,3,2,1,2,4,0,0,1,3,2,2,1,0,0,2,3,4,1,2,0,0,1,3,2,0,4,0],
+ on:[1,1,0,0,1,1,0,1,1,0,0,0,1,1,0,0,0,0,0,1,1,0,1,0,0,0,1,1,0,1,0],
+ rows:[["1주차","연동 화면 뼈대 잡기"],["2주차","GitHub 연동 카드 재디자인"],["3주차","기간 눈금자, 설정 마무리"],["4주차","로케일 추가, 알림 설정 연결"],["5주차","월간 뷰 무한 스크롤"]]},
+y:{cls:"k-y",kind:"연간 회고",title:"2025년",period:"2025.1 – 12",
+ md:`## 한 해 요약
+ARCHIVE를 처음 만들고, 매일 쓰기 시작한 해.
+## 올해의 성과
+- 할 일, 캘린더, 회고를 한 앱으로 묶음
+- 회고 212편을 씀
+- 첫 사용자를 받음
+## 성장한 부분
+- 만들기 전에 문서부터 쓰는 습관이 생김
+- 혼자 정하던 것을 리뷰로 넘기게 됨
+## 내년 목표
+- [ ] 주간 회고를 한 번도 빼먹지 않기
+- [ ] 모바일에서도 편하게 쓰기`,
+ v:[9,12,18,16,20,22,15,14,19,24,23,20],on:Array(12).fill(1),
+ rows:[["1월","아이디어 정리"],["2월","첫 화면 시안"],["3월","할 일 목록"],["4월","로그인과 계정"],["5월","캘린더 첫 버전"],["6월","일간 회고"],["7월","쉬어 가기"],["8월","드래그로 일정 옮기기"],["9월","AI 요약"],["10월","GitHub 연동"],["11월","첫 사용자"],["12월","한 해 정리"]]}
+};
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+// 마크다운 → 섹션. 첫 섹션이 문단뿐이면 머리글(lede)로 쓴다. 사용자가 만든 템플릿도 같은 규칙을 탄다.
+function parse(md){const out=[];let s=null;for(const l of md.split("\n")){let m;
+ if(m=l.match(/^#{1,3}\s+(.*)/)){s={h:m[1],items:[],ps:[]};out.push(s)}
+ else if(m=l.match(/^- \[[ x]\] (.*)/))s.items.push([m[1],1]);
+ else if(m=l.match(/^- (.*)/))s.items.push([m[1],0]);
+ else if(l.trim())s.ps.push(l)}
+ const lede=out[0]&&!out[0].items.length?out.shift().ps.join(" "):"";return{lede,secs:out}}
+const body=s=>s.ps.map(p=>`<p>${esc(p)}</p>`).join("")+(s.items.length?`<ul>${s.items.map(([t,c])=>`<li class="in${c?" ck":""}">${esc(t)}</li>`).join("")}</ul>`:"");
+const sec=s=>`<section class="sec in"><h2>${esc(s.h)}</h2><div>${body(s)}</div></section>`;
+function arc(kind){const d=K[kind],n=d.v.length,mx=Math.max(...d.v),R=1500,T=112,X=i=>56+i*(528/(n-1)),Y=x=>T+R-Math.sqrt(R*R-(x-320)**2);
+ const bw=n>20?8:18;let o="";
+ d.v.forEach((v,i)=>{const x=X(i),y=Y(x),h=v/mx*70;
+  if(v)o+=`<rect class="pbar" x="${x-bw/2}" y="${y-h}" width="${bw}" height="${h}" rx="2" fill="var(--k)" style="transform-origin:${x}px ${y}px"/>`;
+  if(v&&(n<20))o+=`<text class="bn" x="${x}" y="${y-h-8}" text-anchor="middle" fill="var(--i2)" font-size="13" font-family="Commit Mono,monospace">${v}</text>`;
+  const t=kind==="w"?wd[i]+" "+d.lab[i]:kind==="m"?(i%7===0?i+1+"일":""):(i+1)+"월";
+  if(t)o+=`<text x="${x}" y="${y+26}" text-anchor="middle" font-size="14" fill="${d.on[i]?"var(--i)":"var(--i3)"}" font-weight="${d.on[i]&&kind==="w"?600:400}">${t}</text>`});
+ return `<svg class="sky" width="640" height="178" viewBox="0 0 640 178"><defs><radialGradient id="gl" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(320 ${T}) scale(330 74)"><stop stop-color="var(--k)" stop-opacity=".2"/><stop offset="1" stop-color="var(--k)" stop-opacity="0"/></radialGradient><linearGradient id="ln"><stop stop-color="var(--k)" stop-opacity=".12"/><stop offset=".5" stop-color="var(--k)"/><stop offset="1" stop-color="var(--k)" stop-opacity=".12"/></linearGradient></defs><path fill="url(#gl)" d="M0 20H640V${Y(640)}A${R} ${R} 0 0 0 0 ${Y(0)}Z"/>${o}<path class="hz" d="M0 ${Y(0)}A${R} ${R} 0 0 1 640 ${Y(640)}" fill="none" stroke="url(#ln)" stroke-width="1.5"/></svg>`}
+const T={
+1(k,d,m){return `<div class="hd"><div><span class="kd">${d.kind}</span><h1 class="in">${d.title}</h1></div><span class="mono">${d.period}</span></div>${arc(k)}<div class="pbd"><p class="lede in">${m.lede}</p>${m.secs.map(sec).join("")}</div>`},
+2(k,d,m){const big={w:"10/26",m:"10",y:"2025"}[k];return `<div class="big mono in"><b>${big}</b></div><div class="sub in"><h1>${d.title} 회고</h1><span class="mono">${{w:"~ 11/1",m:"2026",y:""}[k]}</span></div><p class="lede in">${m.lede}</p><div class="g">${m.secs.map(sec).join("")}</div>`},
+3(k,d,m){const rows=k==="w"?d.lab.map((n,i)=>[(i===6?"11월 ":"10월 ")+n+"일 "+wd[i],d.rail[i]]):d.rows;return `<div class="rail">${rows.map(r=>`<div class="in${r[1]?" on":""}"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("")}</div><div class="mn"><span class="kd">${d.kind}</span><h1 class="in">${d.title}</h1><p class="lede in">${m.lede}</p>${m.secs.map(sec).join("")}</div>`},
+4(k,d,m){return `<div class="top"><div class="in"><h1>${d.title} 회고</h1><span class="mono">${d.period}</span></div><p class="lede in">${m.lede}</p></div><div class="pbd">${m.secs.map(sec).join("")}</div>`},
+5(k,d,m){let c="";if(k==="w")c=d.lab.map((n,i)=>`<div class="${d.on[i]?"on":""}">${wd[i]}<b>${n}</b>${d.rail[i]}</div>`).join("");
+ else if(k==="m")c=Array.from({length:35},(_,i)=>{const n=i-2;return n>0&&n<32?`<div class="${d.on[n-1]?"on":""}"><b>${n}</b></div>`:"<div></div>"}).join("");
+ else c=d.v.map((v,i)=>`<div class="${v>=18?"on":""}"><i>${i+1}월</i><b>${v}</b>편</div>`).join("");
+ return `<div class="hd in"><h1>${d.title} 회고</h1><span class="mono">${d.period}</span></div><div class="cal in">${c}</div><div class="cells"><p class="lede in">${m.lede}</p>${m.secs.map(sec).join("")}</div>`}
+};
+return{K,make(no,kind,light){const d=K[kind],e=document.createElement("article");e.className=`pp d${no} ${d.cls}${light?" light":""}`;e.innerHTML=T[no](kind,d,parse(d.md));return e}};
+})();
+
+const N=["지평선","큰 숫자","하루씩","한 문장","달력"],S={no:1,kind:"w",light:""},th=document.querySelector(".th"),bw=document.querySelector(".big-w"),bi=bw.firstChild;
+function draw(){th.innerHTML="";N.forEach((n,i)=>{const b=document.createElement("button");b.setAttribute("aria-pressed",S.no===i+1);b.innerHTML=`<span class="f"></span>${i+1}. ${n}`;b.firstChild.append(D.make(i+1,S.kind,S.light));b.onclick=()=>{S.no=i+1;draw()};th.append(b)});
+bi.replaceChildren(D.make(S.no,S.kind,S.light));document.querySelectorAll(".sg button").forEach(b=>b.setAttribute("aria-pressed",S[b.parentNode.dataset.g]===b.dataset.v));fit()}
+function fit(){th.querySelectorAll(".f").forEach(f=>f.firstChild.style.transform=`scale(${f.clientWidth/640})`);const s=Math.min(1,(bw.clientWidth-32)/640);bi.style.width=640*s+"px";bi.style.height=905*s+"px";bi.firstChild.style.transform=`scale(${s})`}
+document.querySelectorAll(".sg button").forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.g]=b.dataset.v;draw()});
+new ResizeObserver(fit).observe(document.body);draw();
+</script></body></html>

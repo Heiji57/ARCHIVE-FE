@@ -195,7 +195,8 @@ export type AppAction =
       type: "auth/login";
       payload: { user: User; rememberMe: boolean };
     }
-  | { type: "auth/logout" }
+  /** dropSummaries: 서버에서 받은 요약을 비운다(mock 은 이 기기에만 있어 남긴다). */
+  | { type: "auth/logout"; payload: { dropSummaries: boolean } }
   | {
       type: "auth/updateProfile";
       payload: { patch: Partial<Pick<User, "displayName" | "avatarUrl">> };

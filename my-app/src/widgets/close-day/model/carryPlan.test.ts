@@ -22,14 +22,8 @@ describe("carryCandidates", () => {
 });
 
 describe("carryPlan", () => {
-  it("답하지 않은 일은 내일로, 끝낸 것과 반복 할 일은 그대로", () => {
-    const plan = carryPlan(TODOS, DAY, {});
-    expect(plan).toEqual([
-      { id: "doing", patch: { dateKey: "2026-11-04" } },
-      { id: "a", patch: { dateKey: "2026-11-04" } },
-      { id: "b", patch: { dateKey: "2026-11-04" } },
-      { id: "c", patch: { dateKey: "2026-11-04" } },
-    ]);
+  it("답하지 않은 일은 옮기지 않는다", () => {
+    expect(carryPlan(TODOS, DAY, {})).toEqual([]);
   });
 
   it("다른 날, 오늘에 두기, 이미 끝냄", () => {
@@ -42,7 +36,6 @@ describe("carryPlan", () => {
     expect(plan).toEqual([
       { id: "doing", patch: { dateKey: "2026-11-06" } },
       { id: "b", patch: { status: "done" } },
-      { id: "c", patch: { dateKey: "2026-11-04" } },
     ]);
   });
 });

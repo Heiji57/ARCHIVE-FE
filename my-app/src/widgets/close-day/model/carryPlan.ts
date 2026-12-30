@@ -23,14 +23,14 @@ export function carryCandidates(todos: Todo[], day: string): Todo[] {
 }
 
 /**
- * 답을 할 일 변경 목록으로(시안 carry3.js finish). 답하지 않은 일은 내일로.
+ * 답을 할 일 변경 목록으로. 답하지 않은 일은 그 날짜에 그대로 둔다(사용자가 고르지 않은 일은 옮기지 않는다).
  * 1차는 화면이 이 목록을 PATCH 로 차례로 보낸다(서버에 묶음 변경이 생기면 `todoBatch` 로 한 번에).
  */
 export function carryPlan(todos: Todo[], day: string, answers: CarryAnswers): CarryPatch[] {
-  const tomorrow = plus(day, 1);
   const out: CarryPatch[] = [];
   for (const t of carryCandidates(todos, day)) {
-    const a = answers[t.id] ?? { kind: "move", dateKey: tomorrow };
+    const a = answers[t.id];
+    if (!a) continue;
     if (a.kind === "done") out.push({ id: t.id, patch: { status: "done" } });
     else if (a.kind === "move" && a.dateKey !== day) out.push({ id: t.id, patch: { dateKey: a.dateKey } });
   }

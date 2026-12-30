@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, type Dispatch } from "react";
-import type { CoalescingQueues } from "./useCoalescingQueues";
 import type { AppAction } from "@/app/model/actions";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import type { Todo } from "@/entities/todo/model/types";
@@ -25,7 +24,6 @@ export interface UseServerSyncArgs {
   userId: string | undefined;
   todos: Todo[];
   entries: JournalEntry[];
-  summaryQueue: CoalescingQueues["summaryQueue"];
   dispatch: Dispatch<AppAction>;
 }
 
@@ -35,7 +33,7 @@ export interface UseServerSyncArgs {
  *  2. 캘린더 동기화 폴링 폴백 — SSE 이벤트 유실 대비 pending/syncing 할 일 재조회.
  * 데모/mock 모드에서는 아무 것도 하지 않는다.
  */
-export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }: UseServerSyncArgs) {
+export function useServerSync({ userId, todos, entries, dispatch }: UseServerSyncArgs) {
   // 이미 처리한 summary 알림 ID — 재연결 replay 와 per-summary SSE 중복 처리 방지.
   const processedNotifIdsRef = useRef<Set<string>>(new Set());
 
@@ -43,12 +41,7 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
 
   // 모든 요약 타입을 재조회해 state 에 upsert — 토스트 없이 silent 갱신.
   const refetchSummaries = useCallback(async () => {
-    // 쓰고 있는 요약을 그 전에 읽은 글로 덮지 않는다.
-    const since = summaryQueue.mark();
-    const apply = (entry: JournalEntry) => {
-      if (summaryQueue.hasUnsaved(entry.id) || summaryQueue.changedSince(entry.id, since)) return;
-      dispatch({ type: "entry/upsert", payload: { entry } });
-    };
+    const apply = (entry: JournalEntry) => dispatch({ type: "entry/upsert", payload: { entry } });
     try {
       const [weekly, monthly, annual] = await Promise.all([
         apiListSummaries("weekly").catch((): JournalEntry[] => []),
@@ -77,7 +70,7 @@ export function useServerSync({ userId, todos, entries, summaryQueue, dispatch }
     } catch {
       /* 네트워크 오류 — 다음 재연결 시 보정 */
     }
-  }, [dispatch, entriesRef, summaryQueue]);
+  }, [dispatch, entriesRef]);
 
   // ─── 실시간 알림 SSE 구독 (자동 재연결) ───────────────────────────────────
   useEffect(() => {

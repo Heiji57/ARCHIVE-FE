@@ -1,0 +1,926 @@
+/* ------------------------------------------------------------------
+   회고 리캡(주간·월간·연간). 시안: prototypes/linear-shell/d-retro-recap-five.html
+   시안 1px = 1 * var(--u). 600x900 기준 화면을 창에 맞춰 키우고, 글자는 16px(보조 12px) 아래로 내려가지 않는다.
+   --i 는 장면 안에서 들어오는 순서, --d 는 장면이 바뀐 뒤 기다리는 시간.
+   ------------------------------------------------------------------ */
+.rcp {
+  --u: max(0.55px, min(100vw / 600, 100dvh / 900));
+  --bk: #0c0d10;
+  --wh: #f4f5f7;
+  --ez: cubic-bezier(0.2, 0.85, 0.25, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: var(--bk);
+  color: var(--wh);
+  font: 500 max(16px, calc(20 * var(--u))) / 1.55 var(--font);
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.rcp-weekly {
+  --k: oklch(80% 0.13 170);
+}
+.rcp-monthly {
+  --k: oklch(83% 0.14 80);
+}
+.rcp-yearly {
+  --k: oklch(75% 0.15 6);
+}
+.rcp :where(h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+.rcp :where(ul) {
+  list-style: none;
+}
+.rcp :where(.rcp-sc, .rcp-sheet, .rcp-msg, .rcp-acts) :where(button) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rcp :is(.rcp-sc, .rcp-sheet, .rcp-msg, .rcp-acts) :is(button, a):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.rcp-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rcp-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.t-k {
+  --b: var(--k);
+  --c: var(--bk);
+}
+.t-d {
+  --b: var(--bk);
+  --c: var(--wh);
+}
+.t-l {
+  --b: var(--wh);
+  --c: var(--bk);
+}
+.t-w {
+  --b: var(--primary);
+  --c: #fff;
+}
+
+/* ---------- 위: 진행 막대, 메뉴, 닫기 ---------- */
+.rcp-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  width: calc(600 * var(--u));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: calc(20 * var(--u)) calc(40 * var(--u)) 0;
+  color: var(--c);
+  pointer-events: none;
+  transition: color 0.3s 0.2s;
+}
+.rcp-bars {
+  display: flex;
+  gap: calc(6 * var(--u));
+}
+.rcp-bars i {
+  flex: 1;
+  height: max(3px, calc(4 * var(--u)));
+  border-radius: 9px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+.rcp-bars i.f {
+  background: currentColor;
+}
+.rcp-bars u {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: 0 0;
+  animation: rcp-bar linear both;
+}
+@keyframes rcp-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rcp-acts {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 4px -12px 0 0;
+}
+.rcp-acts > * {
+  pointer-events: auto;
+}
+.rcp-acts :is(.x, .m) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+.rcp-acts .rv-pop {
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  font: 400 14px/1.45 var(--font);
+  color: var(--ink);
+}
+.rcp-acts .rv-pop > button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+
+/* ---------- 장면 ---------- */
+.rcp-sc {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--b);
+  color: var(--c);
+}
+.rcp-sc::-webkit-scrollbar {
+  display: none;
+}
+.rcp-sc.old {
+  z-index: 2;
+}
+.rcp-ink {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rcp-ink.back {
+  transform: scale(-1);
+}
+.rcp-ink path {
+  fill: none;
+  stroke: var(--b);
+  stroke-width: 33;
+  stroke-dasharray: 1 1;
+  animation: rcp-ink 0.6s cubic-bezier(0.45, 0.1, 0.4, 1) both;
+}
+@keyframes rcp-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.rcp-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(600 * var(--u));
+  max-width: 100%;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(40 * var(--u) + 56px) calc(40 * var(--u)) max(24px, calc(40 * var(--u)));
+}
+.rcp-foot {
+  margin-top: auto;
+  padding-top: calc(36 * var(--u));
+}
+.rcp-up,
+.rcp-rise {
+  animation: rcp-up 0.6s var(--ez) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+.rcp-rise {
+  animation-name: rcp-rise;
+  animation-duration: 0.8s;
+}
+@keyframes rcp-up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(26 * var(--u)));
+  }
+}
+@keyframes rcp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+}
+.rcp-h {
+  font-size: calc(62 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.048em;
+  text-wrap: balance;
+}
+.rcp-h .ln {
+  display: block;
+}
+.rcp-sec {
+  font-size: calc(var(--fs) * var(--u));
+  font-weight: 900;
+  line-height: 1.1;
+}
+.rcp-sub,
+.rcp-kick {
+  font-size: max(16px, calc(26 * var(--u)));
+  font-weight: 700;
+  line-height: 1.5;
+}
+.rcp-sub {
+  margin-top: calc(28 * var(--u));
+}
+.rcp-title {
+  justify-content: center;
+  padding-bottom: calc(96 * var(--u));
+}
+.rcp-fit {
+  white-space: nowrap;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.06em;
+}
+.rcp-fit > span {
+  display: inline-block;
+}
+
+/* 끝낸 일: 숫자가 겹겹이 밀려 올라온다 */
+.rcp-echo {
+  position: relative;
+  height: calc(1em + 150 * var(--u));
+  color: var(--b);
+}
+.rcp-echo > span {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * 66 * var(--u));
+  -webkit-text-stroke: calc(2.5 * var(--u)) var(--k);
+  paint-order: stroke fill;
+  animation: rcp-echo 0.9s var(--ez) both;
+  animation-delay: calc(var(--d, 0ms) + 60ms);
+}
+.rcp-echo > span:nth-child(3) {
+  color: var(--k);
+}
+.rcp-echo > [data-m] {
+  visibility: hidden;
+  animation: none;
+}
+@keyframes rcp-echo {
+  from {
+    top: calc(260 * var(--u));
+    opacity: 0;
+  }
+}
+
+/* 가장 바빴던 날: 글자 */
+.rcp-ty {
+  display: grid;
+  gap: calc(14 * var(--u));
+  margin-top: auto;
+  padding-top: calc(24 * var(--u));
+}
+.rcp-ty > div {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+}
+.rcp-ty button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  font-size: calc(60 * var(--u));
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: #8b919d;
+  transition:
+    font-size 0.75s cubic-bezier(0.3, 1.25, 0.4, 1),
+    color 0.3s;
+}
+.rcp-ty button.on {
+  color: var(--k);
+}
+.rcp-ty button:disabled {
+  color: #5a606c;
+  cursor: inherit;
+}
+.rcp-ty [data-m] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  font-size: 100px;
+  letter-spacing: -0.05em;
+}
+.rcp-tb {
+  min-height: calc(76 * var(--u) + 4 * 1.55 * max(16px, 26 * var(--u)));
+  margin-top: calc(28 * var(--u));
+}
+.rcp-tb .hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.rcp-tb .hd b {
+  font-size: calc(54 * var(--u));
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.048em;
+}
+.rcp-tb ul {
+  margin-top: calc(10 * var(--u));
+  font-size: max(16px, calc(26 * var(--u)));
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: -0.03em;
+}
+.rcp-tb li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rcp-tb .mo {
+  opacity: 0.65;
+}
+.rcp .rcp-rd {
+  flex: none;
+  min-height: 44px;
+  padding: calc(10 * var(--u)) max(16px, calc(20 * var(--u)));
+  border: 2px solid currentColor;
+  border-radius: 99px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 회고를 쓴 날 */
+.rcp-dots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: calc(12 * var(--u));
+}
+.rcp-dots i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: max(1.5px, calc(3 * var(--u))) solid currentColor;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+  font-size: calc(28 * var(--u));
+  animation: rcp-dot 0.45s var(--ez) both;
+  animation-delay: calc(var(--d, 0ms) + 250ms + var(--i, 0) * 70ms);
+}
+.rcp-dots i.y {
+  background: currentColor;
+}
+.rcp-dots i.y span {
+  color: var(--b);
+}
+.rcp-dots.mo i {
+  font-size: max(12px, calc(22 * var(--u)));
+}
+.rcp-dots.yr {
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0;
+}
+.rcp-dots.yr div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(3.5 * var(--u));
+}
+.rcp-dots.yr b {
+  font-size: max(12px, calc(16 * var(--u)));
+}
+.rcp-dots.yr i {
+  width: calc(12 * var(--u));
+  border-width: max(1px, calc(1.5 * var(--u)));
+}
+@keyframes rcp-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* 한 문장과 한 일 */
+.rcp-sen {
+  margin-top: calc(14 * var(--u));
+  font-size: max(20px, calc(var(--fs) * var(--u)));
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.046em;
+}
+.rcp-sen .w {
+  display: inline-block;
+  white-space: pre;
+  max-width: 100%;
+  animation: rcp-up 0.5s var(--ez) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+.rcp-sen em {
+  font-style: normal;
+  color: var(--k);
+}
+.rcp-did li {
+  border-top: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.rcp-did li > * {
+  display: flex;
+  align-items: baseline;
+  gap: calc(18 * var(--u));
+  width: 100%;
+  min-height: 44px;
+  padding: calc(12 * var(--u)) 0;
+  font-size: max(16px, calc(25 * var(--u)));
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.rcp-did b {
+  flex: none;
+  min-width: 2.2em;
+  font-weight: 800;
+  color: var(--k);
+}
+.rcp-did small {
+  display: block;
+  margin-top: 3px;
+  font-size: max(14px, calc(18 * var(--u)));
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  opacity: 0.8;
+}
+.rcp-did.yearly li {
+  border-top-width: 1px;
+}
+.rcp-did.yearly li > * {
+  padding: calc(5 * var(--u)) 0;
+  font-size: max(16px, calc(21 * var(--u)));
+}
+.rcp-did.yearly li > div {
+  min-height: 0;
+}
+
+/* 섹션 항목 */
+.rcp-rows .row {
+  border-top: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding: calc(20 * var(--u)) 0;
+}
+.rcp-rows .row > button,
+.rcp-rows .tx {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(20 * var(--u));
+  width: 100%;
+  font-size: max(18px, calc(34 * var(--u)));
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.036em;
+}
+.rcp-rows .row > button {
+  min-height: 44px;
+  align-items: center;
+}
+.rcp-rows .row > button::after {
+  content: "+";
+  font-weight: 400;
+  opacity: 0.7;
+}
+.rcp-rows .row.op > button::after {
+  content: "–";
+}
+.rcp-rows .m {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ez);
+}
+.rcp-rows .op .m {
+  grid-template-rows: 1fr;
+}
+.rcp-rows .m > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.rcp-rows .m p {
+  padding-top: calc(8 * var(--u));
+  font-size: max(16px, calc(21 * var(--u)));
+  line-height: 1.6;
+}
+.rcp-rows .m .lk {
+  display: block;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rcp-rows .m .lk:focus-visible {
+  outline-offset: -3px;
+}
+
+/* 마무리 */
+.rcp-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: calc(36 * var(--u)) calc(36 * var(--u)) calc(32 * var(--u));
+  border-radius: calc(30 * var(--u));
+  background: var(--k);
+  color: var(--bk);
+}
+.rcp-pop {
+  animation: rcp-pop 0.7s var(--ez) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes rcp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(60 * var(--u))) scale(0.94);
+  }
+}
+.rcp-card .t {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.rcp-card h2 {
+  margin: calc(22 * var(--u)) 0 calc(28 * var(--u));
+  font-size: calc(var(--fs) * var(--u));
+  font-weight: 900;
+  line-height: 1.16;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.rcp-card .mb {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(7 * var(--u));
+  height: calc(190 * var(--u));
+  margin-top: auto;
+}
+.rcp-card .mb i {
+  flex: 1;
+  min-height: calc(5 * var(--u));
+  border-radius: calc(5 * var(--u));
+  background: #fff;
+  transform-origin: bottom;
+  animation: rcp-grow 0.6s var(--ez) both;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+@keyframes rcp-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.rcp-card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(24 * var(--u));
+  margin-top: calc(22 * var(--u));
+}
+.rcp-card dl > div {
+  border-top: 2px solid var(--bk);
+  padding-top: calc(8 * var(--u));
+}
+.rcp-card dt {
+  font-weight: 600;
+}
+.rcp-card dd {
+  font-size: calc(46 * var(--u));
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.044em;
+}
+.rcp-card.bare h2 {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+.rcp-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(12 * var(--u));
+  margin-top: calc(16 * var(--u));
+}
+.rcp-sc .rcp-btns button {
+  min-height: 48px;
+  padding: calc(16 * var(--u)) 8px;
+  border-radius: calc(14 * var(--u));
+  text-align: center;
+  font-weight: 700;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.rcp-sc .rcp-btns .ok {
+  background: var(--k);
+  color: var(--bk);
+}
+
+/* ---------- 첫 애니메이션: 길 따라가기 ---------- */
+.rcp-op {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rcp-wd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(600 * var(--u));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.rcp-wd svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: visible;
+}
+.rcp-wd path {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.rcp-wd circle {
+  fill: var(--wh);
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1),
+    opacity 0.22s;
+}
+.rcp-wd circle.on {
+  transform: none;
+}
+.rcp-wd circle.z {
+  fill: var(--bk);
+  stroke: var(--k);
+  stroke-width: 6;
+}
+.rcp-st {
+  position: absolute;
+  left: calc(215 * var(--u));
+  width: calc(360 * var(--u));
+  opacity: 0;
+  transform: translate(calc(26 * var(--u)), -50%);
+  transition:
+    opacity 0.22s,
+    transform 0.5s var(--ez);
+}
+.rcp-st.r {
+  left: calc(25 * var(--u));
+  text-align: right;
+  transform: translate(calc(-26 * var(--u)), -50%);
+}
+.rcp-st.on {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.rcp-st b {
+  display: block;
+  font-size: calc(30 * var(--u));
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--k);
+}
+.rcp-st p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: calc(42 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.048em;
+  text-wrap: balance;
+}
+.rcp-wd.fade :is(circle, .rcp-st) {
+  opacity: 0;
+}
+
+/* ---------- 시트: 그날 회고, 전체 읽기 ---------- */
+.rcp-shw {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 0.66);
+  cursor: default;
+  animation: rcp-fade 0.2s both;
+}
+.rcp-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  top: max(48px, calc(90 * var(--u)));
+  width: calc(600 * var(--u));
+  max-width: 100%;
+  margin-left: max(-50vw, calc(-300 * var(--u)));
+  padding: calc(28 * var(--u)) calc(40 * var(--u)) calc(56 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  outline: none;
+  background: #17191e;
+  color: var(--wh);
+  animation: rcp-sheet 0.4s var(--ez) both;
+}
+@keyframes rcp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rcp-sheet {
+  from {
+    transform: translateY(60%);
+  }
+}
+.rcp-sheet .cl {
+  position: sticky;
+  top: 0;
+  float: right;
+  min-height: 44px;
+  margin-left: 12px;
+  padding: 0 18px;
+  border-radius: 99px;
+  font-weight: 600;
+  background: #2a2d35;
+}
+.rcp .kk {
+  font-weight: 700;
+  color: var(--k);
+}
+.rcp-sheet > .kk {
+  min-height: 44px;
+  line-height: 44px;
+}
+.rcp-sheet > h2 {
+  margin-top: 4px;
+  font-size: max(24px, calc(36 * var(--u)));
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.rcp-md {
+  font-size: max(16px, calc(20 * var(--u)));
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: -0.015em;
+}
+.rcp-md :is(h1, h2) {
+  margin: calc(36 * var(--u)) 0 calc(10 * var(--u));
+  font-size: max(20px, calc(28 * var(--u)));
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+}
+.rcp-md :is(h3, h4, h5) {
+  margin: calc(24 * var(--u)) 0 calc(6 * var(--u));
+  font-size: max(18px, calc(22 * var(--u)));
+  font-weight: 700;
+}
+.rcp-md > :first-child {
+  margin-top: 0;
+}
+.rcp-sheet .rcp-md {
+  margin-top: calc(28 * var(--u));
+}
+.rcp-md :is(p, ul, ol, blockquote, table, pre) {
+  margin: 0 0 calc(12 * var(--u));
+}
+.rcp-md :is(ul, ol) {
+  padding-left: 1.3em;
+}
+.rcp-md ul {
+  list-style: disc;
+}
+.rcp-md ol {
+  list-style: decimal;
+}
+.rcp-md li {
+  margin: calc(6 * var(--u)) 0;
+}
+.rcp-md li > :is(ul, ol, p) {
+  margin-bottom: 0;
+}
+.rcp-md blockquote {
+  padding-left: 1em;
+  border-left: 3px solid currentColor;
+}
+.rcp-md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.rcp-md :is(th, td) {
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  text-align: left;
+}
+.rcp-md code {
+  font: 0.9em var(--mono);
+}
+.rcp-md pre {
+  overflow-x: auto;
+}
+.rcp-md img {
+  max-width: 100%;
+}
+.rcp-md a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 만드는 중, 실패, 기록 없음 */
+.rcp-msg {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(600 * var(--u));
+  max-width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 calc(40 * var(--u));
+  cursor: default;
+}
+.rcp-msg h2 {
+  font-size: calc(46 * var(--u));
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.rcp-msg .rcp-rd {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rcp *,
+  .rcp *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- 회고 목록 위: 자동 정리를 켤지 한 번 묻는 줄 ---------- */
+.rv-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--rc-rule);
+  border-radius: var(--rc-radius);
+  background: var(--rc-surface);
+}
+.rv-ask > div {
+  flex: 1 1 280px;
+}
+.rv-ask b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.rv-ask p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--rc-ink-2);
+}

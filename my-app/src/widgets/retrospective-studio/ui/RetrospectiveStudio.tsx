@@ -4,6 +4,7 @@ import { useTranslation } from "@/shared/lib/i18n";
 import { ConfirmModal } from "@/shared/ui/confirm-modal/ConfirmModal";
 import { TextField } from "@/shared/ui/text-field/TextField";
 import { useRegisterPaletteCommand } from "@/widgets/global-search";
+import { useAutoRecap } from "../model/recap/useAutoRecap";
 import { useRetroStudio } from "../model/retroStudio";
 import { NewRetroDialog } from "./NewRetroDialog";
 import { RetroEditor } from "./RetroEditor";
@@ -11,6 +12,8 @@ import { RetroGallery } from "./RetroGallery";
 import { RetroRailView } from "./RetroRailView";
 import { RetroToolbar } from "./RetroToolbar";
 import { SummaryDialog } from "./SummaryDialog";
+import { AutoSummaryAsk } from "./recap/AutoSummaryAsk";
+import { RecapScreen } from "./recap/RecapScreen";
 import { isLiveApi } from "@/shared/lib/serverFeatures";
 
 /** 셸 상단 도구 막대 슬롯: 오늘 + 제목(회고 / 주제). */
@@ -28,7 +31,7 @@ export function RetroTopbar() {
 }
 
 /**
- * 회고 영역 본문(셸 main 자리): 목록(카드 / 넘기기) 또는 편집기, 그리고 새 회고 창, 요약 만들기 창, 폴더 창.
+ * 회고 영역 본문(셸 main 자리): 목록(카드 / 넘기기) 또는 일간 편집기, 요약을 열면 목록 위를 덮는 리캡, 그리고 새 회고 창, 요약 만들기 창, 폴더 창.
  * 주제 영역(area "topic")은 페이지가 TopicStudio 를 그린다. 새 회고 창과 폴더 창은 두 영역 모두에서 뜬다.
  */
 export function RetrospectiveStudio() {
@@ -68,22 +71,27 @@ export function RetrospectiveStudio() {
     return () => window.removeEventListener("keydown", onKey);
   }, [s]);
 
+  const nothingToOpen = useAutoRecap();
+  const recap = editing?.isSummary ? editing : undefined;
+
   return (
     <>
       {s.area === "retro" ? (
-        editing ? (
+        editing && !recap ? (
           <RetroEditor key={editing.id} entry={editing} />
         ) : state.entries.length === 0 && s.list.all.length === 0 && !s.list.loading && !s.list.error ? (
           <RetroFirst />
         ) : (
           <div className={`rv-l1${s.vm === "rail" ? " vm-rail" : ""}`}>
             <div className="rv-pg">
+              {nothingToOpen ? <AutoSummaryAsk /> : null}
               <RetroToolbar />
               {s.vm === "rail" ? <RetroRailView /> : <RetroGallery />}
             </div>
           </div>
         )
       ) : null}
+      {recap ? <RecapScreen key={recap.id} entry={recap} onClose={s.closeEntry} /> : null}
       <RetroDialogs />
     </>
   );

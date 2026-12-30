@@ -5,8 +5,8 @@
  */
 
 // ─── 추천 (GET /ai/suggestions) ───────────────────────────────────────────────
-export type AiSuggestionActionCode = "to_today" | "to_tomorrow" | "drop" | "schedule" | "mark_done";
-export type AiSuggestionKind = "overdue" | "free_slot" | "commit_match";
+export type AiSuggestionActionCode = "to_today" | "to_tomorrow" | "drop" | "schedule" | "mark_done" | "add";
+export type AiSuggestionKind = "overdue" | "free_slot" | "commit_match" | "habit";
 export type AiSuggestionStatus = "shown" | "applied" | "dismissed";
 export type AiDismissReason = "not_now" | "not_needed" | "wrong_time";
 
@@ -21,7 +21,8 @@ export interface AiSuggestionAction {
 export interface AiSuggestion {
   id: string;
   kind: AiSuggestionKind;
-  todoId: string;
+  /** 습관 추천(habit)은 적용해야 할 일이 생긴다 — 그 전에는 null. */
+  todoId: string | null;
   title: string;
   reason: string;
   reasonCode: string;

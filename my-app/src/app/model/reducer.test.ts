@@ -91,3 +91,12 @@ describe("todo/replaceSeries", () => {
     expect(next.todos.map((t) => t.title)).toEqual(["고치는 중", "b::2"]);
   });
 });
+
+describe("auth/logout", () => {
+  const s = state(entry("day"), entry("sum", { isSummary: true }));
+  const ids = (dropSummaries: boolean) => appReducer(s, { type: "auth/logout", payload: { dropSummaries } }).entries.map((e) => e.id);
+  it("서버에서 받은 요약은 다음 계정에 남기지 않고, mock 의 요약은 지우지 않는다", () => {
+    expect(ids(true)).toEqual(["day"]);
+    expect(ids(false)).toEqual(["day", "sum"]);
+  });
+});

@@ -24,7 +24,7 @@ export function SummaryDialog({ initialKind }: { initialKind: SummaryKind }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState(initialKind);
   const [idx, setIdx] = useState(0);
-  const [step, setStep] = useState<Step>({ kind: "pick" });
+  const [step, setStep] = useState<Step>({ kind: s.summaryTarget ? "over" : "pick" });
   const [busy, setBusy] = useState(false);
   const goRef = useRef<HTMLButtonElement>(null);
 
@@ -51,7 +51,7 @@ export function SummaryDialog({ initialKind }: { initialKind: SummaryKind }) {
       : new Intl.DateTimeFormat(tag, { year: "numeric" }).format(d);
   };
 
-  const opt = opts[idx];
+  const opt = s.summaryTarget ? { periodStart: s.summaryTarget.start, periodEnd: s.summaryTarget.end } : opts[idx];
   const run = async (force: boolean, skipReadiness = false) => {
     if (!opt) return;
     if (isDemo) {

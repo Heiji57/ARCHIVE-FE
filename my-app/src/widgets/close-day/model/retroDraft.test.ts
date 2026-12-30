@@ -6,7 +6,7 @@ const L = {
   commits: "남긴 커밋",
   none: "없음",
   carried: (n: number) => `넘긴 일 ${n}개`,
-  closed: (n: number) => `, 끝냄으로 바꾼 일 ${n}개`,
+  closed: (n: number) => `끝냄으로 바꾼 일 ${n}개`,
   learned: "배운 점: ",
 };
 
@@ -38,8 +38,9 @@ describe("retroDraft", () => {
     );
   });
 
-  it("빈 목록은 '- 없음', 끝냄 0개는 뺀다", () => {
+  it("빈 목록은 '- 없음', 0개인 것은 적지 않는다", () => {
     const md = retroDraft({ title: "T", done: [], commits: [], carried: 0, closed: 0, labels: L });
-    expect(md).toContain("완료한 일\n- 없음\n\n남긴 커밋\n- 없음\n\n넘긴 일 0개\n");
+    expect(md).toContain("완료한 일\n- 없음\n\n남긴 커밋\n- 없음\n\n배운 점: ");
+    expect(retroDraft({ title: "T", done: [], commits: [], carried: 0, closed: 2, labels: L })).toContain("\n\n끝냄으로 바꾼 일 2개\n\n");
   });
 });

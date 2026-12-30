@@ -4,6 +4,7 @@ import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import { useTranslation, type TranslationKey } from "@/shared/lib/i18n";
 import { useFeatureSource, useServerFeature } from "@/shared/lib/serverFeatures";
 import { ICON_STROKE } from "@/shared/ui/icons";
+import { defaultRecapMarkdown } from "../model/defaultRecap";
 import { DEMO_SCHED } from "../model/demo";
 import { formatHm, formatMonthDay } from "../model/format";
 import { usePrefs } from "../model/usePrefs";
@@ -28,6 +29,46 @@ function CardDoc({ md }: { md: string }) {
       ))}
       {hs.length > 4 ? <em>{t("settingsSheet.tpl.moreItems", { n: hs.length - 4 })}</em> : null}
     </span>
+  );
+}
+
+/** 주간, 월간, 연간의 첫 카드: 템플릿이 없을 때 쓰는 구성. 고치려면 복제한다. */
+function DefaultRecapCard({ per, perName, tpls, active }: { per: Exclude<Period, "day">; perName: string; tpls: ReturnType<typeof useRetroTemplates>; active: boolean }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const name = t("settingsSheet.recap.name");
+  const md = defaultRecapMarkdown(t, per);
+  return (
+    <article className={`sxt-card${active ? " def" : ""}`} aria-label={name}>
+      <header>
+        <b>{name}</b>
+        {active ? <span className="sx-on">{t("settingsSheet.tpl.default")}</span> : null}
+      </header>
+      <CardDoc md={md} />
+      <footer>
+        {active ? null : (
+          <Btn
+            kind="q"
+            onClick={() => {
+              void tpls.clearDefault(per);
+              toast(t("settingsSheet.tpl.defDone", { per: perName, name }), "success");
+            }}
+          >
+            {t("settingsSheet.tpl.makeDefault")}
+          </Btn>
+        )}
+        <span className="sp" />
+        <Btn
+          kind="q"
+          onClick={() => {
+            const copy = t("settingsSheet.tpl.dupName", { name });
+            void tpls.create(per, copy, md, false).then((r) => r && toast(t("settingsSheet.tpl.dupDone", { name: copy }), "success"));
+          }}
+        >
+          {t("settingsSheet.tpl.dup")}
+        </Btn>
+      </footer>
+    </article>
   );
 }
 
@@ -67,13 +108,14 @@ export function TemplatesBlock({ per, setPer, onEdit }: TemplatesProps) {
             onClick={() => setPer(p)}
           >
             {t(perKey(p))}
-            <span>{tpls.list.filter((x) => x.per === p).length}</span>
+            <span>{tpls.list.filter((x) => x.per === p).length + (p === "day" ? 0 : 1)}</span>
           </button>
         ))}
       </div>
       <p className="sxt-ai">{per === "day" ? t("settingsSheet.per.noteDay") : t("settingsSheet.per.noteAi", { per: perName })}</p>
       <div className="sxr-tpl sxt-cards" role="tabpanel" aria-label={t("settingsSheet.ed.back", { per: perName })}>
         {per !== "day" && !tpls.loaded ? <p className="sx-val">{t("settingsSheet.loading")}</p> : null}
+        {per !== "day" && tpls.loaded ? <DefaultRecapCard per={per} perName={perName} tpls={tpls} active={!list.some((x) => x.active)} /> : null}
         {list.map((x) => (
           <article key={x.id} className={`sxt-card${x.active ? " def" : ""}`} aria-label={x.name}>
             <header>
@@ -156,9 +198,9 @@ export function AutoSummaryBlock({ onPer }: { onPer?: (p: Period) => void }) {
                 <Toggle on={on} label={t(s.label)} onChange={(v) => setAutoSummary({ [s.key]: v })} />
               </span>
               <small>{on ? t("settingsSheet.sum.next", { when: t("settingsSheet.sum.morning", { date: next[i] }) }) : t("settingsSheet.sum.none")}</small>
-              {def && onPer ? (
+              {onPer ? (
                 <button type="button" className="sx-lnk sxr-tp" onClick={() => onPer(s.per)}>
-                  {t("settingsSheet.sum.tpl", { name: def.name })}
+                  {t("settingsSheet.sum.tpl", { name: def?.name ?? t("settingsSheet.recap.name") })}
                 </button>
               ) : null}
             </div>

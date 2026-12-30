@@ -10,7 +10,7 @@ import { ENTRY_REMOVED_EVENT, RETRO_LIST_STALE_EVENT, onAppEvent } from "@/share
 import { useTranslation } from "@/shared/lib/i18n";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
 import { defaultTitle } from "./format";
-import { periodRange } from "./retroList";
+import { periodRange, type RetroPeriod } from "./retroList";
 import { useAllFolders } from "./useAllFolders";
 import { RetroStudioCtx, type FolderPrompt, type RetroStudioValue, type RetroViewMode } from "./retroStudio";
 import { useRetroList, type RetroKindFilter } from "./useRetroList";
@@ -68,7 +68,7 @@ export function RetroStudioProvider({
   const [vm, setVmRaw] = useState<RetroViewMode>(readVm);
   const [railJump, setRailJump] = useState<string | null>(null);
   const [newDialog, setNewDialog] = useState<{ date: string } | null>(null);
-  const [summaryKind, setSummaryKind] = useState<SummaryKind | null>(null);
+  const [summary, setSummary] = useState<{ kind: SummaryKind; target: RetroPeriod | null } | null>(null);
   const [folderPrompt, setFolderPrompt] = useState<FolderPrompt | null>(null);
   const [folderDelete, setFolderDelete] = useState<FolderSummary | null>(null);
 
@@ -197,8 +197,9 @@ export function RetroStudioProvider({
       if (!existed) toast(t("retro.nd.created", { title: name }));
       navigate({ view: "editor", entryId: entry.id });
     },
-    summaryKind,
-    setSummaryKind,
+    summaryKind: summary?.kind ?? null,
+    summaryTarget: summary?.target ?? null,
+    setSummaryKind: (kind, target) => setSummary(kind ? { kind, target: target ?? null } : null),
     folderPrompt,
     setFolderPrompt,
     folderDelete,

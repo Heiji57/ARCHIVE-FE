@@ -1,6 +1,7 @@
 /**
  * Mock AI summary content factory. Replace with real API later (Gemini / Claude).
  */
+import { emptySummaryText } from "@/entities/entry/lib/recapMarkdown";
 import type { Locale } from "@/app/model/settings";
 import type {
   JournalEntry,
@@ -29,68 +30,55 @@ function summaryTitle(kind: SummaryKind, locale: Locale): string {
   });
 }
 
+/** 서버가 만드는 요약과 같은 모양: 제목 줄, 한 문장, 섹션(docs/superpowers/specs/2026-12-29-retro-recap-design.md 1번). */
 export function buildSummaryContent(
   kind: SummaryKind,
   todos: Todo[],
   entries: JournalEntry[],
   locale: Locale,
 ): string {
-  const doneCount = todos.filter((t) => t.status === "done").length;
-  const inProgressCount = todos.filter((t) => t.status === "in-progress").length;
-  const entryCount = entries.length;
+  const done = todos.filter((t) => t.status === "done").length;
+  const written = entries.filter((e) => e.retroType === "daily" && e.content.trim());
+  if (!done && !written.length) return emptySummaryText(locale);
 
-  const lines: string[] = [];
-  lines.push(`# ${summaryTitle(kind, locale)}`);
-  lines.push("");
-  lines.push(
-    translate(locale, "summary.mock.taskCounts", {
-      done: doneCount,
-      inProgress: inProgressCount,
-    }),
-  );
-  lines.push(translate(locale, "summary.mock.entryCount", { count: entryCount }));
-  lines.push("");
-  if (entries.length > 0) {
-    lines.push(`## ${translate(locale, "summary.mock.highlights")}`);
-    for (const entry of entries.slice(0, 3)) {
-      const snippet = entry.content.slice(0, 80).replace(/\n/g, " ");
-      lines.push(`- **${entry.title}**: ${snippet}${entry.content.length > 80 ? "…" : ""}`);
+  const lines = [
+    `# ${translate(locale, `retro.rc.mock.title.${kind}`, { n: done })}`,
+    translate(locale, "retro.rc.mock.sentence", { done, written: written.length }),
+  ];
+  if (written.length) {
+    lines.push("", `## ${translate(locale, "summary.mock.highlights")}`);
+    for (const e of written.slice(0, 5)) {
+      const text = e.content.replace(/^#{1,6}\s.*$/gm, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\s+/g, " ").trim();
+      lines.push(`- ${e.title.trim() || e.dateKey} (${e.dateKey})`);
+      if (text) lines.push(`  - ${text.slice(0, 80)}${text.length > 80 ? "…" : ""}`);
     }
-  } else {
-    lines.push(translate(locale, "summary.mock.empty"));
   }
   return lines.join("\n");
 }
 
 export function buildSummaryEntry(
   kind: SummaryKind,
-  targetDateKey: string,
+  /** 기간의 시작일과 끝일(서버의 period_start, period_end). */
+  period: { start: string; end: string },
   todos: Todo[],
   entries: JournalEntry[],
   existing: JournalEntry | null,
   locale: Locale,
 ): JournalEntry {
-  const content = buildSummaryContent(kind, todos, entries, locale);
-  const now = new Date().toISOString();
-  if (existing) {
-    return {
-      ...existing,
-      content: existing.content
-        ? `${existing.content}\n\n---\n\n${content}`
-        : content,
-      updatedAt: now,
-    };
-  }
   return {
-    id: createId("entry"),
-    dateKey: targetDateKey,
-    updatedAt: now,
-    title: summaryTitle(kind, locale),
-    githubPush: null,
-    synced: false,
-    retroType: KIND_TO_TYPE[kind],
     folderId: null,
-    content,
+    githubPush: null,
+    ...existing,
+    id: existing?.id ?? createId("entry"),
+    dateKey: period.start,
+    periodEnd: period.end,
+    updatedAt: new Date().toISOString(),
+    title: summaryTitle(kind, locale),
+    synced: false,
+    isSummary: true,
+    status: "completed",
+    retroType: KIND_TO_TYPE[kind],
+    content: buildSummaryContent(kind, todos, entries, locale),
   };
 }
 
