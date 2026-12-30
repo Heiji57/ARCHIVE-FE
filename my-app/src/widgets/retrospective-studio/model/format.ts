@@ -1,4 +1,5 @@
 import type { Locale } from "@/app/model/settings";
+import { recapTitle } from "@/entities/entry/lib/recapMarkdown";
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
 import { fromDateKey, LOCALE_TAG } from "@/shared/lib/date";
 import type { TranslateFn, TranslationKey } from "@/shared/lib/i18n";
@@ -57,10 +58,11 @@ export function defaultTitle(t: TranslateFn, locale: Locale, type: Retrospective
   }
 }
 
-/** 기존 서버 기본 제목("2026-11-03 일일 회고")이나 빈 제목이면 기본 이름으로 보인다. 요약은 늘 기간 이름. */
+/** 기존 서버 기본 제목("2026-11-03 일일 회고")이나 빈 제목이면 기본 이름으로 보인다. 요약은 "무엇을 한 어떤 기간", 없으면 기간 이름. */
 export function retroTitle(t: TranslateFn, locale: Locale, e: JournalEntry): string {
   const raw = e.title.trim();
-  if (e.isSummary || !raw || /^\d{4}-\d{2}-\d{2}\s/.test(raw)) return defaultTitle(t, locale, e.retroType, e.dateKey);
+  if (e.isSummary) return recapTitle(e.content) ?? defaultTitle(t, locale, e.retroType, e.dateKey);
+  if (!raw || /^\d{4}-\d{2}-\d{2}\s/.test(raw)) return defaultTitle(t, locale, e.retroType, e.dateKey);
   return raw;
 }
 

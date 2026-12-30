@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArchiveApp } from "@/app/providers/useArchiveApp";
 import type { JournalEntry, RetrospectiveType } from "@/entities/entry/model/types";
+import { recapTitle } from "@/entities/entry/lib/recapMarkdown";
 import { entryInRange, plainExcerpt, retroPeriod, sortForList, type PeriodRange } from "./retroList";
 
 /** 카드 목록 한 번에 보이는 수(시안 PAGE 9). "N개 더 보기"로 늘린다. */
@@ -37,7 +38,7 @@ export interface RetroListResult {
 const matchQ = (e: JournalEntry, q: string) => {
   if (!q) return true;
   const s = q.toLowerCase();
-  return e.title.toLowerCase().includes(s) || e.dateKey.includes(s) || plainExcerpt(e.content, 100000).toLowerCase().includes(s);
+  return e.title.toLowerCase().includes(s) || (e.isSummary && (recapTitle(e.content) ?? "").toLowerCase().includes(s)) || e.dateKey.includes(s) || plainExcerpt(e.content, 100000).toLowerCase().includes(s);
 };
 
 /**

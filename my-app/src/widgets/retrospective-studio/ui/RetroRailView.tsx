@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Folder as FolderIcon } from "lucide-react";
+import { recapCardText } from "@/entities/entry/lib/recapMarkdown";
 import type { JournalEntry } from "@/entities/entry/model/types";
 import { useTranslation } from "@/shared/lib/i18n";
 import { ICON_STROKE, SparkIcon } from "@/shared/ui/icons";
@@ -88,7 +89,7 @@ function RailSlide({ entry }: { entry: JournalEntry }) {
         ) : empty ? (
           <p className="rv-none-l">{t("retro.rail.emptyBody")}</p>
         ) : (
-          <MarkdownView markdown={entry.content} className="rv-body" />
+          <MarkdownView markdown={entry.isSummary ? recapCardText(entry.content) : entry.content} className="rv-body" />
         )}
       </div>
       <footer className="crl-f">
@@ -98,7 +99,7 @@ function RailSlide({ entry }: { entry: JournalEntry }) {
         </span>
         <span className="sp" />
         <button type="button" className="rv-bt" onClick={() => s.openEntry(entry.id)}>
-          {t("retro.rail.open")}
+          {t(entry.isSummary ? "retro.rc.openRead" : "retro.rail.open")}
         </button>
       </footer>
     </div>
